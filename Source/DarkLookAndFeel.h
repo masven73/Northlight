@@ -1,0 +1,88 @@
+#pragma once
+
+#include <juce_gui_basics/juce_gui_basics.h>
+
+//==============================================================================
+// Colour palette for the whole GUI
+namespace Theme
+{
+    inline const juce::Colour background { 0xff15171c };
+    inline const juce::Colour header     { 0xff101216 };
+    inline const juce::Colour panel      { 0xff1f2229 };
+    inline const juce::Colour outline    { 0xff2e333d };
+    inline const juce::Colour text       { 0xffd7dce4 };
+    inline const juce::Colour dimText    { 0xff8a93a3 };
+    inline const juce::Colour accent     { 0xff3ec8e0 };
+}
+
+//==============================================================================
+// Dark theme: custom rotary knobs, everything else via colours on LookAndFeel_V4
+class DarkLookAndFeel : public juce::LookAndFeel_V4
+{
+public:
+    DarkLookAndFeel()
+    {
+        using namespace juce;
+
+        setColour (ResizableWindow::backgroundColourId,   Theme::background);
+        setColour (Label::textColourId,                   Theme::dimText);
+
+        setColour (Slider::textBoxTextColourId,           Theme::text);
+        setColour (Slider::textBoxOutlineColourId,        Colours::transparentBlack);
+        setColour (Slider::textBoxBackgroundColourId,     Colours::transparentBlack);
+        setColour (Slider::rotarySliderFillColourId,      Theme::accent);
+        setColour (Slider::rotarySliderOutlineColourId,   Theme::outline);
+
+        setColour (ComboBox::backgroundColourId,          Theme::background);
+        setColour (ComboBox::outlineColourId,             Theme::outline);
+        setColour (ComboBox::textColourId,                Theme::text);
+        setColour (ComboBox::arrowColourId,               Theme::accent);
+
+        setColour (PopupMenu::backgroundColourId,            Theme::panel);
+        setColour (PopupMenu::textColourId,                  Theme::text);
+        setColour (PopupMenu::highlightedBackgroundColourId, Theme::accent.withAlpha (0.25f));
+        setColour (PopupMenu::highlightedTextColourId,       Colours::white);
+    }
+
+    void drawRotarySlider (juce::Graphics& g, int x, int y, int width, int height,
+                           float sliderPos, float startAngle, float endAngle, juce::Slider&) override
+    {
+        using namespace juce;
+
+        const auto bounds = Rectangle<int> (x, y, width, height).toFloat().reduced (4.0f);
+        const auto centre = bounds.getCentre();
+        const auto lineW  = 4.0f;
+        const auto arcR   = jmin (bounds.getWidth(), bounds.getHeight()) * 0.5f - lineW * 0.5f;
+        const auto angle  = startAngle + sliderPos * (endAngle - startAngle);
+        const PathStrokeType stroke (lineW, PathStrokeType::curved, PathStrokeType::rounded);
+
+        // Track (full range)
+        Path track;
+        track.addCentredArc (centre.x, centre.y, arcR, arcR, 0.0f, startAngle, endAngle, true);
+        g.setColour (Theme::outline);
+        g.strokePath (track, stroke);
+
+        // Value (from start to current position)
+        if (sliderPos > 0.0f)
+        {
+            Path value;
+            value.addCentredArc (centre.x, centre.y, arcR, arcR, 0.0f, startAngle, angle, true);
+            g.setColour (Theme::accent);
+            g.strokePath (value, stroke);
+        }
+
+        // Knob body
+        const auto bodyR = arcR - lineW - 3.0f;
+        const auto body  = Rectangle<float> (bodyR * 2.0f, bodyR * 2.0f).withCentre (centre);
+        g.setGradientFill (ColourGradient (Theme::panel.brighter (0.25f), body.getTopLeft(),
+                                           Theme::panel.darker (0.2f),    body.getBottomRight(), false));
+        g.fillEllipse (body);
+        g.setColour (Theme::outline);
+        g.drawEllipse (body, 1.0f);
+
+        // Pointer
+        g.setColour (Theme::text);
+        g.drawLine ({ centre.getPointOnCircumference (bodyR * 0.3f, angle),
+                      centre.getPointOnCircumference (bodyR * 0.85f, angle) }, 2.5f);
+    }
+};

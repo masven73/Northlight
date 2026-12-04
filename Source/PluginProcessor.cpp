@@ -1,4 +1,5 @@
 #include "PluginProcessor.h"
+#include "PluginEditor.h"
 #include "SynthVoice.h"
 
 SimpleSynthProcessor::SimpleSynthProcessor()
@@ -21,24 +22,58 @@ juce::AudioProcessorValueTreeState::ParameterLayout SimpleSynthProcessor::create
     layout.add (std::make_unique<AudioParameterChoice> (ParameterID { "wave", 1 }, "Waveform",
                                                          StringArray { "Sine", "Saw", "Square" }, 1));
 
-    // Skew 0.3 ger finare upplösning vid korta tider
+    // Readable value text (shown in the GUI and in the DAW), plus parsing of typed-in text
+    const auto timeAttributes = AudioParameterFloatAttributes()
+        .withStringFromValueFunction ([] (float v, int)
+        {
+            return v < 1.0f ? String (roundToInt (v * 1000.0f)) + " ms" : String (v, 2) + " s";
+        })
+        .withValueFromStringFunction ([] (const String& text)
+        {
+            const auto v = text.getFloatValue();
+            return text.containsIgnoreCase ("ms") ? v / 1000.0f : v;
+        });
+
+    const auto cutoffAttributes = AudioParameterFloatAttributes()
+        .withStringFromValueFunction ([] (float v, int)
+        {
+            return v < 1000.0f ? String (roundToInt (v)) + " Hz" : String (v / 1000.0f, 2) + " kHz";
+        })
+        .withValueFromStringFunction ([] (const String& text)
+        {
+            const auto v = text.getFloatValue();
+            return text.containsIgnoreCase ("k") ? v * 1000.0f : v;
+        });
+
+    const auto percentAttributes = AudioParameterFloatAttributes()
+        .withStringFromValueFunction ([] (float v, int) { return String (roundToInt (v * 100.0f)) + " %"; })
+        .withValueFromStringFunction ([] (const String& text) { return text.getFloatValue() / 100.0f; });
+
+    const auto decimalAttributes = AudioParameterFloatAttributes()
+        .withStringFromValueFunction ([] (float v, int) { return String (v, 2); });
+
+    const auto dbAttributes = AudioParameterFloatAttributes()
+        .withStringFromValueFunction ([] (float v, int) { return String (v, 1) + " dB"; });
+
+    // Skew 0.3 gives finer resolution at short times
     auto timeRange = NormalisableRange<float> (0.001f, 5.0f, 0.0f, 0.3f);
 
-    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { "attack", 1 },  "Attack",  timeRange, 0.01f));
-    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { "decay", 1 },   "Decay",   timeRange, 0.2f));
+    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { "attack", 1 },  "Attack",  timeRange, 0.01f, timeAttributes));
+    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { "decay", 1 },   "Decay",   timeRange, 0.2f,  timeAttributes));
     layout.add (std::make_unique<AudioParameterFloat> (ParameterID { "sustain", 1 }, "Sustain",
-                                                        NormalisableRange<float> (0.0f, 1.0f), 0.8f));
-    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { "release", 1 }, "Release", timeRange, 0.3f));
+                                                        NormalisableRange<float> (0.0f, 1.0f), 0.8f, percentAttributes));
+    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { "release", 1 }, "Release", timeRange, 0.3f,  timeAttributes));
 
     layout.add (std::make_unique<AudioParameterFloat> (ParameterID { "cutoff", 1 }, "Cutoff",
                                                         NormalisableRange<float> (20.0f, 20000.0f, 0.0f, 0.25f), 5000.0f,
-                                                        AudioParameterFloatAttributes().withLabel ("Hz")));
+                                                        cutoffAttributes));
     layout.add (std::make_unique<AudioParameterFloat> (ParameterID { "resonance", 1 }, "Resonance",
-                                                        NormalisableRange<float> (0.1f, 5.0f, 0.0f, 0.5f), 0.707f));
+                                                        NormalisableRange<float> (0.1f, 5.0f, 0.0f, 0.5f), 0.707f,
+                                                        decimalAttributes));
 
     layout.add (std::make_unique<AudioParameterFloat> (ParameterID { "gain", 1 }, "Gain",
                                                         NormalisableRange<float> (-48.0f, 0.0f), -12.0f,
-                                                        AudioParameterFloatAttributes().withLabel ("dB")));
+                                                        dbAttributes));
     return layout;
 }
 
@@ -65,9 +100,12 @@ void SimpleSynthProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce:
     juce::ScopedNoDenormals noDenormals;
     buffer.clear();
 
+    // Add notes from the on-screen keyboard (and light up keys for incoming MIDI)
+    keyboardState.processNextMidiBuffer (midi, 0, buffer.getNumSamples(), true);
+
     synth.renderNextBlock (buffer, midi, 0, buffer.getNumSamples());
 
-    // Mjuk volymändring, undviker klick när reglaget dras
+    // Smooth gain changes, avoids clicks when the knob is moved
     smoothedGain.setTargetValue (juce::Decibels::decibelsToGain (gain->load()));
     if (smoothedGain.isSmoothing())
     {
@@ -97,7 +135,12 @@ void SimpleSynthProcessor::setStateInformation (const void* data, int sizeInByte
             apvts.replaceState (juce::ValueTree::fromXml (*xml));
 }
 
-// JUCE anropar denna för att skapa plugin-instansen
+juce::AudioProcessorEditor* SimpleSynthProcessor::createEditor()
+{
+    return new SimpleSynthEditor (*this);
+}
+
+// Called by JUCE to create the plugin instance
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
 {
     return new SimpleSynthProcessor();

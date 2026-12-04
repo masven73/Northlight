@@ -15,9 +15,8 @@ public:
     void processBlock (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
     using AudioProcessor::processBlock;
 
-    // Generisk editor: ett reglage per parameter. Byts mot eget GUI senare.
-    juce::AudioProcessorEditor* createEditor() override { return new juce::GenericAudioProcessorEditor (*this); }
-    bool hasEditor() const override                     { return true; }
+    juce::AudioProcessorEditor* createEditor() override;
+    bool hasEditor() const override { return true; }
 
     const juce::String getName() const override { return JucePlugin_Name; }
     bool acceptsMidi() const override           { return true; }
@@ -35,6 +34,9 @@ public:
     void setStateInformation (const void* data, int sizeInBytes) override;
 
     juce::AudioProcessorValueTreeState apvts;
+
+    // Shared with the on-screen keyboard: clicked keys become MIDI notes
+    juce::MidiKeyboardState keyboardState;
 
 private:
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();

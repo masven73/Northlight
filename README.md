@@ -1,27 +1,32 @@
 # Simple Synth (JUCE)
 
-Polyfonisk synth (8 röster): Sine/Saw/Square (PolyBLEP), ADSR, lågpassfilter (cutoff/resonance), gain.
+Polyphonic synth (8 voices): Sine/Saw/Square (PolyBLEP), ADSR, low-pass filter (cutoff/resonance), gain.
+Custom dark UI with an on-screen keyboard. The standalone app supports ASIO.
 
-Minimal Visual Studio 2026-lösning utan CMake. JUCE 9.0.6 (bara de moduler som behövs) ligger i `JUCE/modules`.
+Minimal Visual Studio 2026 solution without CMake. JUCE 9.0.6 (only the modules needed) is in `JUCE/modules`.
 
-## Filer
-- `SimpleSynth.slnx`: lösningen
-- `SimpleSynth_Standalone.vcxproj`: fristående app (.exe)
-- `SimpleSynth_VST3.vcxproj`: VST3-plugin
-- `SimpleSynth.props`: gemensamma inställningar (plugin-namn, koder, JUCE-flaggor, källfiler)
-- `Source/`: synthens kod
+## Files
+- `SimpleSynth.slnx`: the solution
+- `SimpleSynth.vcxproj`: static library with the synth code and JUCE (compiled once)
+- `SimpleSynth_Standalone.vcxproj`: standalone app (.exe), links SimpleSynth
+- `SimpleSynth_VST3.vcxproj`: VST3 plugin, links SimpleSynth
+- `SimpleSynth.props`: settings shared by all three (plugin name, codes, JUCE flags)
+- `Source/`: the synth code
 
-## Bygga
-1. Visual Studio 2026 med "Desktop development with C++".
-2. Öppna `SimpleSynth.slnx`, välj Debug/Release x64 och bygg.
-   Sätt `SimpleSynth_Standalone` som startup project för att testa direkt.
+## Building
+1. Visual Studio 2026 with "Desktop development with C++".
+2. Open `SimpleSynth.slnx`, choose Debug/Release x64 and build.
+   Set `SimpleSynth_Standalone` as the startup project to test directly.
 
-Från kommandoraden (Developer PowerShell for VS 2026):
+From the command line (Developer PowerShell for VS 2026):
 
     msbuild SimpleSynth.slnx /m /p:Configuration=Release /p:Platform=x64
 
-## Utdata
+## Output
 - `bin/<Config>/Standalone/Simple Synth.exe`
-- `bin/<Config>/VST3/Simple Synth.vst3/`: kopiera hela mappen till `C:\Program Files\Common Files\VST3\`
+- `bin/<Config>/VST3/Simple Synth.vst3/`: copy the whole folder to `C:\Program Files\Common Files\VST3\`
 
-Nya `.cpp`-filer läggs till i `SimpleSynth.props` (ItemGroup "Egen kod") så att båda projekten får dem.
+## ASIO (standalone)
+Options > Audio/MIDI Settings > Audio device type: ASIO, then pick your driver (e.g. Yamaha Steinberg USB ASIO).
+
+Add new source files to `SimpleSynth.vcxproj` (ItemGroup "Project source"), or via Add > Existing Item on that project in Visual Studio.

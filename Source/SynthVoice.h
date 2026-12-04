@@ -4,7 +4,7 @@
 #include <juce_dsp/juce_dsp.h>
 
 //==============================================================================
-// Ett "ljud" som alla röster kan spela. Gäller alla toner och MIDI-kanaler.
+// A "sound" that every voice can play. Applies to all notes and MIDI channels.
 struct SynthSound : public juce::SynthesiserSound
 {
     bool appliesToNote (int) override    { return true; }
@@ -12,7 +12,7 @@ struct SynthSound : public juce::SynthesiserSound
 };
 
 //==============================================================================
-// En röst = en spelande ton. Synthesiser-klassen fördelar toner mellan rösterna.
+// One voice = one playing note. The Synthesiser class distributes notes across the voices.
 class SynthVoice : public juce::SynthesiserVoice
 {
 public:
@@ -57,7 +57,7 @@ public:
     {
         if (allowTailOff)
         {
-            adsr.noteOff();          // låt release-fasen klinga ut
+            adsr.noteOff();          // let the release phase ring out
         }
         else
         {
@@ -76,7 +76,7 @@ public:
 
         updateParameters();
 
-        // Allokerar bara om värden skickar större block än utlovat
+        // Only allocates if the host sends a larger block than promised
         voiceBuffer.setSize (1, numSamples, false, false, true);
         auto* data = voiceBuffer.getWritePointer (0);
 
@@ -99,12 +99,12 @@ public:
         // 3. Envelope (ADSR)
         adsr.applyEnvelopeToBuffer (voiceBuffer, 0, numSamples);
 
-        // 4. Mixa in i utgångsbufferten (alla kanaler)
+        // 4. Mix into the output buffer (all channels)
         for (int ch = 0; ch < output.getNumChannels(); ++ch)
             output.addFrom (ch, startSample, voiceBuffer, 0, 0, numSamples);
 
         if (! adsr.isActive())
-            clearCurrentNote();      // tonen har klingat ut, rösten blir ledig
+            clearCurrentNote();      // the note has faded out, the voice is free again
     }
 
 private:
@@ -119,7 +119,7 @@ private:
         waveform = (int) wave->load();
     }
 
-    // PolyBLEP: rundar av hoppen i såg/fyrkant så att de inte låter "digitalt" (aliasing)
+    // PolyBLEP: smooths the jumps in saw/square so they don't sound "digital" (aliasing)
     static double polyBlep (double t, double dt)
     {
         if (t < dt)       { t /= dt;               return t + t - t * t - 1.0; }
@@ -131,13 +131,13 @@ private:
     {
         switch (waveform)
         {
-            case 0:  // Sinus
+            case 0:  // Sine
                 return std::sin (juce::MathConstants<double>::twoPi * phase);
 
-            case 1:  // Sågtand
+            case 1:  // Saw
                 return 2.0 * phase - 1.0 - polyBlep (phase, dt);
 
-            default: // Fyrkant
+            default: // Square
             {
                 double v = phase < 0.5 ? 1.0 : -1.0;
                 v += polyBlep (phase, dt);

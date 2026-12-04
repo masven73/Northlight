@@ -44,5 +44,10 @@
   <ItemGroup>
     <ClCompile Include="JUCE\modules\juce_audio_plugin_client\juce_audio_plugin_client_Standalone.cpp" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="SimpleSynth.vcxproj">
+      <Project>{6F2A1C3E-5B7D-4E8A-9C10-2D3E4F5A6B03}</Project>
+    </ProjectReference>
+  </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
 </Project>

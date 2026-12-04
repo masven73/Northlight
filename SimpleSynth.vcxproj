@@ -1,0 +1,103 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!-- Static library with the synth code and JUCE, compiled once and linked by the Standalone and VST3 projects -->
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>18.0</VCProjectVersion>
+    <ProjectGuid>{6F2A1C3E-5B7D-4E8A-9C10-2D3E4F5A6B03}</ProjectGuid>
+    <Keyword>Win32Proj</Keyword>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>StaticLibrary</ConfigurationType>
+    <PlatformToolset>v145</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+    <UseDebugLibraries Condition="'$(Configuration)'=='Debug'">true</UseDebugLibraries>
+    <UseDebugLibraries Condition="'$(Configuration)'=='Release'">false</UseDebugLibraries>
+    <WholeProgramOptimization Condition="'$(Configuration)'=='Release'">true</WholeProgramOptimization>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+    <Import Project="SimpleSynth.props" />
+  </ImportGroup>
+  <PropertyGroup>
+    <!-- The library is an intermediate file, so keep it out of bin\ -->
+    <OutDir>$(IntDir)</OutDir>
+    <TargetName>SimpleSynth</TargetName>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <!-- Same as JUCE's CMake SharedCode target: built for all formats, each wrapper project picks its own -->
+      <PreprocessorDefinitions>JUCE_SHARED_CODE=1;JucePlugin_Build_Standalone=1;JucePlugin_Build_VST3=1;JUCE_STANDALONE_APPLICATION=JucePlugin_Build_Standalone;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+  </ItemDefinitionGroup>
+
+  <!-- Project source -->
+  <ItemGroup>
+    <ClCompile Include="Source\PluginProcessor.cpp" />
+    <ClCompile Include="Source\PluginEditor.cpp" />
+    <ClInclude Include="Source\PluginProcessor.h" />
+    <ClInclude Include="Source\PluginEditor.h" />
+    <ClInclude Include="Source\DarkLookAndFeel.h" />
+    <ClInclude Include="Source\SynthVoice.h" />
+  </ItemGroup>
+
+  <!-- JUCE modules: every .cpp/.c directly inside each module folder (ARA/LV2 and plugin wrappers excluded).
+       Listed one by one because Visual Studio only partly supports wildcards (Solution Explorer folders break).
+       After a JUCE update, compare with the .cpp/.c files in each JUCE\modules\<module> folder. -->
+  <ItemGroup>
+    <ClCompile Include="JUCE\modules\juce_audio_basics\juce_audio_basics.cpp" />
+    <ClCompile Include="JUCE\modules\juce_audio_devices\juce_audio_devices.cpp" />
+    <ClCompile Include="JUCE\modules\juce_audio_formats\juce_audio_formats.cpp" />
+    <ClCompile Include="JUCE\modules\juce_audio_formats\juce_audio_formats_flac_1.c" />
+    <ClCompile Include="JUCE\modules\juce_audio_formats\juce_audio_formats_flac_2.c" />
+    <ClCompile Include="JUCE\modules\juce_audio_formats\juce_audio_formats_ogg.c" />
+    <ClCompile Include="JUCE\modules\juce_audio_formats\juce_audio_formats_opus.c" />
+    <ClCompile Include="JUCE\modules\juce_audio_formats\juce_audio_formats_opusfile.c" />
+    <ClCompile Include="JUCE\modules\juce_audio_processors\juce_audio_processors.cpp" />
+    <ClCompile Include="JUCE\modules\juce_audio_processors_headless\juce_audio_processors_headless.cpp" />
+    <ClCompile Include="JUCE\modules\juce_audio_utils\juce_audio_utils.cpp" />
+    <ClCompile Include="JUCE\modules\juce_core\juce_core.cpp" />
+    <ClCompile Include="JUCE\modules\juce_core\juce_core_CompilationTime.cpp" />
+    <ClCompile Include="JUCE\modules\juce_core\juce_core_zlib.c" />
+    <ClCompile Include="JUCE\modules\juce_data_structures\juce_data_structures.cpp" />
+    <ClCompile Include="JUCE\modules\juce_dsp\juce_dsp.cpp" />
+    <ClCompile Include="JUCE\modules\juce_events\juce_events.cpp" />
+    <ClCompile Include="JUCE\modules\juce_graphics\juce_graphics.cpp" />
+    <ClCompile Include="JUCE\modules\juce_graphics\juce_graphics_Harfbuzz.cpp" />
+    <ClCompile Include="JUCE\modules\juce_graphics\juce_graphics_libjpg_1.c" />
+    <ClCompile Include="JUCE\modules\juce_graphics\juce_graphics_libjpg_2.c" />
+    <ClCompile Include="JUCE\modules\juce_graphics\juce_graphics_libjpg_3.c" />
+    <ClCompile Include="JUCE\modules\juce_graphics\juce_graphics_libpng.c" />
+    <ClCompile Include="JUCE\modules\juce_graphics\juce_graphics_libwebp_dec.c" />
+    <ClCompile Include="JUCE\modules\juce_graphics\juce_graphics_libwebp_dsp_dec.c" />
+    <ClCompile Include="JUCE\modules\juce_graphics\juce_graphics_libwebp_dsp_dec_avx2.c" />
+    <ClCompile Include="JUCE\modules\juce_graphics\juce_graphics_libwebp_dsp_dec_sse41.c" />
+    <ClCompile Include="JUCE\modules\juce_graphics\juce_graphics_libwebp_dsp_enc.c" />
+    <ClCompile Include="JUCE\modules\juce_graphics\juce_graphics_libwebp_dsp_enc_avx2.c" />
+    <ClCompile Include="JUCE\modules\juce_graphics\juce_graphics_libwebp_dsp_enc_sse41.c" />
+    <ClCompile Include="JUCE\modules\juce_graphics\juce_graphics_libwebp_enc.c" />
+    <ClCompile Include="JUCE\modules\juce_graphics\juce_graphics_libwebp_sharpyuv.c" />
+    <ClCompile Include="JUCE\modules\juce_graphics\juce_graphics_libwebp_utils.c" />
+    <ClCompile Include="JUCE\modules\juce_graphics\juce_graphics_lunasvg.c" />
+    <ClCompile Include="JUCE\modules\juce_graphics\juce_graphics_Sheenbidi.c" />
+    <ClCompile Include="JUCE\modules\juce_gui_basics\juce_gui_basics.cpp" />
+    <ClCompile Include="JUCE\modules\juce_gui_basics\juce_gui_basics_2.cpp" />
+    <ClCompile Include="JUCE\modules\juce_gui_basics\juce_gui_basics_3.cpp" />
+    <ClCompile Include="JUCE\modules\juce_gui_basics\juce_gui_basics_4.cpp" />
+    <ClCompile Include="JUCE\modules\juce_gui_basics\juce_gui_basics_5.cpp" />
+    <ClCompile Include="JUCE\modules\juce_gui_extra\juce_gui_extra.cpp" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

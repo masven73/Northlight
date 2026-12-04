@@ -31,7 +31,7 @@
     <Import Project="SimpleSynth.props" />
   </ImportGroup>
   <PropertyGroup>
-    <!-- VST3-bundle: kopiera hela mappen "Simple Synth.vst3" till C:\Program Files\Common Files\VST3\ -->
+    <!-- VST3 bundle: copy the whole "Simple Synth.vst3" folder to C:\Program Files\Common Files\VST3\ -->
     <OutDir>$(OutDir)VST3\Simple Synth.vst3\Contents\x86_64-win\</OutDir>
     <TargetExt>.vst3</TargetExt>
   </PropertyGroup>
@@ -46,6 +46,11 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="JUCE\modules\juce_audio_plugin_client\juce_audio_plugin_client_VST3.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="SimpleSynth.vcxproj">
+      <Project>{6F2A1C3E-5B7D-4E8A-9C10-2D3E4F5A6B03}</Project>
+    </ProjectReference>
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
 </Project>

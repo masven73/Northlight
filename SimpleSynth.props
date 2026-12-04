@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Gemensamma inställningar för SimpleSynth_Standalone och SimpleSynth_VST3 -->
+<!-- Settings shared by all projects: SimpleSynth (shared code), SimpleSynth_Standalone and SimpleSynth_VST3 -->
 <Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <PropertyGroup>
     <JuceModules>$(MSBuildThisFileDirectory)JUCE\modules\</JuceModules>
@@ -15,6 +15,7 @@
 JUCE_GLOBAL_MODULE_SETTINGS_INCLUDED=1;
 JUCE_WEB_BROWSER=0;
 JUCE_VST3_CAN_REPLACE_VST2=0;
+JUCE_ASIO=1;
 JUCE_MODULE_AVAILABLE_juce_core=1;
 JUCE_MODULE_AVAILABLE_juce_events=1;
 JUCE_MODULE_AVAILABLE_juce_data_structures=1;
@@ -72,17 +73,4 @@ JucePlugin_CFBundleIdentifier=com.Mathias.SimpleSynth;
     </ClCompile>
   </ItemDefinitionGroup>
 
-  <!-- Egen kod -->
-  <ItemGroup>
-    <ClCompile Include="$(MSBuildThisFileDirectory)Source\PluginProcessor.cpp" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)Source\PluginProcessor.h" />
-    <ClInclude Include="$(MSBuildThisFileDirectory)Source\SynthVoice.h" />
-  </ItemGroup>
-
-  <!-- JUCE-moduler: alla .cpp/.c direkt i varje modulmapp.
-       Plugin-wrappers väljs i respektive projekt; ARA/LV2 används inte. -->
-  <ItemGroup>
-    <ClCompile Include="$(JuceModules)juce_*\*.cpp;$(JuceModules)juce_*\*.c"
-               Exclude="$(JuceModules)juce_audio_plugin_client\*;$(JuceModules)juce_*\*_ara.cpp;$(JuceModules)juce_*\*_lv2_libs.cpp" />
-  </ItemGroup>
 </Project>
