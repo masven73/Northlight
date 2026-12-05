@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Settings shared by all projects: Northlight (shared code), Northlight_Standalone and Northlight_VST3.
+<!-- Settings shared by all projects: Northlight (shared code), Northlight_Standalone, Northlight_VST3 and Northlight_Tests.
      The plugin/manufacturer codes date from when the synth was called "Simple Synth":
      keep them, so DAW projects that use the plugin still find it. -->
 <Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
@@ -72,6 +72,8 @@ JucePlugin_CFBundleIdentifier=com.Mathias.Northlight;
     </ClCompile>
     <ClCompile Condition="'$(Configuration)'=='Release'">
       <PreprocessorDefinitions>NDEBUG=1;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <!-- C++ runtime linked in, so the released plugin and app run without the Visual C++ Redistributable -->
+      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
     </ClCompile>
   </ItemDefinitionGroup>
 

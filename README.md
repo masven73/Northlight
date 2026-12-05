@@ -4,6 +4,15 @@ A polyphonic synth (8 voices, or mono/legato with glide) for Windows, as a VST3 
 (with ASIO support). Two oscillators, a low-, high- or band-pass filter with drive and its own envelope, an LFO,
 chorus, delay and reverb, presets, and a dark UI with an on-screen keyboard and pitch/mod wheels.
 
+## Download
+Ready-built versions for Windows (64-bit) are on the [Releases page](https://github.com/masven73/Northlight/releases):
+- **VST3:** unzip `Northlight-<version>-Windows-VST3.zip` and copy the `Northlight.vst3` folder to
+  `C:\Program Files\Common Files\VST3\`, then rescan plugins in your DAW.
+- **Standalone:** unzip `Northlight-<version>-Windows-Standalone.zip` and run `Northlight.exe`.
+
+Nothing else needs installing. The files aren't code-signed, so Windows SmartScreen may warn the first time
+you run the standalone ("More info" > "Run anyway").
+
 ## Controls
 The window has three rows of panels: the sound source (Osc 1, Osc 2, Amp Envelope, Voice), its shaping
 (Filter, Filter Envelope, LFO), and the wheels, effects and output (Wheels, Chorus, Delay, Reverb, Output).
@@ -194,6 +203,9 @@ Pass a category to run only part of it: `Northlight_Tests.exe Presets` (or `Stat
 ## Output
 - `bin/<Config>/Standalone/Northlight.exe`
 - `bin/<Config>/VST3/Northlight.vst3/`: copy the whole folder to `C:\Program Files\Common Files\VST3\`
+
+Release builds link the C++ runtime in (`/MT`, set in `Northlight.props`), so they run on any 64-bit
+Windows PC without the Visual C++ Redistributable. Debug builds still use the runtime DLLs.
 
 ## Version history
 
