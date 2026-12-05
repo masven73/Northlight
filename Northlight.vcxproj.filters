@@ -13,6 +13,9 @@
     <Filter Include="DSP">
       <UniqueIdentifier>{8B1D2E40-3C5F-4A6B-9D7E-0F1A2B3C4D02}</UniqueIdentifier>
     </Filter>
+    <Filter Include="DSP\Effects">
+      <UniqueIdentifier>{8B1D2E40-3C5F-4A6B-9D7E-0F1A2B3C4D05}</UniqueIdentifier>
+    </Filter>
     <Filter Include="GUI">
       <UniqueIdentifier>{8B1D2E40-3C5F-4A6B-9D7E-0F1A2B3C4D03}</UniqueIdentifier>
     </Filter>
@@ -28,6 +31,8 @@
     <ClInclude Include="Source\DSP\SynthVoice.h"><Filter>DSP</Filter></ClInclude>
     <ClInclude Include="Source\DSP\Oscillator.h"><Filter>DSP</Filter></ClInclude>
     <ClInclude Include="Source\DSP\Lfo.h"><Filter>DSP</Filter></ClInclude>
+    <ClCompile Include="Source\DSP\Effects\Chorus.cpp"><Filter>DSP\Effects</Filter></ClCompile>
+    <ClInclude Include="Source\DSP\Effects\Chorus.h"><Filter>DSP\Effects</Filter></ClInclude>
     <ClCompile Include="Source\GUI\PluginEditor.cpp"><Filter>GUI</Filter></ClCompile>
     <ClInclude Include="Source\GUI\PluginEditor.h"><Filter>GUI</Filter></ClInclude>
     <ClCompile Include="Source\GUI\PresetBar.cpp"><Filter>GUI</Filter></ClCompile>

@@ -1,7 +1,7 @@
 # Northlight (JUCE)
 
 A polyphonic synth (8 voices) for Windows, as a VST3 plugin and a standalone app (with ASIO support).
-Two oscillators, a low-pass filter with its own envelope, an LFO, presets, and a dark UI with an
+Two oscillators, a low-pass filter with its own envelope, an LFO, a stereo chorus, presets, and a dark UI with an
 on-screen keyboard and pitch/mod wheels.
 
 ## Controls
@@ -22,6 +22,14 @@ Mixed in with Osc 1. It is silent until you turn up Mix.
 
 ### Amp Envelope
 - **Attack**, **Decay**, **Sustain**, **Release**: the volume envelope of each note.
+
+### Chorus
+A stereo chorus after the synth: it mixes in a copy delayed by 2–12 ms, with the delay swept by a slow LFO.
+The left and right sides sweep in opposite directions, which makes the sound wide.
+- **Rate**: sweep speed, 0.1–5 Hz.
+- **Depth**: how far the delay sweeps. 0 % gives a fixed delay (no movement).
+- **Mix**: 0 % turns the chorus off, around 50 % is the classic chorus sound, 100 % is only the
+  delayed copy (pitch wobble without the dry sound).
 
 ### Filter
 A resonant low-pass filter.
@@ -69,8 +77,10 @@ Factory presets:
 - **Two oscillators:** Supersaw Lead, Fat Bass, Fifths Pad, Breathy Flute, Organ, Pulse Pad.
 - **LFO:** Wobble Bass, Tremolo Organ, PWM Strings, Random Bleeps.
 
+Soft Pad, Fifths Pad, Pulse Pad, PWM Strings and Supersaw Lead use the chorus.
+
 User presets are XML files in `%APPDATA%\Northlight\Presets` (shared by the app and the VST3).
-Factory presets are defined in `Source/FactoryPresets.cpp`; in a DAW they also appear as programs.
+Factory presets are defined in `Source/Presets/FactoryPresets.cpp`; in a DAW they also appear as programs.
 
 ## Files
 A minimal Visual Studio 2026 solution without CMake. JUCE 9.0.6 (only the modules needed) is in `JUCE/modules`.
@@ -85,11 +95,11 @@ A minimal Visual Studio 2026 solution without CMake. JUCE 9.0.6 (only the module
   - `Parameters.h`: every parameter ID and menu choice list, shared by all the other files
   - `PluginProcessor`: defines the parameters and runs the synth
   - `DSP/`: the sound. `SynthVoice` is one playing note (oscillators, filter, envelopes, modulation),
-    built from `Oscillator.h` and `Lfo.h`
+    built from `Oscillator.h` and `Lfo.h`; `Effects/` has the effects after the synth (`Chorus`)
   - `GUI/`: the window. `PluginEditor` lays out the panels; `PresetBar`, `Knob` and `Wheel` are its parts;
     `DarkLookAndFeel.h` has the colours and knob drawing
   - `Presets/`: `PresetManager` loads and saves presets; `FactoryPresets.cpp` holds the built-in ones
-- `Tests/`: the unit tests (presets, saved state, oscillator and LFO)
+- `Tests/`: the unit tests (presets, saved state, oscillator, LFO and chorus)
 
 Includes are written from `Source/`, e.g. `#include "DSP/SynthVoice.h"`. Add new source files to
 `Northlight.vcxproj` (ItemGroup "Project source") and to the matching filter in `Northlight.vcxproj.filters`,
@@ -107,7 +117,7 @@ From the command line (Developer PowerShell for VS 2026):
 ## Tests
 The solution also builds `bin/<Config>/Tests/Northlight_Tests.exe`. Run it after a change: it checks every
 factory preset (values in range, renders without blowing up, clipping or hanging notes), saving and loading
-presets and plugin state, and the oscillator and LFO. "ALL TESTS PASSED" and exit code 0 means everything passed.
+presets and plugin state, and the oscillator, LFO and chorus. "ALL TESTS PASSED" and exit code 0 means everything passed.
 Pass a category to run only part of it: `Northlight_Tests.exe Presets` (or `State`, `DSP`).
 
 ## Output

@@ -8,7 +8,7 @@ README.md has the user-facing guide and the file overview.
 - `Source/Parameters.h`: every parameter ID (`ParamID::`) and menu choice list (`Waveform`, `LfoShape`, `LfoTarget`).
   Always use these constants, never string literals or bare menu indices.
 - `Source/PluginProcessor`: parameter layout and the audio entry point.
-- `Source/DSP/`: sound generation (`SynthVoice`, `Oscillator`, `Lfo`). Effects go here too (e.g. `DSP/Effects/`).
+- `Source/DSP/`: sound generation (`SynthVoice`, `Oscillator`, `Lfo`). Effects go in `DSP/Effects/` (`Chorus`), run in `processBlock` after the synth, before Gain.
 - `Source/GUI/`: the editor and its components (`PresetBar`, `Knob`, `Wheel`, `DarkLookAndFeel`).
 - `Source/Presets/`: `PresetManager` (load/save) and `FactoryPresets.cpp` (built-in presets).
 
@@ -67,6 +67,7 @@ that links the same Northlight library as the plugin. Tests live in `Tests/`, on
   no clipping, silent after release, also for short notes);
 - `StateTests.cpp`: user preset save/load/delete (in a temp folder, never the real one), plugin state round-trip;
 - `DspTests.cpp`: `Oscillator` and `Lfo` (range, frequency, DC offset, pulse width, reset).
+- `ChorusTests.cpp`: `Chorus` on its own (mix 0 untouched, delay, stereo width, tail) and in the synth.
 
 Run them (Debug, so assertions are on) after every change; exit code 0 and "ALL TESTS PASSED" = pass:
 

@@ -5,7 +5,10 @@ NorthlightProcessor::NorthlightProcessor()
     : AudioProcessor (BusesProperties().withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
       apvts (*this, nullptr, "PARAMETERS", createParameterLayout())
 {
-    gain = apvts.getRawParameterValue (ParamID::gain);
+    gain        = apvts.getRawParameterValue (ParamID::gain);
+    chorusRate  = apvts.getRawParameterValue (ParamID::chorusRate);
+    chorusDepth = apvts.getRawParameterValue (ParamID::chorusDepth);
+    chorusMix   = apvts.getRawParameterValue (ParamID::chorusMix);
 
     for (int i = 0; i < numVoices; ++i)
         synth.addVoice (new SynthVoice (apvts, synth.getModWheel()));
@@ -148,6 +151,16 @@ juce::AudioProcessorValueTreeState::ParameterLayout NorthlightProcessor::createP
     layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::lfoDepth, 1 }, "LFO Depth",
                                                         NormalisableRange<float> (0.0f, 1.0f), 0.0f, percentAttributes));
 
+    // Chorus. Mix 0 by default (off), so older presets and projects sound unchanged.
+    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::chorusRate, 1 }, "Chorus Rate",
+                                                        NormalisableRange<float> (0.1f, 5.0f, 0.0f, 0.5f), 0.8f,
+                                                        AudioParameterFloatAttributes()
+                                                            .withStringFromValueFunction ([] (float v, int) { return String (v, 2) + " Hz"; })));
+    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::chorusDepth, 1 }, "Chorus Depth",
+                                                        NormalisableRange<float> (0.0f, 1.0f), 0.5f, percentAttributes));
+    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::chorusMix, 1 }, "Chorus Mix",
+                                                        NormalisableRange<float> (0.0f, 1.0f), 0.0f, percentAttributes));
+
     layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::gain, 1 }, "Gain",
                                                         NormalisableRange<float> (-48.0f, 0.0f), -12.0f,
                                                         dbAttributes));
@@ -161,6 +174,9 @@ void NorthlightProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
     for (int i = 0; i < synth.getNumVoices(); ++i)
         if (auto* voice = dynamic_cast<SynthVoice*> (synth.getVoice (i)))
             voice->prepare (sampleRate, samplesPerBlock);
+
+    chorus.setParameters (chorusRate->load(), chorusDepth->load(), chorusMix->load());
+    chorus.prepare (sampleRate, samplesPerBlock);
 
     smoothedGain.reset (sampleRate, 0.02);
     smoothedGain.setCurrentAndTargetValue (juce::Decibels::decibelsToGain (gain->load()));
@@ -201,6 +217,11 @@ void NorthlightProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
     }
 
     synth.renderNextBlock (buffer, midi, 0, buffer.getNumSamples());
+
+    // Effects. Always processed, even at Mix 0, so the delay line holds current audio
+    // when the chorus is turned up (no burst of old sound).
+    chorus.setParameters (chorusRate->load(), chorusDepth->load(), chorusMix->load());
+    chorus.process (buffer);
 
     // Smooth gain changes, avoids clicks when the knob is moved
     smoothedGain.setTargetValue (juce::Decibels::decibelsToGain (gain->load()));

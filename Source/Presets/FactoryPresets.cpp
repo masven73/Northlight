@@ -33,12 +33,13 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                            { attack, 0.005f }, { decay, 0.2f }, { sustain, 1.0f }, { release, 0.15f },
                            { cutoff, 2000.0f }, { resonance, 0.707f } } },
 
-        // Two detuned saws, and a very slow LFO that keeps the filter gently moving
+        // Two detuned saws, and a very slow LFO that keeps the filter gently moving. Slow, deep chorus for width.
         { "Soft Pad",    { { wave, Waveform::saw }, { osc2Wave, Waveform::saw }, { osc2Detune, 8.0f }, { osc2Mix, 0.5f },
                            { attack, 0.8f }, { decay, 1.0f }, { sustain, 0.8f }, { release, 1.5f },
                            { cutoff, 600.0f }, { resonance, 0.9f }, { filterEnvAmount, 2.0f },
                            { filterAttack, 1.5f }, { filterDecay, 2.0f }, { filterSustain, 0.5f }, { filterRelease, 1.5f },
                            { lfoShape, LfoShape::sine }, { lfoTarget, LfoTarget::cutoff }, { lfoRate, 0.25f }, { lfoDepth, 0.15f },
+                           { chorusRate, 0.4f }, { chorusDepth, 0.7f }, { chorusMix, 0.5f },
                            { vibRate, 4.5f }, { gain, -15.0f } } },
 
         // Square with a quiet saw an octave up for extra bite
@@ -82,11 +83,13 @@ const std::vector<FactoryPreset>& getFactoryPresets()
 
         // ---- Two oscillators ----
 
-        // Two saws a few cents apart: they drift in and out of phase, which sounds wide
+        // Two saws a few cents apart: they drift in and out of phase, which sounds wide.
+        // A light chorus spreads them across the stereo field without blurring the lead.
         { "Supersaw Lead",  { { wave, Waveform::saw }, { osc2Wave, Waveform::saw }, { osc2Detune, 12.0f }, { osc2Mix, 0.5f },
                               { attack, 0.005f }, { decay, 0.3f }, { sustain, 0.85f }, { release, 0.3f },
                               { cutoff, 6000.0f }, { resonance, 0.9f }, { filterEnvAmount, 1.0f },
                               { filterAttack, 0.001f }, { filterDecay, 0.5f }, { filterSustain, 0.5f }, { filterRelease, 0.3f },
+                              { chorusRate, 0.8f }, { chorusDepth, 0.35f }, { chorusMix, 0.35f },
                               { vibRate, 5.5f }, { gain, -15.0f } } },
 
         // Square an octave below the saw adds weight underneath
@@ -95,12 +98,14 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                               { cutoff, 300.0f }, { resonance, 1.5f }, { filterEnvAmount, 3.5f },
                               { filterAttack, 0.001f }, { filterDecay, 0.25f }, { filterSustain, 0.1f }, { filterRelease, 0.1f } } },
 
-        // Osc 2 a fifth up (7 semitones): every key plays a power chord. Slow LFO breathes the filter.
+        // Osc 2 a fifth up (7 semitones): every key plays a power chord. Slow LFO breathes the filter,
+        // a gentle chorus widens it.
         { "Fifths Pad",     { { wave, Waveform::saw }, { osc2Wave, Waveform::saw }, { osc2Semi, 7.0f }, { osc2Detune, 4.0f }, { osc2Mix, 0.5f },
                               { attack, 0.6f }, { decay, 1.0f }, { sustain, 0.8f }, { release, 1.5f },
                               { cutoff, 700.0f }, { resonance, 0.9f }, { filterEnvAmount, 2.0f },
                               { filterAttack, 1.2f }, { filterDecay, 2.0f }, { filterSustain, 0.5f }, { filterRelease, 1.5f },
                               { lfoShape, LfoShape::triangle }, { lfoTarget, LfoTarget::cutoff }, { lfoRate, 0.15f }, { lfoDepth, 0.2f },
+                              { chorusRate, 0.5f }, { chorusDepth, 0.5f }, { chorusMix, 0.4f },
                               { gain, -15.0f } } },
 
         // A little noise under a triangle sounds like breath
@@ -116,11 +121,13 @@ const std::vector<FactoryPreset>& getFactoryPresets()
 
         // Narrow pulse (thin, reedy) + wider detuned pulse (fuller): the two drift
         // against each other. Fixed widths on purpose: PWM Strings is the LFO-swept version.
+        // Chorus at about half mix: the classic 80s polysynth pad.
         { "Pulse Pad",      { { wave, Waveform::pulse }, { pulseWidth, 0.15f },
                               { osc2Wave, Waveform::pulse }, { osc2PulseWidth, 0.4f }, { osc2Detune, 9.0f }, { osc2Mix, 0.5f },
                               { attack, 0.3f }, { decay, 0.8f }, { sustain, 0.8f }, { release, 1.0f },
                               { cutoff, 1500.0f }, { resonance, 1.0f }, { filterEnvAmount, 1.5f },
                               { filterAttack, 0.6f }, { filterDecay, 1.5f }, { filterSustain, 0.4f }, { filterRelease, 1.0f },
+                              { chorusRate, 0.6f }, { chorusDepth, 0.6f }, { chorusMix, 0.5f },
                               { vibRate, 4.5f }, { gain, -16.0f } } },
 
         // ---- LFO ----
@@ -139,12 +146,14 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                               { lfoShape, LfoShape::sine }, { lfoTarget, LfoTarget::volume }, { lfoRate, 6.0f }, { lfoDepth, 0.5f },
                               { gain, -14.0f } } },
 
-        // LFO sweeps both pulse widths slowly: the classic PWM string pad
+        // LFO sweeps both pulse widths slowly: the classic PWM string pad. The chorus runs at a
+        // different speed from the LFO, so the two movements don't line up.
         { "PWM Strings",    { { wave, Waveform::pulse }, { pulseWidth, 0.5f },
                               { osc2Wave, Waveform::pulse }, { osc2PulseWidth, 0.5f }, { osc2Detune, 6.0f }, { osc2Mix, 0.5f },
                               { attack, 0.5f }, { decay, 1.0f }, { sustain, 0.85f }, { release, 1.2f },
                               { cutoff, 2500.0f }, { resonance, 0.8f },
                               { lfoShape, LfoShape::triangle }, { lfoTarget, LfoTarget::pulseWidth }, { lfoRate, 0.6f }, { lfoDepth, 0.8f },
+                              { chorusRate, 0.45f }, { chorusDepth, 0.5f }, { chorusMix, 0.45f },
                               { gain, -14.0f } } },
 
         // Random LFO on a resonant filter: a new filter step every cycle (sample & hold)

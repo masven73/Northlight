@@ -20,12 +20,12 @@ namespace
     constexpr int sectionWidth (int numKnobs) { return numKnobs * knobW + 2 * pad; }
 
     // Two rows of sections:
-    //   Osc 1 (picture + Width) | Osc 2 (picture + Width + 4) | Amp Envelope (4)
+    //   Osc 1 (picture + Width) | Osc 2 (picture + Width + 4) | Amp Envelope (4) | Chorus (3)
     //   Filter (3) | Filter Envelope (4) | LFO (menus + 2) | Wheels (2) | Output (1)
     // The longer row sets the width; the last section of each row takes what's left.
     constexpr int oscW = sectionWidth (2);   // waveform picture/menu + Width knob
     constexpr int lfoW = sectionWidth (3);   // shape/target menus + Rate + Depth
-    constexpr int topRowW    = oscW + sectionWidth (6) + sectionWidth (4) + 2 * gap;
+    constexpr int topRowW    = oscW + sectionWidth (6) + sectionWidth (4) + sectionWidth (3) + 3 * gap;
     constexpr int bottomRowW = sectionWidth (3) + sectionWidth (4) + lfoW + sectionWidth (2) + sectionWidth (1) + 4 * gap;
     constexpr int rowW = juce::jmax (topRowW, bottomRowW);
 
@@ -59,6 +59,9 @@ NorthlightEditor::NorthlightEditor (NorthlightProcessor& p)
       lfoDepthKnob    (p.apvts, ParamID::lfoDepth,        "Depth"),
       bendRange (p.apvts, ParamID::bendRange, "Bend"),
       vibRate   (p.apvts, ParamID::vibRate,   "Vib Rate"),
+      chorusRate  (p.apvts, ParamID::chorusRate,  "Rate"),
+      chorusDepth (p.apvts, ParamID::chorusDepth, "Depth"),
+      chorusMix   (p.apvts, ParamID::chorusMix,   "Mix"),
       gain      (p.apvts, ParamID::gain,      "Gain"),
       keyboard  (p.keyboardState, juce::MidiKeyboardComponent::horizontalKeyboard),
       isStandalone (p.wrapperType == juce::AudioProcessor::wrapperType_Standalone)
@@ -103,7 +106,7 @@ NorthlightEditor::NorthlightEditor (NorthlightProcessor& p)
     lfoTargetAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (p.apvts, ParamID::lfoTarget, lfoTargetBox);
 
     for (auto* knob : { &lfoRateKnob, &lfoDepthKnob, &osc2Octave, &osc2Semi, &osc2Detune, &osc2Mix, &attack, &decay, &sustain, &release, &cutoff, &resonance, &filterEnvAmount,
-                        &filterAttack, &filterDecay, &filterSustain, &filterRelease, &bendRange, &vibRate, &gain })
+                        &filterAttack, &filterDecay, &filterSustain, &filterRelease, &bendRange, &vibRate, &chorusRate, &chorusDepth, &chorusMix, &gain })
         addAndMakeVisible (knob);
 
     // Pitch and mod wheels
@@ -222,6 +225,7 @@ void NorthlightEditor::paint (juce::Graphics& g)
     drawSection (g, oscArea,       "Osc 1");
     drawSection (g, osc2Area,      "Osc 2");
     drawSection (g, envArea,       "Amp Envelope");
+    drawSection (g, chorusArea,    "Chorus");
     drawSection (g, filterArea,    "Filter");
     drawSection (g, filterEnvArea, "Filter Envelope");
     drawSection (g, lfoArea,       "LFO");
@@ -326,7 +330,8 @@ void NorthlightEditor::resized()
     auto row = area.removeFromTop (sectionH);
     oscArea  = row.removeFromLeft (oscW);             row.removeFromLeft (gap);
     osc2Area = row.removeFromLeft (sectionWidth (6)); row.removeFromLeft (gap);
-    envArea  = row;
+    envArea  = row.removeFromLeft (sectionWidth (4)); row.removeFromLeft (gap);
+    chorusArea = row;
 
     area.removeFromTop (gap);
     row = area.removeFromTop (sectionH);
@@ -365,6 +370,7 @@ void NorthlightEditor::resized()
     layoutKnobs (osc2, { &osc2PulseWidthKnob, &osc2Octave, &osc2Semi, &osc2Detune, &osc2Mix });
 
     layoutKnobs (content (envArea),       { &attack, &decay, &sustain, &release });
+    layoutKnobs (content (chorusArea),    { &chorusRate, &chorusDepth, &chorusMix });
     layoutKnobs (content (filterArea),    { &cutoff, &resonance, &filterEnvAmount });
     layoutKnobs (content (filterEnvArea), { &filterAttack, &filterDecay, &filterSustain, &filterRelease });
     // LFO: Shape and Target menus stacked on the left, then Rate and Depth

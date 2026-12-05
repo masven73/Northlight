@@ -42,6 +42,11 @@ namespace ParamID
     inline constexpr const char* lfoRate        = "lfoRate";
     inline constexpr const char* lfoDepth       = "lfoDepth";
 
+    // Chorus
+    inline constexpr const char* chorusRate     = "chorusRate";
+    inline constexpr const char* chorusDepth    = "chorusDepth";
+    inline constexpr const char* chorusMix      = "chorusMix";
+
     // Wheels and output
     inline constexpr const char* bendRange      = "bendRange";
     inline constexpr const char* vibRate        = "vibRate";
