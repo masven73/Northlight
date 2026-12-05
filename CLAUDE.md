@@ -8,7 +8,10 @@ README.md has the user-facing guide and the file overview.
 - `Source/Parameters.h`: every parameter ID (`ParamID::`) and menu choice list (`Waveform`, `LfoShape`, `LfoTarget`).
   Always use these constants, never string literals or bare menu indices.
 - `Source/PluginProcessor`: parameter layout and the audio entry point.
-- `Source/DSP/`: sound generation (`SynthVoice`, `Oscillator`, `Lfo`). Effects go in `DSP/Effects/` (`Chorus`, `Delay`, `Reverb`).
+- `Source/DSP/`: sound generation (`NorthlightSynthesiser`, `SynthVoice`, `Oscillator`, `Lfo`).
+  `NorthlightSynthesiser` (a `juce::Synthesiser`) does the voice modes: Poly is JUCE's own note handling;
+  Mono/Legato use voice 0 with a note stack and pass a `SynthVoice::NoteStart` (continue/retrigger/glide)
+  before `startVoice()`. Glide lives in the voice. Effects go in `DSP/Effects/` (`Chorus`, `Delay`, `Reverb`).
   `EffectChain` owns them, reads their parameters, runs them in order (chorus → delay → reverb) from `processBlock`
   after the synth and before Gain, and sums their tails for `getTailLengthSeconds()`. A new effect is added there.
 - `Source/GUI/`: the editor and its components (`PresetBar`, `Knob`, `Wheel`, `DarkLookAndFeel`).
@@ -72,13 +75,15 @@ that links the same Northlight library as the plugin. Tests live in `Tests/`, on
   no clipping, silent after release, also for short notes);
 - `StateTests.cpp`: user preset save/load/delete (in a temp folder, never the real one), plugin state round-trip;
 - `DspTests.cpp`: `Oscillator` and `Lfo` (range, frequency, DC offset, pulse width, reset).
+- `VoiceModeTests.cpp`: Poly/Mono/Legato (note stack, retrigger, no clicks, sustain pedal, mode changes
+  with notes held) and Glide (timing, legato-only glide, poly glide), measured from the processor's output.
 - `ChorusTests.cpp`: `Chorus` on its own (mix 0 untouched, delay, stereo width, tail) and in the synth.
 - `DelayTests.cpp`: `Delay` (mix 0 untouched, echo timing, feedback, ping-pong, Tone, stability, tail, smooth time changes).
 - `ReverbTests.cpp`: `Reverb` (mix 0 untouched, width, Size, no runaway, tail) and `EffectChain` (reported tail, Mix 0 changes nothing).
 
 Run them (Debug, so assertions are on) after every change; exit code 0 and "ALL TESTS PASSED" = pass:
 
-    bin\Debug\Tests\Northlight_Tests.exe              (or a category: Presets, State, DSP)
+    bin\Debug\Tests\Northlight_Tests.exe              (or a category: Presets, State, DSP, Voice)
 
 New DSP blocks get their own tests in `Tests/`; new test files go in `Northlight_Tests.vcxproj`.
 A failing test is a finding: fix the code (or ask the user about sound/level decisions), don't loosen the test to pass.

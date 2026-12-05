@@ -63,6 +63,10 @@ namespace ParamID
     inline constexpr const char* bendRange      = "bendRange";
     inline constexpr const char* vibRate        = "vibRate";
     inline constexpr const char* gain           = "gain";
+
+    // Voice (added after 1.0.0)
+    inline constexpr const char* voiceMode      = "voiceMode";
+    inline constexpr const char* glide          = "glide";
 }
 
 //==============================================================================
@@ -91,4 +95,10 @@ struct DelayMode
 {
     enum Type : int { stereo, pingPong, count };
     static inline const juce::StringArray names { "Stereo", "Ping-Pong" };
+};
+
+struct VoiceMode
+{
+    enum Type : int { poly, mono, legato, count };
+    static inline const juce::StringArray names { "Poly", "Mono", "Legato" };
 };

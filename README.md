@@ -1,11 +1,11 @@
 # Northlight (JUCE)
 
-A polyphonic synth (8 voices) for Windows, as a VST3 plugin and a standalone app (with ASIO support).
-Two oscillators, a low-pass filter with its own envelope, an LFO, chorus, delay and reverb, presets, and a dark UI
-with an on-screen keyboard and pitch/mod wheels.
+A polyphonic synth (8 voices, or mono/legato with glide) for Windows, as a VST3 plugin and a standalone app
+(with ASIO support). Two oscillators, a low-pass filter with its own envelope, an LFO, chorus, delay and reverb,
+presets, and a dark UI with an on-screen keyboard and pitch/mod wheels.
 
 ## Controls
-The window has three rows of panels: the sound source (Osc 1, Osc 2, Amp Envelope), its shaping
+The window has three rows of panels: the sound source (Osc 1, Osc 2, Amp Envelope, Voice), its shaping
 (Filter, Filter Envelope, LFO, Wheels), and the effects and output (Chorus, Delay, Reverb, Output).
 The effects run in that order after the synth: chorus → delay → reverb → Gain.
 
@@ -25,6 +25,18 @@ Mixed in with Osc 1. It is silent until you turn up Mix.
 
 ### Amp Envelope
 - **Attack**, **Decay**, **Sustain**, **Release**: the volume envelope of each note.
+
+### Voice
+How notes are played.
+- **Mode**:
+  - **Poly**: up to 8 notes at once (chords).
+  - **Mono**: one note at a time. The newest key sounds; let it go and the key you're still holding
+    sounds again. Every note restarts the envelopes.
+  - **Legato**: like Mono, but a note played while another key is held only changes the pitch: no new
+    attack, and it glides. A detached note (no key held) attacks again and doesn't glide.
+    Play overlapping notes for slides, separate notes for plucks: the classic acid bass line technique.
+- **Glide**: Off up to 2 s. The time the pitch takes to slide to a new note, the same for any interval.
+  In Poly each voice slides from the note it played last, so chords slide into the next chord.
 
 ### Filter
 A resonant low-pass filter.
@@ -107,6 +119,13 @@ Effects used by the presets:
 
 The basses, Shaker, the organs and Downsweep stay dry.
 
+Voice modes used by the presets (all others are Poly):
+- **Mono:** Fat Bass, Chip Lead, and Bright Lead (with a 40 ms glide).
+- **Legato:** Acid Bass (60 ms glide), Wobble Bass (80 ms), Supersaw Lead (100 ms), Breathy Flute (40 ms),
+  and Flute (no glide: overlapping notes are slurred without a new attack).
+
+Play overlapping notes on the Legato presets to hear the slides.
+
 User presets are XML files in `%APPDATA%\Northlight\Presets` (shared by the app and the VST3).
 Factory presets are defined in `Source/Presets/FactoryPresets.cpp`; in a DAW they also appear as programs.
 
@@ -122,13 +141,14 @@ A minimal Visual Studio 2026 solution without CMake. JUCE 9.0.6 (only the module
 - `Source/`: the synth code
   - `Parameters.h`: every parameter ID and menu choice list, shared by all the other files
   - `PluginProcessor`: defines the parameters and runs the synth
-  - `DSP/`: the sound. `SynthVoice` is one playing note (oscillators, filter, envelopes, modulation),
+  - `DSP/`: the sound. `NorthlightSynthesiser` hands notes to the voices (Poly, Mono, Legato);
+    `SynthVoice` is one playing note (oscillators, filter, envelopes, modulation, glide),
     built from `Oscillator.h` and `Lfo.h`; `Effects/` has the effects after the synth (`Chorus`, `Delay`,
     `Reverb`) and `EffectChain`, which runs them in order and reads their parameters
   - `GUI/`: the window. `PluginEditor` lays out the panels; `PresetBar`, `Knob` and `Wheel` are its parts;
     `DarkLookAndFeel.h` has the colours and knob drawing
   - `Presets/`: `PresetManager` loads and saves presets; `FactoryPresets.cpp` holds the built-in ones
-- `Tests/`: the unit tests (presets, saved state, oscillator, LFO, chorus, delay and reverb)
+- `Tests/`: the unit tests (presets, saved state, oscillator, LFO, voice modes and glide, chorus, delay and reverb)
 
 Includes are written from `Source/`, e.g. `#include "DSP/SynthVoice.h"`. Add new source files to
 `Northlight.vcxproj` (ItemGroup "Project source") and to the matching filter in `Northlight.vcxproj.filters`,
@@ -146,7 +166,7 @@ From the command line (Developer PowerShell for VS 2026):
 ## Tests
 The solution also builds `bin/<Config>/Tests/Northlight_Tests.exe`. Run it after a change: it checks every
 factory preset (values in range, renders without blowing up, clipping or hanging notes), saving and loading
-presets and plugin state, and the oscillator, LFO and effects. "ALL TESTS PASSED" and exit code 0 means everything passed.
+presets and plugin state, the oscillator, LFO and effects, and the voice modes and glide. "ALL TESTS PASSED" and exit code 0 means everything passed.
 Pass a category to run only part of it: `Northlight_Tests.exe Presets` (or `State`, `DSP`).
 
 ## Output

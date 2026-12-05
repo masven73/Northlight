@@ -3,7 +3,8 @@
 
 NorthlightProcessor::NorthlightProcessor()
     : AudioProcessor (BusesProperties().withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
-      apvts (*this, nullptr, "PARAMETERS", createParameterLayout())
+      apvts (*this, nullptr, "PARAMETERS", createParameterLayout()),
+      synth (apvts)
 {
     gain = apvts.getRawParameterValue (ParamID::gain);
 
@@ -23,6 +24,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout NorthlightProcessor::createP
     jassert (LfoShape::names.size()  == LfoShape::count);
     jassert (LfoTarget::names.size() == LfoTarget::count);
     jassert (DelayMode::names.size() == DelayMode::count);
+    jassert (VoiceMode::names.size() == VoiceMode::count);
 
     // Readable value text (shown in the GUI and in the DAW), plus parsing of typed-in text
     const auto percentAttributes = AudioParameterFloatAttributes()
@@ -193,6 +195,26 @@ juce::AudioProcessorValueTreeState::ParameterLayout NorthlightProcessor::createP
     layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::gain, 1 }, "Gain",
                                                         NormalisableRange<float> (-48.0f, 0.0f), -12.0f,
                                                         dbAttributes));
+
+    // ---- Added after 1.0.0: version hint 2 ----
+
+    // Voice mode and glide. Poly with Glide off by default, so older presets and projects play as before.
+    layout.add (std::make_unique<AudioParameterChoice> (ParameterID { ParamID::voiceMode, 2 }, "Voice Mode",
+                                                         VoiceMode::names, VoiceMode::poly));
+    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::glide, 2 }, "Glide",
+                                                        NormalisableRange<float> (0.0f, 2.0f, 0.0f, 0.4f), 0.0f,
+                                                        AudioParameterFloatAttributes()
+                                                            .withStringFromValueFunction ([] (float v, int)
+                                                            {
+                                                                if (v < 0.0005f)
+                                                                    return String ("Off");
+                                                                return v < 1.0f ? String (roundToInt (v * 1000.0f)) + " ms" : String (v, 2) + " s";
+                                                            })
+                                                            .withValueFromStringFunction ([] (const String& text)
+                                                            {
+                                                                const auto v = text.getFloatValue();
+                                                                return text.containsIgnoreCase ("ms") ? v / 1000.0f : v;   // "Off" reads as 0
+                                                            })));
     return layout;
 }
 

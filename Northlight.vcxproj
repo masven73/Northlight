@@ -49,6 +49,8 @@
     <ClCompile Include="Source\PluginProcessor.cpp" />
     <ClInclude Include="Source\PluginProcessor.h" />
     <!-- DSP -->
+    <ClCompile Include="Source\DSP\NorthlightSynthesiser.cpp" />
+    <ClInclude Include="Source\DSP\NorthlightSynthesiser.h" />
     <ClCompile Include="Source\DSP\SynthVoice.cpp" />
     <ClInclude Include="Source\DSP\SynthVoice.h" />
     <ClInclude Include="Source\DSP\Oscillator.h" />

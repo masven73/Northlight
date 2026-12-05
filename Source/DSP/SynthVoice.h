@@ -14,39 +14,27 @@ struct SynthSound : public juce::SynthesiserSound
 };
 
 //==============================================================================
-// Synthesiser that remembers the mod wheel position for all voices.
-// JUCE only forwards controller messages to voices that are already playing,
-// so a note started after the wheel moved would otherwise miss the value.
-class NorthlightSynthesiser : public juce::Synthesiser
-{
-public:
-    const float& getModWheel() const noexcept { return modWheel; }
-
-    void handleController (int midiChannel, int controllerNumber, int controllerValue) override
-    {
-        if (controllerNumber == 1)          // mod wheel
-            modWheel = (float) controllerValue / 127.0f;
-        else if (controllerNumber == 121)   // reset all controllers
-            modWheel = 0.0f;
-
-        juce::Synthesiser::handleController (midiChannel, controllerNumber, controllerValue);
-    }
-
-private:
-    float modWheel = 0.0f;   // 0..1, only touched on the audio thread
-};
-
-//==============================================================================
-// One voice = one playing note. The Synthesiser class distributes notes across the voices.
+// One voice = one playing note. NorthlightSynthesiser distributes notes across the voices.
 //
 // Signal path per sample: Osc 1 + Osc 2 (crossfaded by Mix) -> filter -> amp envelope.
-// The LFO, filter envelope, pitch wheel and vibrato modulate along the way.
+// The LFO, filter envelope, pitch wheel, vibrato and glide modulate along the way.
 class SynthVoice : public juce::SynthesiserVoice
 {
 public:
     SynthVoice (juce::AudioProcessorValueTreeState& state, const float& modWheelSource);
 
     void prepare (double sampleRate, int maxBlockSize);
+
+    // How the next startNote() begins. The default is a fresh note (Poly). In Mono and Legato,
+    // NorthlightSynthesiser sets this just before it moves the one voice to a new note.
+    struct NoteStart
+    {
+        bool continueSound = false;   // the voice is sounding: keep its oscillators, filter and envelope levels
+        bool retrigger     = true;    // restart the envelopes (from their current level when continuing)
+        bool glide         = true;    // slide from this voice's previous note (when Glide is above 0)
+    };
+
+    void setNextNoteStart (NoteStart start) noexcept { nextStart = start; }
 
     bool canPlaySound (juce::SynthesiserSound* s) override { return dynamic_cast<SynthSound*> (s) != nullptr; }
 
@@ -67,6 +55,7 @@ public:
 private:
     void updateParameters();
     void updateEnvelope (juce::ADSR&, const juce::ADSR::Parameters&);
+    void startGlide (int midiNote, bool allowGlide);
 
     // Pulse width after LFO modulation, kept inside the knob's range
     static double clampWidth (double w) { return juce::jlimit (0.05, 0.95, w); }
@@ -105,6 +94,7 @@ private:
     std::atomic<float>* lfoDepth        = nullptr;
     std::atomic<float>* bendRange       = nullptr;
     std::atomic<float>* vibRate         = nullptr;
+    std::atomic<float>* glideTime       = nullptr;
 
     const float& modWheel;   // owned by NorthlightSynthesiser
 
@@ -127,8 +117,15 @@ private:
     double vibratoPhase = 0.0;
     float  pitchWheel   = 0.0f;   // -1..+1
 
-    double noteFrequency = 440.0;
-    float  level         = 0.0f;    // note velocity
+    // Pitch as a MIDI note number with fractions, so a glide is a straight line in semitones.
+    // Kept after the note ends: the voice's next note glides from here.
+    double currentNote      = -1.0;   // -1: never played yet (nothing to glide from)
+    double targetNote       = 69.0;
+    double glideStep        = 0.0;    // semitones per sample
+    int    glideSamplesLeft = 0;
+
+    NoteStart nextStart;
+    juce::SmoothedValue<float> smoothedLevel;   // note velocity; smoothed for Mono notes that change it mid-sound
     bool   noteReleased  = false;   // key let go, envelopes in their release
     juce::AudioBuffer<float> voiceBuffer;
 

@@ -59,16 +59,20 @@ private:
     Knob reverbSize, reverbDamping, reverbMix;
     Knob gain;
 
+    juce::ComboBox voiceModeBox;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> voiceModeAttachment;
+    Knob glide;
+
     Wheel pitchWheel { true }, modWheel { false };
     juce::MidiKeyboardComponent keyboard;
 
     const bool isStandalone;
     int focusCountdown = 0;   // timer ticks until the keyboard grabs focus (standalone only)
 
-    juce::Rectangle<int> oscArea, osc2Area, envArea;
+    juce::Rectangle<int> oscArea, osc2Area, envArea, voiceArea;
     juce::Rectangle<int> filterArea, filterEnvArea, lfoArea, wheelsArea;
     juce::Rectangle<int> chorusArea, delayArea, reverbArea, outArea;
-    juce::Rectangle<int> lfoShapeLabel, lfoTargetLabel, delayModeLabel;
+    juce::Rectangle<int> lfoShapeLabel, lfoTargetLabel, delayModeLabel, voiceModeLabel;
     juce::Rectangle<int> waveDisplay, osc2Display;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (NorthlightEditor)

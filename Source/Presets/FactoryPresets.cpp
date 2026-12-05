@@ -21,11 +21,13 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                            { filterAttack, 0.001f }, { filterDecay, 0.18f }, { filterSustain, 0.0f }, { filterRelease, 0.1f },
                            { gain, -14.0f } } },
 
-        // Deliberately one saw, like the classic acid bass line synth
+        // Deliberately one saw, like the classic acid bass line synth. Legato with a short glide:
+        // overlapping notes slide without a new filter sweep, separate notes pluck.
         { "Acid Bass",   { { wave, Waveform::saw },
                            { attack, 0.002f }, { decay, 0.3f }, { sustain, 0.7f }, { release, 0.06f },
                            { cutoff, 180.0f }, { resonance, 3.8f }, { filterEnvAmount, 4.5f },
                            { filterAttack, 0.001f }, { filterDecay, 0.3f }, { filterSustain, 0.0f }, { filterRelease, 0.1f },
+                           { voiceMode, VoiceMode::legato }, { glide, 0.06f },
                            { gain, -18.0f } } },   // high resonance peaks loud
 
         // Sine + a quiet triangle an octave up, so the bass is audible on small speakers too
@@ -43,13 +45,15 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                            { reverbSize, 0.8f }, { reverbDamping, 0.5f }, { reverbMix, 0.3f },
                            { vibRate, 4.5f }, { gain, -15.0f } } },
 
-        // Square with a quiet saw an octave up for extra bite; a dotted-eighth ping-pong echo (375 ms = 120 BPM)
+        // Square with a quiet saw an octave up for extra bite; a dotted-eighth ping-pong echo (375 ms = 120 BPM).
+        // Mono with a quick glide between every note, like a classic monosynth lead.
         { "Bright Lead", { { wave, Waveform::square }, { osc2Wave, Waveform::saw }, { osc2Octave, 1.0f }, { osc2Detune, 3.0f }, { osc2Mix, 0.25f },
                            { attack, 0.005f }, { decay, 0.2f }, { sustain, 0.9f }, { release, 0.2f },
                            { cutoff, 2500.0f }, { resonance, 1.2f }, { filterEnvAmount, 1.5f },
                            { filterAttack, 0.001f }, { filterDecay, 0.4f }, { filterSustain, 0.4f }, { filterRelease, 0.2f },
                            { delayMode, DelayMode::pingPong }, { delayTime, 375.0f }, { delayFeedback, 0.35f }, { delayTone, 4000.0f }, { delayMix, 0.25f },
                            { reverbSize, 0.5f }, { reverbDamping, 0.5f }, { reverbMix, 0.15f },
+                           { voiceMode, VoiceMode::mono }, { glide, 0.04f },
                            { vibRate, 5.5f }, { gain, -14.0f } } },
 
         // Filter sweeps down; a square an octave below keeps body as it closes
@@ -59,19 +63,23 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                            { filterAttack, 0.001f }, { filterDecay, 1.5f }, { filterSustain, 0.0f }, { filterRelease, 0.4f } } },
 
         // Triangle on its own: soft and hollow. Push the mod wheel up for vibrato. Played in a small hall.
+        // Legato, like a real flute: overlapping notes are slurred (no new attack).
         // (Breathy Flute further down is the two-oscillator version.)
         { "Flute",       { { wave, Waveform::triangle },
                            { attack, 0.08f }, { decay, 0.3f }, { sustain, 0.85f }, { release, 0.25f },
                            { cutoff, 3000.0f }, { resonance, 0.707f }, { vibRate, 5.0f },
-                           { reverbSize, 0.6f }, { reverbDamping, 0.6f }, { reverbMix, 0.25f } } },
+                           { reverbSize, 0.6f }, { reverbDamping, 0.6f }, { reverbMix, 0.25f },
+                           { voiceMode, VoiceMode::legato } } },
 
         // Narrow pulse: thin, nasal, 8-bit style. A slow LFO nudges the width for a little movement.
-        // A short bright ping-pong echo, like the echo trick of old game music.
+        // A short bright ping-pong echo, like the echo trick of old game music. Mono without glide:
+        // one note per channel, as on the old sound chips.
         { "Chip Lead",   { { wave, Waveform::pulse }, { pulseWidth, 0.125f },
                            { attack, 0.002f }, { decay, 0.1f }, { sustain, 0.8f }, { release, 0.05f },
                            { cutoff, 12000.0f }, { resonance, 0.707f },
                            { lfoShape, LfoShape::triangle }, { lfoTarget, LfoTarget::pulseWidth }, { lfoRate, 0.4f }, { lfoDepth, 0.2f },
                            { delayMode, DelayMode::pingPong }, { delayTime, 150.0f }, { delayFeedback, 0.4f }, { delayTone, 8000.0f }, { delayMix, 0.25f },
+                           { voiceMode, VoiceMode::mono },
                            { gain, -18.0f } } },
 
         // Noise: short burst, no pitch
@@ -93,6 +101,7 @@ const std::vector<FactoryPreset>& getFactoryPresets()
         // Two saws a few cents apart: they drift in and out of phase, which sounds wide.
         // A light chorus spreads them across the stereo field without blurring the lead.
         // An eighth-note ping-pong echo (250 ms = 120 BPM) and some room behind it.
+        // Legato: overlapping notes glide into each other.
         { "Supersaw Lead",  { { wave, Waveform::saw }, { osc2Wave, Waveform::saw }, { osc2Detune, 12.0f }, { osc2Mix, 0.5f },
                               { attack, 0.005f }, { decay, 0.3f }, { sustain, 0.85f }, { release, 0.3f },
                               { cutoff, 6000.0f }, { resonance, 0.9f }, { filterEnvAmount, 1.0f },
@@ -100,13 +109,15 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                               { chorusRate, 0.8f }, { chorusDepth, 0.35f }, { chorusMix, 0.35f },
                               { delayMode, DelayMode::pingPong }, { delayTime, 250.0f }, { delayFeedback, 0.3f }, { delayTone, 5000.0f }, { delayMix, 0.2f },
                               { reverbSize, 0.6f }, { reverbDamping, 0.4f }, { reverbMix, 0.2f },
+                              { voiceMode, VoiceMode::legato }, { glide, 0.1f },
                               { vibRate, 5.5f }, { gain, -15.0f } } },
 
-        // Square an octave below the saw adds weight underneath
+        // Square an octave below the saw adds weight underneath. Mono: a bass line never muddies into chords.
         { "Fat Bass",       { { wave, Waveform::saw }, { osc2Wave, Waveform::square }, { osc2Octave, -1.0f }, { osc2Detune, 5.0f }, { osc2Mix, 0.45f },
                               { attack, 0.002f }, { decay, 0.3f }, { sustain, 0.8f }, { release, 0.08f },
                               { cutoff, 300.0f }, { resonance, 1.5f }, { filterEnvAmount, 3.5f },
-                              { filterAttack, 0.001f }, { filterDecay, 0.25f }, { filterSustain, 0.1f }, { filterRelease, 0.1f } } },
+                              { filterAttack, 0.001f }, { filterDecay, 0.25f }, { filterSustain, 0.1f }, { filterRelease, 0.1f },
+                              { voiceMode, VoiceMode::mono } } },
 
         // Osc 2 a fifth up (7 semitones): every key plays a power chord. Slow LFO breathes the filter,
         // a gentle chorus widens it. Long, bright reverb.
@@ -119,11 +130,13 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                               { reverbSize, 0.85f }, { reverbDamping, 0.4f }, { reverbMix, 0.3f },
                               { gain, -15.0f } } },
 
-        // A little noise under a triangle sounds like breath; a slightly bigger room than Flute
+        // A little noise under a triangle sounds like breath; a slightly bigger room than Flute.
+        // Legato with a touch of glide: slurred notes bend into each other, like a flute played expressively.
         { "Breathy Flute",  { { wave, Waveform::triangle }, { osc2Wave, Waveform::noise }, { osc2Mix, 0.15f },
                               { attack, 0.08f }, { decay, 0.3f }, { sustain, 0.85f }, { release, 0.25f },
                               { cutoff, 3500.0f }, { resonance, 0.707f }, { vibRate, 5.0f },
-                              { reverbSize, 0.7f }, { reverbDamping, 0.6f }, { reverbMix, 0.3f } } },
+                              { reverbSize, 0.7f }, { reverbDamping, 0.6f }, { reverbMix, 0.3f },
+                              { voiceMode, VoiceMode::legato }, { glide, 0.04f } } },
 
         // Sine plus a square an octave up, no filter movement: simple organ
         // (Tremolo Organ further down adds an LFO on volume)
@@ -145,11 +158,13 @@ const std::vector<FactoryPreset>& getFactoryPresets()
 
         // ---- LFO ----
 
-        // LFO opens and closes a resonant filter: the classic wobble
+        // LFO opens and closes a resonant filter: the classic wobble. Legato: overlapping notes glide
+        // and the wobble keeps going, separate notes restart it.
         { "Wobble Bass",    { { wave, Waveform::saw }, { osc2Wave, Waveform::square }, { osc2Octave, -1.0f }, { osc2Detune, 0.0f }, { osc2Mix, 0.4f },
                               { attack, 0.002f }, { decay, 0.3f }, { sustain, 1.0f }, { release, 0.1f },
                               { cutoff, 220.0f }, { resonance, 2.5f },
                               { lfoShape, LfoShape::sine }, { lfoTarget, LfoTarget::cutoff }, { lfoRate, 3.0f }, { lfoDepth, 0.8f },
+                              { voiceMode, VoiceMode::legato }, { glide, 0.08f },
                               { gain, -14.0f } } },
 
         // LFO on volume: organ with a rotary-speaker-like tremolo

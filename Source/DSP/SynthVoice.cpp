@@ -36,6 +36,7 @@ SynthVoice::SynthVoice (juce::AudioProcessorValueTreeState& state, const float& 
     lfoDepth        = get (ParamID::lfoDepth);
     bendRange       = get (ParamID::bendRange);
     vibRate         = get (ParamID::vibRate);
+    glideTime       = get (ParamID::glide);
 }
 
 void SynthVoice::prepare (double sampleRate, int maxBlockSize)
@@ -44,6 +45,7 @@ void SynthVoice::prepare (double sampleRate, int maxBlockSize)
     filterEnv.setSampleRate (sampleRate);
     smoothedCutoff.reset (sampleRate, 0.02);   // avoids zipper noise when the Cutoff knob is turned
     smoothedMix.reset (sampleRate, 0.02);      // same for the Osc 2 Mix knob
+    smoothedLevel.reset (sampleRate, 0.005);   // a Mono note with a new velocity changes level without a click
 
     juce::dsp::ProcessSpec spec { sampleRate, (juce::uint32) maxBlockSize, 1 };
     filter.prepare (spec);
@@ -59,25 +61,60 @@ void SynthVoice::prepare (double sampleRate, int maxBlockSize)
 
 void SynthVoice::startNote (int midiNote, float velocity, juce::SynthesiserSound*, int currentPitchWheelPosition)
 {
-    noteFrequency = juce::MidiMessage::getMidiNoteInHertz (midiNote);
-    level         = velocity;
-    noteReleased  = false;
-    osc1.reset();
-    osc2.reset();
-    vibratoPhase  = 0.0;
+    const auto start      = std::exchange (nextStart, NoteStart {});   // used once, then back to a fresh note
+    const bool continuing = start.continueSound;
+    const bool retrigger  = start.retrigger || ! continuing || noteReleased;   // a released sound always restarts
+
+    noteReleased = false;
+    startGlide (midiNote, start.glide);
     pitchWheelMoved (currentPitchWheelPosition);   // start at the wheel's current position
-    vibratoDepth.setCurrentAndTargetValue (modWheel * maxVibratoSemitones);
-    filter.reset();
-    updateParameters();
-    smoothedCutoff.setCurrentAndTargetValue (cutoff->load());   // no glide from the previous note
-    smoothedMix.setCurrentAndTargetValue (osc2Mix->load());
 
-    // The LFO restarts with every note, so each note wobbles the same way
-    // (after updateParameters, so it starts with the current shape)
-    lfo.reset();
+    if (! continuing)
+    {
+        smoothedLevel.setCurrentAndTargetValue (velocity);
+        osc1.reset();
+        osc2.reset();
+        vibratoPhase = 0.0;
+        vibratoDepth.setCurrentAndTargetValue (modWheel * maxVibratoSemitones);
+        filter.reset();
+        updateParameters();
+        smoothedCutoff.setCurrentAndTargetValue (cutoff->load());   // no slide from the previous note's knob value
+        smoothedMix.setCurrentAndTargetValue (osc2Mix->load());
+    }
+    else if (retrigger)
+    {
+        smoothedLevel.setTargetValue (velocity);   // a legato note keeps the level its phrase started with
+    }
 
-    adsr.noteOn();
-    filterEnv.noteOn();
+    if (retrigger)
+    {
+        // The LFO restarts with every note, so each note wobbles the same way
+        // (after updateParameters, so it starts with the current shape)
+        lfo.reset();
+
+        // When continuing, juce::ADSR attacks from the level it's at, so there's no click
+        adsr.noteOn();
+        filterEnv.noteOn();
+    }
+}
+
+// Glide: a straight line in semitones from this voice's previous pitch, taking the Glide time
+// whatever the interval. Off (or nothing to glide from): the pitch jumps.
+void SynthVoice::startGlide (int midiNote, bool allowGlide)
+{
+    targetNote = midiNote;
+    const double seconds = glideTime->load();
+
+    if (allowGlide && currentNote >= 0.0 && seconds > 0.0 && currentNote != targetNote)
+    {
+        glideSamplesLeft = juce::jmax (1, juce::roundToInt (seconds * getSampleRate()));
+        glideStep        = (targetNote - currentNote) / glideSamplesLeft;
+    }
+    else
+    {
+        currentNote      = targetNote;
+        glideSamplesLeft = 0;
+    }
 }
 
 void SynthVoice::stopNote (float, bool allowTailOff)
@@ -87,6 +124,12 @@ void SynthVoice::stopNote (float, bool allowTailOff)
         noteReleased = true;
         adsr.noteOff();
         filterEnv.noteOff();          // let the release phase ring out
+    }
+    else if (nextStart.continueSound)
+    {
+        // Mono/Legato moving this sounding voice to a new note: Synthesiser::startVoice() stops the
+        // voice first, but the sound carries straight on into the next note
+        clearCurrentNote();
     }
     else
     {
@@ -131,18 +174,26 @@ void SynthVoice::renderNextBlock (juce::AudioBuffer<float>& output, int startSam
         const double lfoWidth     = target == LfoTarget::pulseWidth ? lfoAmount * maxLfoWidth     : 0.0;
         const double lfoGain      = target == LfoTarget::volume     ? 1.0 - depth * 0.5 * (1.0 - lfoValue) : 1.0;   // dips, never boosts
 
+        if (glideSamplesLeft > 0)
+        {
+            currentNote += glideStep;
+            if (--glideSamplesLeft == 0)
+                currentNote = targetNote;   // exactly on pitch, no rounding drift
+        }
+
         const double vibrato    = std::sin (juce::MathConstants<double>::twoPi * vibratoPhase) * vibratoDepth.getNextValue();
-        const double increment  = noteFrequency * std::exp2 ((bendSemitones + vibrato + lfoSemitones) / 12.0) / sampleRate;
+        const double semitones  = currentNote - 69.0 + bendSemitones + vibrato + lfoSemitones;   // from A4
+        const double increment  = 440.0 * std::exp2 (semitones / 12.0) / sampleRate;
         const double increment2 = increment * osc2Ratio;   // Osc 2: shifted by octave/semi/detune
 
-        // 1. Oscillators (pitch = note + pitch bend + vibrato + LFO), crossfaded by Mix
+        // 1. Oscillators (pitch = note or glide + pitch bend + vibrato + LFO), crossfaded by Mix
         const float mix = smoothedMix.getNextValue();
         float sample = (float) osc1.getSample (waveform1, increment, clampWidth (width1 + lfoWidth));
 
         if (mix > 0.0f)   // skip Osc 2 entirely while it's not heard
             sample += mix * ((float) osc2.getSample (waveform2, increment2, clampWidth (width2 + lfoWidth)) - sample);
 
-        sample *= level;
+        sample *= smoothedLevel.getNextValue();
 
         // 2. Filter: cutoff = knob value, moved up/down by the filter envelope and LFO (in octaves)
         const float cutoffHz = smoothedCutoff.getNextValue() * std::exp2 (filterEnv.getNextSample() * envOctaves + (float) lfoOctaves);

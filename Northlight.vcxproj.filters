@@ -27,6 +27,8 @@
     <ClInclude Include="Source\Parameters.h" />
     <ClCompile Include="Source\PluginProcessor.cpp" />
     <ClInclude Include="Source\PluginProcessor.h" />
+    <ClCompile Include="Source\DSP\NorthlightSynthesiser.cpp"><Filter>DSP</Filter></ClCompile>
+    <ClInclude Include="Source\DSP\NorthlightSynthesiser.h"><Filter>DSP</Filter></ClInclude>
     <ClCompile Include="Source\DSP\SynthVoice.cpp"><Filter>DSP</Filter></ClCompile>
     <ClInclude Include="Source\DSP\SynthVoice.h"><Filter>DSP</Filter></ClInclude>
     <ClInclude Include="Source\DSP\Oscillator.h"><Filter>DSP</Filter></ClInclude>

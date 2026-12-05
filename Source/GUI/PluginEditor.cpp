@@ -20,14 +20,15 @@ namespace
     constexpr int sectionWidth (int numKnobs) { return numKnobs * knobW + 2 * pad; }
 
     // Three rows of sections: the sound sources, shaping and modulation, then effects and output.
-    //   Osc 1 (picture + Width) | Osc 2 (picture + Width + 4) | Amp Envelope (4)
+    //   Osc 1 (picture + Width) | Osc 2 (picture + Width + 4) | Amp Envelope (4) | Voice (menu + Glide)
     //   Filter (3) | Filter Envelope (4) | LFO (menus + 2) | Wheels (2)
     //   Chorus (3) | Delay (menu + 4) | Reverb (3) | Output (1)
     // The longest row sets the width; the last section of each row takes what's left.
     constexpr int oscW   = sectionWidth (2);   // waveform picture/menu + Width knob
     constexpr int lfoW   = sectionWidth (3);   // shape/target menus + Rate + Depth
     constexpr int delayW = sectionWidth (5);   // mode menu + Time, Feedback, Tone, Mix
-    constexpr int topRowW    = oscW + sectionWidth (6) + sectionWidth (4) + 2 * gap;
+    constexpr int voiceW = sectionWidth (2);   // mode menu + Glide
+    constexpr int topRowW    = oscW + sectionWidth (6) + sectionWidth (4) + voiceW + 3 * gap;
     constexpr int middleRowW = sectionWidth (3) + sectionWidth (4) + lfoW + sectionWidth (2) + 3 * gap;
     constexpr int bottomRowW = sectionWidth (3) + delayW + sectionWidth (3) + sectionWidth (1) + 3 * gap;
     constexpr int rowW = juce::jmax (topRowW, middleRowW, bottomRowW);
@@ -73,6 +74,7 @@ NorthlightEditor::NorthlightEditor (NorthlightProcessor& p)
       reverbDamping (p.apvts, ParamID::reverbDamping, "Damping"),
       reverbMix     (p.apvts, ParamID::reverbMix,     "Mix"),
       gain      (p.apvts, ParamID::gain,      "Gain"),
+      glide     (p.apvts, ParamID::glide,     "Glide"),
       keyboard  (p.keyboardState, juce::MidiKeyboardComponent::horizontalKeyboard),
       isStandalone (p.wrapperType == juce::AudioProcessor::wrapperType_Standalone)
 {
@@ -102,9 +104,9 @@ NorthlightEditor::NorthlightEditor (NorthlightProcessor& p)
     addAndMakeVisible (osc2PulseWidthKnob);
     updateWaveControls();
 
-    // LFO and Delay menus: choices come from the parameters
+    // LFO, Delay and Voice menus: choices come from the parameters
     for (auto [box, paramID] : { std::pair { &lfoShapeBox, ParamID::lfoShape }, std::pair { &lfoTargetBox, ParamID::lfoTarget },
-                                 std::pair { &delayModeBox, ParamID::delayMode } })
+                                 std::pair { &delayModeBox, ParamID::delayMode }, std::pair { &voiceModeBox, ParamID::voiceMode } })
     {
         if (auto* choice = dynamic_cast<juce::AudioParameterChoice*> (p.apvts.getParameter (paramID)))
             box->addItemList (choice->choices, 1);
@@ -116,10 +118,13 @@ NorthlightEditor::NorthlightEditor (NorthlightProcessor& p)
     lfoShapeAttachment  = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (p.apvts, ParamID::lfoShape,  lfoShapeBox);
     lfoTargetAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (p.apvts, ParamID::lfoTarget, lfoTargetBox);
     delayModeAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (p.apvts, ParamID::delayMode, delayModeBox);
+    voiceModeAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (p.apvts, ParamID::voiceMode, voiceModeBox);
+    voiceModeBox.setTooltip ("Poly: chords. Mono: one note at a time. Legato: one note, and notes played "
+                             "while another key is held slide without a new attack");
 
     for (auto* knob : { &lfoRateKnob, &lfoDepthKnob, &osc2Octave, &osc2Semi, &osc2Detune, &osc2Mix, &attack, &decay, &sustain, &release, &cutoff, &resonance, &filterEnvAmount,
                         &filterAttack, &filterDecay, &filterSustain, &filterRelease, &bendRange, &vibRate, &chorusRate, &chorusDepth, &chorusMix,
-                        &delayTime, &delayFeedback, &delayTone, &delayMix, &reverbSize, &reverbDamping, &reverbMix, &gain })
+                        &delayTime, &delayFeedback, &delayTone, &delayMix, &reverbSize, &reverbDamping, &reverbMix, &gain, &glide })
         addAndMakeVisible (knob);
 
     // Pitch and mod wheels
@@ -238,6 +243,7 @@ void NorthlightEditor::paint (juce::Graphics& g)
     drawSection (g, oscArea,       "Osc 1");
     drawSection (g, osc2Area,      "Osc 2");
     drawSection (g, envArea,       "Amp Envelope");
+    drawSection (g, voiceArea,     "Voice");
     drawSection (g, filterArea,    "Filter");
     drawSection (g, filterEnvArea, "Filter Envelope");
     drawSection (g, lfoArea,       "LFO");
@@ -253,6 +259,7 @@ void NorthlightEditor::paint (juce::Graphics& g)
     g.drawText ("Shape",  lfoShapeLabel,  juce::Justification::centred);
     g.drawText ("Target", lfoTargetLabel, juce::Justification::centred);
     g.drawText ("Mode",   delayModeLabel, juce::Justification::centred);
+    g.drawText ("Mode",   voiceModeLabel, juce::Justification::centred);
 
     drawWaveform (g, waveDisplay, waveBox.getSelectedItemIndex(),     pulseWidthParam->load());
     drawWaveform (g, osc2Display, osc2WaveBox.getSelectedItemIndex(), osc2PulseWidthParam->load());
@@ -346,7 +353,8 @@ void NorthlightEditor::resized()
     auto row = area.removeFromTop (sectionH);
     oscArea  = row.removeFromLeft (oscW);             row.removeFromLeft (gap);
     osc2Area = row.removeFromLeft (sectionWidth (6)); row.removeFromLeft (gap);
-    envArea  = row;
+    envArea  = row.removeFromLeft (sectionWidth (4)); row.removeFromLeft (gap);
+    voiceArea = row;
 
     area.removeFromTop (gap);
     row = area.removeFromTop (sectionH);
@@ -406,6 +414,12 @@ void NorthlightEditor::resized()
     };
 
     layoutKnobs (content (envArea),       { &attack, &decay, &sustain, &release });
+
+    // Voice: Mode menu, then Glide
+    auto voice = content (voiceArea);
+    voice = voice.withSizeKeepingCentre (2 * knobW, voice.getHeight());
+    layoutMenus (voice.removeFromLeft (knobW), { { &voiceModeLabel, &voiceModeBox } });
+    layoutKnobs (voice, { &glide });
     layoutKnobs (content (filterArea),    { &cutoff, &resonance, &filterEnvAmount });
     layoutKnobs (content (filterEnvArea), { &filterAttack, &filterDecay, &filterSustain, &filterRelease });
 
