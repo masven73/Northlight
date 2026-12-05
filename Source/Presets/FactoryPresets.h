@@ -5,13 +5,24 @@
 #include <vector>
 
 //==============================================================================
+// Where a factory preset appears in the preset menu (one submenu per category, in this order).
+// Only for the menu: the DAW's program numbers follow the order of getFactoryPresets().
+namespace PresetCategory
+{
+    enum Type { init, bass, lead, pad, keys, pluck, drums, fx, count };
+    inline const juce::StringArray names { "Init", "Bass", "Lead", "Pad", "Keys", "Pluck", "Drums", "FX" };
+}
+
+//==============================================================================
 // The presets built into the synth. Each lists only the parameters it changes;
 // everything else is set to its default when the preset loads.
 struct FactoryPreset
 {
     const char* name;
+    PresetCategory::Type category;
     std::map<juce::String, float> values;   // parameter ID -> real value (seconds, Hz, 0..1, menu index, ...)
 };
 
-// In menu order. The DAW sees these as programs, so new ones go at the end of their group.
+// The DAW sees these as programs, in this order: new ones always go at the end (their category
+// puts them in the right submenu). Only Init has the Init category; it stays first.
 const std::vector<FactoryPreset>& getFactoryPresets();

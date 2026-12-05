@@ -1,4 +1,5 @@
 #include "GUI/PresetBar.h"
+#include "Presets/FactoryPresets.h"
 
 namespace
 {
@@ -56,17 +57,36 @@ void PresetBar::resized()
 void PresetBar::refresh()
 {
     presetBox.clear (juce::dontSendNotification);
-    presetBox.addSectionHeading ("Factory");
 
-    for (int i = 0; i < presets.getNumPresets(); ++i)
+    // Init on its own at the top, then one submenu per category, then the user presets.
+    // Item ID = preset index + 1 everywhere (the ComboBox finds items inside submenus too).
+    const auto current = presets.getCurrentPresetIndex();
+    auto* menu = presetBox.getRootMenu();
+    juce::PopupMenu categoryMenus[PresetCategory::count];
+
+    menu->addSectionHeader ("Factory");
+
+    for (const auto index : presets.getMenuOrder())
     {
-        if (i == presets.getNumFactoryPresets())
-            presetBox.addSectionHeading ("User");
+        const auto category = presets.getPresetCategory (index);
 
-        presetBox.addItem (presets.getPresetName (i), i + 1);   // item ID = index + 1
+        if (category == PresetCategory::init)
+            menu->addItem (index + 1, presets.getPresetName (index));
+        else if (category > PresetCategory::init)
+            categoryMenus[category].addItem (index + 1, presets.getPresetName (index));
     }
 
-    const auto current = presets.getCurrentPresetIndex();
+    for (int category = PresetCategory::init + 1; category < PresetCategory::count; ++category)
+        menu->addSubMenu (PresetCategory::names[category], categoryMenus[category], true, nullptr,
+                          category == presets.getPresetCategory (current));   // ticked: holds the current preset
+
+    if (presets.getNumPresets() > presets.getNumFactoryPresets())
+    {
+        menu->addSectionHeader ("User");
+        for (int i = presets.getNumFactoryPresets(); i < presets.getNumPresets(); ++i)
+            menu->addItem (i + 1, presets.getPresetName (i));
+    }
+
     if (current >= 0)
         presetBox.setSelectedId (current + 1, juce::dontSendNotification);
 

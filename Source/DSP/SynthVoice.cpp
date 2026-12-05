@@ -34,6 +34,8 @@ SynthVoice::SynthVoice (juce::AudioProcessorValueTreeState& state, const float& 
     bendRange       = getRawParameter (state, ParamID::bendRange);
     vibRate         = getRawParameter (state, ParamID::vibRate);
     glideTime       = getRawParameter (state, ParamID::glide);
+    pitchEnvAmount  = getRawParameter (state, ParamID::pitchEnvAmount);
+    pitchEnvDecay   = getRawParameter (state, ParamID::pitchEnvDecay);
 }
 
 void SynthVoice::prepare (double sampleRate, int maxBlockSize)
@@ -93,6 +95,7 @@ void SynthVoice::startNote (int midiNote, float velocity, juce::SynthesiserSound
         // The LFO restarts with every note, so each note wobbles the same way
         // (after updateParameters, so it starts with the current shape)
         lfo.reset();
+        pitchEnvLevel = 1.0;   // the pitch envelope too (a legato note keeps sliding where it is)
 
         // When continuing, juce::ADSR attacks from the level it's at, so there's no click
         adsr.noteOn();
@@ -164,6 +167,10 @@ void SynthVoice::renderNextBlock (juce::AudioBuffer<float>& output, int startSam
     const double depth        = lfoDepth->load();
     const int    target       = (int) lfoTarget->load();
 
+    // Pitch envelope: exponential, down to 1 % of Amount after the Decay time (an analog kick drum's quick drop)
+    const double pitchEnvSemitones = pitchEnvAmount->load();
+    const double pitchEnvCoeff     = std::exp (std::log (0.01) / (juce::jmax (0.001, (double) pitchEnvDecay->load()) * sampleRate));
+
     // Everything per sample, so pitch and filter sweeps are smooth
     for (int i = 0; i < numSamples; ++i)
     {
@@ -184,11 +191,14 @@ void SynthVoice::renderNextBlock (juce::AudioBuffer<float>& output, int startSam
         }
 
         const double vibrato    = std::sin (juce::MathConstants<double>::twoPi * vibratoPhase) * vibratoDepth.getNextValue();
-        const double semitones  = currentNote - 69.0 + bendSemitones + vibrato + lfoSemitones;   // from A4
+        const double pitchEnv   = pitchEnvSemitones * pitchEnvLevel;
+        pitchEnvLevel = pitchEnvLevel > 1.0e-6 ? pitchEnvLevel * pitchEnvCoeff : 0.0;   // 0 once done (no denormals)
+
+        const double semitones  = currentNote - 69.0 + bendSemitones + vibrato + lfoSemitones + pitchEnv;   // from A4
         const double increment  = 440.0 * std::exp2 (semitones / 12.0) / sampleRate;
         const double increment2 = increment * osc2Ratio;   // Osc 2: shifted by octave/semi/detune
 
-        // 1. Oscillators (pitch = note or glide + pitch bend + vibrato + LFO), crossfaded by Mix
+        // 1. Oscillators (pitch = note or glide + pitch bend + vibrato + LFO + pitch envelope), crossfaded by Mix
         const float mix = smoothedMix.getNextValue();
         float sample = (float) osc1.getSample (waveform1, increment, clampWidth (width1 + lfoWidth));
 

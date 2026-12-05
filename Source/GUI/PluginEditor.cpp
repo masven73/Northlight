@@ -25,7 +25,7 @@ namespace
 
     // Three rows of sections: the sound sources, shaping and modulation, then effects and output.
     //   Osc 1 (picture + Width) | Osc 2 (picture + Width + 4) | Amp Envelope (4 + Velocity) | Voice (menu + Glide)
-    //   Filter (menu + 5) | Filter Envelope (4) | LFO (menus + 2)
+    //   Filter (menu + 5) | Filter Envelope (4) | Pitch Envelope (2) | LFO (menus + 2)
     //   Wheels (2) | Chorus (3) | Delay (menu + 4) | Reverb (3) | Output (1)
     // Wheels sits above the on-screen pitch and mod wheels it sets up.
     // The longest row sets the width; the last section of each row takes what's left.
@@ -35,7 +35,7 @@ namespace
     constexpr int delayW  = menuSectionWidth (4);   // mode menu + Time, Feedback, Tone, Mix
     constexpr int voiceW  = menuSectionWidth (1);   // mode menu + Glide
     constexpr int topRowW    = oscW + sectionWidth (6) + sectionWidth (5) + voiceW + 3 * gap;
-    constexpr int middleRowW = filterW + sectionWidth (4) + lfoW + 2 * gap;
+    constexpr int middleRowW = filterW + sectionWidth (4) + sectionWidth (2) + lfoW + 3 * gap;
     constexpr int bottomRowW = sectionWidth (2) + sectionWidth (3) + delayW + sectionWidth (3) + sectionWidth (1) + 4 * gap;
     constexpr int rowW = juce::jmax (topRowW, middleRowW, bottomRowW);
 
@@ -73,6 +73,8 @@ NorthlightEditor::NorthlightEditor (NorthlightProcessor& p)
       filterDecay        (p.apvts, ParamID::filterDecay,    "Decay"),
       filterSustain      (p.apvts, ParamID::filterSustain,  "Sustain"),
       filterRelease      (p.apvts, ParamID::filterRelease,  "Release"),
+      pitchEnvAmount     (p.apvts, ParamID::pitchEnvAmount, "Amount"),
+      pitchEnvDecay      (p.apvts, ParamID::pitchEnvDecay,  "Decay"),
       lfoShapeMenu       (p.apvts, ParamID::lfoShape,       "Shape"),
       lfoTargetMenu      (p.apvts, ParamID::lfoTarget,      "Target"),
       lfoRateKnob        (p.apvts, ParamID::lfoRate,        "Rate"),
@@ -110,6 +112,9 @@ NorthlightEditor::NorthlightEditor (NorthlightProcessor& p)
     ampVelocity.setTooltip ("How much velocity sets the volume. At 0 % every note plays at full level.");
     filterDrive.setTooltip ("Saturation before the filter. Harder notes drive harder.");
     filterVelocity.setTooltip ("How much softer notes close the filter. The Cutoff knob is where the hardest notes play.");
+    pitchEnvAmount.setTooltip ("How far each note starts above (or below) its pitch, in semitones. It then slides to the note: "
+                               "+24 with a short Decay gives an analog kick drum.");
+    pitchEnvDecay.setTooltip ("How long the pitch takes to reach the note.");
 
     for (auto* menu : { &waveMenu, &osc2WaveMenu, &voiceModeMenu, &filterTypeMenu, &lfoShapeMenu, &lfoTargetMenu, &delayModeMenu })
         addAndMakeVisible (menu);
@@ -117,7 +122,8 @@ NorthlightEditor::NorthlightEditor (NorthlightProcessor& p)
     for (auto* knob : { &pulseWidthKnob, &osc2PulseWidthKnob, &osc2Octave, &osc2Semi, &osc2Detune, &osc2Mix,
                         &attack, &decay, &sustain, &release, &ampVelocity, &glide,
                         &cutoff, &resonance, &filterEnvAmount, &filterDrive, &filterVelocity,
-                        &filterAttack, &filterDecay, &filterSustain, &filterRelease, &lfoRateKnob, &lfoDepthKnob,
+                        &filterAttack, &filterDecay, &filterSustain, &filterRelease, &pitchEnvAmount, &pitchEnvDecay,
+                        &lfoRateKnob, &lfoDepthKnob,
                         &bendRange, &vibRate, &chorusRate, &chorusDepth, &chorusMix,
                         &delayTime, &delayFeedback, &delayTone, &delayMix, &reverbSize, &reverbDamping, &reverbMix, &gain })
         addAndMakeVisible (knob);
@@ -241,6 +247,7 @@ void NorthlightEditor::paint (juce::Graphics& g)
     drawSection (g, voiceArea,     "Voice");
     drawSection (g, filterArea,    "Filter");
     drawSection (g, filterEnvArea, "Filter Envelope");
+    drawSection (g, pitchEnvArea,  "Pitch Envelope");
     drawSection (g, lfoArea,       "LFO");
     drawSection (g, wheelsArea,    "Wheels");
     drawSection (g, chorusArea,    "Chorus");
@@ -347,6 +354,7 @@ void NorthlightEditor::resized()
     row = area.removeFromTop (sectionH);
     filterArea    = row.removeFromLeft (filterW);          row.removeFromLeft (gap);
     filterEnvArea = row.removeFromLeft (sectionWidth (4)); row.removeFromLeft (gap);
+    pitchEnvArea  = row.removeFromLeft (sectionWidth (2)); row.removeFromLeft (gap);
     lfoArea       = row;
 
     area.removeFromTop (gap);
@@ -414,6 +422,7 @@ void NorthlightEditor::resized()
     layoutMenus (filterContent.removeFromLeft (menuW), { &filterTypeMenu });
     layoutKnobs (filterContent, { &cutoff, &resonance, &filterEnvAmount, &filterDrive, &filterVelocity });
     layoutKnobs (content (filterEnvArea), { &filterAttack, &filterDecay, &filterSustain, &filterRelease });
+    layoutKnobs (content (pitchEnvArea),  { &pitchEnvAmount, &pitchEnvDecay });
 
     // LFO: Shape and Target menus on the left, then Rate and Depth (centred: it's the row's last, wider section)
     auto lfo = content (lfoArea);

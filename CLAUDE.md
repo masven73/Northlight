@@ -49,7 +49,8 @@ braces on their own line, `JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR` in clas
 - Delay, reverb or anything else that rings on after the input stops: `getTailLengthSeconds()` in
   `PluginProcessor.h` must return the longest possible tail, or hosts cut it off.
 - Factory presets list only the values they change; the rest load as defaults.
-  The DAW sees them as programs, so add new ones at the end of their group.
+  The DAW sees them as programs in list order, so new ones always go at the end of the list;
+  their `PresetCategory` (in `FactoryPresets.h`) puts them in the right submenu of the preset menu.
 
 ## Adding a parameter
 
@@ -72,9 +73,9 @@ building, or linking the .exe fails. Output: `bin\<Config>\Standalone\Northlight
 
 `Northlight_Tests.vcxproj` builds `bin\<Config>\Tests\Northlight_Tests.exe`, a console app using `juce::UnitTest`
 that links the same Northlight library as the plugin. Tests live in `Tests/`, one file per area:
-- `PresetTests.cpp`: factory preset values within range; every preset rendered (no NaN, not silent,
+- `PresetTests.cpp`: factory preset values within range, categories (only Init in Init, none empty); every preset rendered (no NaN, not silent,
   no clipping, silent after release, also for short notes);
-- `StateTests.cpp`: user preset save/load/delete (in a temp folder, never the real one), plugin state round-trip;
+- `StateTests.cpp`: user preset save/load/delete (in a temp folder, never the real one), menu order and previous/next, plugin state round-trip;
 - `DspTests.cpp`: `Oscillator` and `Lfo` (range, frequency, DC offset, pulse width, reset).
 - `VoiceModeTests.cpp`: Poly/Mono/Legato (note stack, retrigger, no clicks, sustain pedal, mode changes
   with notes held) and Glide (timing, legato-only glide, poly glide), measured from the processor's output.
@@ -87,6 +88,8 @@ that links the same Northlight library as the plugin. Tests live in `Tests/`, on
 - `ReverbTests.cpp`: `Reverb` (mix 0 untouched, width, Size, no runaway, tail, Size 50 % identical to 1.0.0,
   level about constant across Size/Damping) and `EffectChain` (reported tail, Mix 0 changes nothing).
 - `AmpTests.cpp`: Amp Velocity (100 % = 1.0.0 behaviour, 0 % = full level, in between).
+- `PitchEnvTests.cpp`: Pitch envelope (off at Amount 0, start offset and Decay timing, negative Amount,
+  legato notes don't restart it).
 
 Run them (Debug, so assertions are on) after every change; exit code 0 and "ALL TESTS PASSED" = pass:
 

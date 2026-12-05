@@ -75,6 +75,10 @@ namespace ParamID
 
     // Amp envelope extra (added after 1.0.0)
     inline constexpr const char* ampVelocity    = "ampVelocity";
+
+    // Pitch envelope (added after 1.1.0)
+    inline constexpr const char* pitchEnvAmount = "pitchEnvAmount";
+    inline constexpr const char* pitchEnvDecay  = "pitchEnvDecay";
 }
 
 //==============================================================================

@@ -16,6 +16,7 @@ public:
                                 .getNonexistentChildFile ("NorthlightTests", "");
 
         testUserPresetRoundTrip (folder);
+        testMenuOrder (folder);
         testPluginStateRoundTrip();
         testUnlistedValuesReset();
 
@@ -23,6 +24,56 @@ public:
     }
 
 private:
+    void testMenuOrder (const juce::File& folder)
+    {
+        beginTest ("Menu order: Init, factory presets by category, then user presets; each preset once");
+
+        NorthlightProcessor processor;
+        auto& presets = processor.presetManager;
+        presets.setUserPresetFolder (folder);
+        expect (presets.saveUserPreset ("Menu Test"), "saving failed");
+
+        const auto order = presets.getMenuOrder();
+        expectEquals ((int) order.size(), presets.getNumPresets());
+
+        std::vector<int> sorted (order);
+        std::sort (sorted.begin(), sorted.end());
+        for (int i = 0; i < (int) sorted.size(); ++i)
+            expectEquals (sorted[(size_t) i], i, "every preset exactly once");
+
+        expectEquals (order.front(), 0, "Init first");
+        expectEquals (order.back(), presets.findPreset ("Menu Test"), "user presets last");
+
+        for (size_t i = 1; i < order.size(); ++i)
+        {
+            const auto a = order[i - 1], b = order[i];
+            if (presets.isFactoryPreset (a) && presets.isFactoryPreset (b))
+            {
+                const auto catA = presets.getPresetCategory (a), catB = presets.getPresetCategory (b);
+                expect (catA < catB || (catA == catB && a < b),
+                        presets.getPresetName (b) + " is out of order (categories in order, list order within one)");
+            }
+        }
+
+        beginTest ("Previous and next step through the menu order and wrap around");
+        presets.loadPreset (order.back());
+        presets.loadNextPreset();
+        expectEquals (presets.getCurrentPresetIndex(), order.front(), "next after the last goes to the first");
+        presets.loadPreviousPreset();
+        expectEquals (presets.getCurrentPresetIndex(), order.back(), "previous before the first goes to the last");
+
+        for (size_t i = 0; i + 1 < order.size(); ++i)
+        {
+            presets.loadPreset (order[i]);
+            presets.loadNextPreset();
+            expectEquals (presets.getCurrentPresetIndex(), order[i + 1], "next after " + presets.getPresetName (order[i]));
+            presets.loadPreviousPreset();
+            expectEquals (presets.getCurrentPresetIndex(), order[i], "previous before " + presets.getPresetName (order[i + 1]));
+        }
+
+        expect (presets.deleteUserPreset (presets.findPreset ("Menu Test")));
+    }
+
     void testUserPresetRoundTrip (const juce::File& folder)
     {
         beginTest ("A saved user preset loads back with the same values");

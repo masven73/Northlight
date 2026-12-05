@@ -48,6 +48,19 @@ public:
         beginTest ("The first preset is Init, with every parameter at its default");
         expectEquals (juce::String (getFactoryPresets().front().name), juce::String ("Init"));
         expect (getFactoryPresets().front().values.empty());
+
+        beginTest ("Only Init has the Init category, and every other category has presets");
+        int perCategory[PresetCategory::count] = {};
+        for (size_t i = 0; i < getFactoryPresets().size(); ++i)
+        {
+            const auto& preset = getFactoryPresets()[i];
+            expect (preset.category >= 0 && preset.category < PresetCategory::count, juce::String (preset.name) + ": no such category");
+            expect ((preset.category == PresetCategory::init) == (i == 0), juce::String (preset.name) + ": only Init has the Init category");
+            ++perCategory[preset.category];
+        }
+        for (int c = 0; c < PresetCategory::count; ++c)
+            expect (perCategory[c] > 0, "empty category: " + PresetCategory::names[c]);
+        expectEquals (PresetCategory::names.size(), (int) PresetCategory::count);
     }
 };
 

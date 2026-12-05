@@ -17,7 +17,7 @@ struct SynthSound : public juce::SynthesiserSound
 // One voice = one playing note. NorthlightSynthesiser distributes notes across the voices.
 //
 // Signal path per sample: Osc 1 + Osc 2 (crossfaded by Mix) -> velocity -> drive -> filter -> amp envelope.
-// The LFO, filter envelope, velocity, pitch wheel, vibrato and glide modulate along the way.
+// The LFO, filter envelope, velocity, pitch wheel, vibrato, glide and pitch envelope modulate along the way.
 class SynthVoice : public juce::SynthesiserVoice
 {
 public:
@@ -112,6 +112,8 @@ private:
     std::atomic<float>* bendRange       = nullptr;
     std::atomic<float>* vibRate         = nullptr;
     std::atomic<float>* glideTime       = nullptr;
+    std::atomic<float>* pitchEnvAmount  = nullptr;
+    std::atomic<float>* pitchEnvDecay   = nullptr;
 
     const float& modWheel;   // owned by NorthlightSynthesiser
 
@@ -143,6 +145,9 @@ private:
     double targetNote       = 69.0;
     double glideStep        = 0.0;    // semitones per sample
     int    glideSamplesLeft = 0;
+
+    // Pitch envelope: 1 when a note starts, falling towards 0 (times Amount = semitones away from the note)
+    double pitchEnvLevel = 0.0;
 
     NoteStart nextStart;
     juce::SmoothedValue<float> smoothedLevel;   // note velocity; smoothed for Mono notes that change it mid-sound

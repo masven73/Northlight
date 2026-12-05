@@ -25,6 +25,30 @@ juce::String PresetManager::getPresetName (int index) const
     return userPresets[index - getNumFactoryPresets()].getFileNameWithoutExtension();
 }
 
+int PresetManager::getPresetCategory (int index) const
+{
+    if (index < 0 || ! isFactoryPreset (index))
+        return -1;
+
+    return getFactoryPresets()[(size_t) index].category;
+}
+
+std::vector<int> PresetManager::getMenuOrder() const
+{
+    std::vector<int> order;
+    order.reserve ((size_t) getNumPresets());
+
+    for (int category = 0; category < PresetCategory::count; ++category)
+        for (int i = 0; i < getNumFactoryPresets(); ++i)
+            if (getPresetCategory (i) == category)
+                order.push_back (i);
+
+    for (int i = getNumFactoryPresets(); i < getNumPresets(); ++i)
+        order.push_back (i);
+
+    return order;
+}
+
 int PresetManager::findPreset (const juce::String& name) const
 {
     for (int i = 0; i < getNumPresets(); ++i)
@@ -70,19 +94,26 @@ void PresetManager::loadPreset (int index)
     setCurrentPresetName (getPresetName (index));
 }
 
+// Steps through the menu order, wrapping around. With no current preset (e.g. it was deleted),
+// next starts at the top and previous at the bottom.
 void PresetManager::loadNextPreset()
 {
-    if (getNumPresets() > 0)
-        loadPreset ((getCurrentPresetIndex() + 1) % getNumPresets());
+    const auto order = getMenuOrder();
+    if (order.empty())
+        return;
+
+    const auto it = std::find (order.begin(), order.end(), getCurrentPresetIndex());
+    loadPreset (it == order.end() || it + 1 == order.end() ? order.front() : *(it + 1));
 }
 
 void PresetManager::loadPreviousPreset()
 {
-    if (getNumPresets() > 0)
-    {
-        const auto current = getCurrentPresetIndex();
-        loadPreset (current <= 0 ? getNumPresets() - 1 : current - 1);
-    }
+    const auto order = getMenuOrder();
+    if (order.empty())
+        return;
+
+    const auto it = std::find (order.begin(), order.end(), getCurrentPresetIndex());
+    loadPreset (it == order.end() || it == order.begin() ? order.back() : *(it - 1));
 }
 
 void PresetManager::applyValues (const ParameterValues& values)

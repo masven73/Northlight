@@ -50,6 +50,7 @@ private:
     Menu filterTypeMenu;
     Knob cutoff, resonance, filterEnvAmount, filterDrive, filterVelocity;
     Knob filterAttack, filterDecay, filterSustain, filterRelease;
+    Knob pitchEnvAmount, pitchEnvDecay;
     Menu lfoShapeMenu, lfoTargetMenu;
     Knob lfoRateKnob, lfoDepthKnob;
 
@@ -67,7 +68,7 @@ private:
     int focusCountdown = 0;   // timer ticks until the keyboard grabs focus (standalone only)
 
     juce::Rectangle<int> oscArea, osc2Area, envArea, voiceArea;
-    juce::Rectangle<int> filterArea, filterEnvArea, lfoArea;
+    juce::Rectangle<int> filterArea, filterEnvArea, pitchEnvArea, lfoArea;
     juce::Rectangle<int> wheelsArea, chorusArea, delayArea, reverbArea, outArea;
     juce::Rectangle<int> waveDisplay, osc2Display;
 

@@ -20,6 +20,14 @@ public:
     juce::String getPresetName (int index) const;
     int findPreset (const juce::String& name) const;   // -1 if not found
 
+    // A factory preset's PresetCategory::Type (picks its submenu); -1 for user presets
+    int getPresetCategory (int index) const;
+
+    // Every preset index in the order the menu shows them: Init, then the factory presets
+    // category by category (in list order within each), then the user presets.
+    // Previous/next step through this order. The DAW's program numbers stay in index order.
+    std::vector<int> getMenuOrder() const;
+
     // Name of the last loaded/saved preset, and its index (-1 if it no longer exists)
     juce::String getCurrentPresetName() const;
     int getCurrentPresetIndex() const { return findPreset (getCurrentPresetName()); }

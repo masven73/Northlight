@@ -222,6 +222,21 @@ juce::AudioProcessorValueTreeState::ParameterLayout NorthlightProcessor::createP
 
     // How much velocity sets the volume. 100 % by default: in 1.0.0 velocity always set the volume fully.
     addPercent (ParamID::ampVelocity, 2, "Amp Velocity", 1.0f);
+
+    // ---- Added after 1.1.0: version hint 3 ----
+
+    // Pitch envelope: each note starts Amount semitones away and falls (or rises) to its pitch,
+    // getting there in about the Decay time. Amount 0 by default: off, as before.
+    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::pitchEnvAmount, 3 }, "Pitch Env Amount",
+                                                        NormalisableRange<float> (-48.0f, 48.0f, 1.0f), 0.0f,
+                                                        AudioParameterFloatAttributes()
+                                                            .withStringFromValueFunction ([] (float v, int)
+                                                            {
+                                                                const int st = roundToInt (v);
+                                                                return (st > 0 ? "+" : "") + String (st) + " st";
+                                                            })));
+    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::pitchEnvDecay, 3 }, "Pitch Env Decay",
+                                                        timeRange, 0.1f, timeAttributes));
     return layout;
 }
 

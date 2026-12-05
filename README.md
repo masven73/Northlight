@@ -17,7 +17,7 @@ you run the standalone ("More info" > "Run anyway").
 
 ## Controls
 The window has three rows of panels: the sound source (Osc 1, Osc 2, Amp Envelope, Voice), its shaping
-(Filter, Filter Envelope, LFO), and the wheels, effects and output (Wheels, Chorus, Delay, Reverb, Output).
+(Filter, Filter Envelope, Pitch Envelope, LFO), and the wheels, effects and output (Wheels, Chorus, Delay, Reverb, Output).
 The Wheels panel sits right above the on-screen pitch and mod wheels it sets up.
 The effects run in that order after the synth: chorus → delay → reverb → Gain.
 
@@ -72,6 +72,14 @@ A resonant filter (12 dB per octave), with drive in front of it.
 ### Filter Envelope
 - **Attack**, **Decay**, **Sustain**, **Release**: the cutoff envelope of each note
   (has no effect while Env Amount is 0).
+
+### Pitch Envelope
+Bends each note at its start: it begins away from its pitch and slides to it. Off while Amount is 0.
+- **Amount**: where the note starts, -48 to +48 semitones (negative = below the note). +24 with a short
+  Decay gives an analog kick drum; a few semitones give toms, zaps or a brassy "blip" at the attack.
+- **Decay**: how long the slide takes, 1 ms - 5 s. The pitch moves quickly at first, then settles.
+
+The envelope restarts with each new note; in Legato, overlapping notes keep sliding where they are.
 
 ### LFO
 A low-frequency oscillator that restarts with every note.
@@ -128,39 +136,37 @@ A long, loud sound still builds up in the reverb, so lower Gain if the output cl
   along when you use the wheels on your MIDI keyboard.
 
 ## Presets
-The menu in the header lists the factory presets and your own presets. `<` / `>` step through them,
-**Save** stores the current settings as a user preset, and **Delete** removes the selected user preset.
+The menu in the header lists the factory presets, one submenu per category, and your own presets below them.
+`<` / `>` step through them in menu order, **Save** stores the current settings as a user preset, and
+**Delete** removes the selected user preset.
 
-Factory presets:
-- **Basics:** Init, Plucky Bass, Acid Bass, Sub Bass, Soft Pad, Bright Lead, Downsweep, Flute,
-  Chip Lead, Shaker, Wind Sweep.
-- **Two oscillators:** Supersaw Lead, Fat Bass, Fifths Pad, Breathy Flute, Organ, Pulse Pad.
-- **LFO:** Wobble Bass, Tremolo Organ, PWM Strings, Random Bleeps, Airy Pad, Vocal Lead.
+Factory presets (Init at the top has every control at its default):
+- **Bass:** Plucky Bass, Acid Bass, Sub Bass, Fat Bass, Wobble Bass, Reese Bass, Rubber Bass, Picked Bass.
+- **Lead:** Bright Lead, Flute, Chip Lead, Supersaw Lead, Breathy Flute, Vocal Lead, Screamer Lead, Whistle,
+  Synth Brass, Popcorn Lead.
+- **Pad:** Soft Pad, Fifths Pad, Pulse Pad, PWM Strings, Airy Pad, Dark Pad, Choir Pad, Sweep Pad.
+- **Keys:** Organ, Tremolo Organ, E-Piano, Clav, Bells, Music Box.
+- **Pluck:** Bright Pluck, Harp, Marimba, Echo Pluck.
+- **Drums:** Analog Kick, Analog Tom, Shaker.
+- **FX:** Downsweep, Wind Sweep, Random Bleeps, Laser Zap, Siren, Ocean Waves.
 
-Airy Pad uses the high-pass filter (it floats above a bass line), and Vocal Lead the band-pass filter with a
-slowly moving, vowel-like peak. All the others use the low-pass filter.
-
-Effects used by the presets:
-- **Chorus:** Soft Pad, Fifths Pad, Pulse Pad, PWM Strings, Supersaw Lead, Airy Pad.
-- **Delay** (ping-pong): Bright Lead, Supersaw Lead, Chip Lead, Random Bleeps, Vocal Lead.
-- **Reverb:** Soft Pad, Fifths Pad, Pulse Pad, PWM Strings, Wind Sweep, Bright Lead, Supersaw Lead,
-  Flute, Breathy Flute, Airy Pad, Vocal Lead.
-
-The basses, Shaker, the organs and Downsweep stay dry.
-
-Voice modes used by the presets (all others are Poly):
-- **Mono:** Fat Bass, Chip Lead, and Bright Lead (with a 40 ms glide).
-- **Legato:** Acid Bass (60 ms glide), Wobble Bass (80 ms), Supersaw Lead (100 ms), Vocal Lead (70 ms),
-  Breathy Flute (40 ms), and Flute (no glide: overlapping notes are slurred without a new attack).
-
-Play overlapping notes on the Legato presets to hear the slides.
-
-Drive and Velocity used by the presets:
-- **Drive:** Acid Bass, Wobble Bass, Bright Lead, Vocal Lead.
-- **Velocity** (play harder for a brighter sound): Plucky Bass, Acid Bass, Fat Bass, Vocal Lead.
+Some things to try:
+- **Legato presets** (Acid Bass, Rubber Bass, Wobble Bass, Supersaw Lead, Vocal Lead, Whistle, Flute,
+  Breathy Flute): play overlapping notes to hear them slide (Flute slurs without a glide).
+- **Mono presets** (Fat Bass, Reese Bass, Picked Bass, Bright Lead, Screamer Lead, Chip Lead,
+  Popcorn Lead): one note at a time, like a classic monosynth.
+- **Velocity:** play harder for a brighter sound on Plucky Bass, Acid Bass, Fat Bass, Rubber Bass, Picked Bass,
+  Synth Brass, Vocal Lead, E-Piano, Clav and Bright Pluck.
+- **Filter types:** Airy Pad uses the high-pass filter; Vocal Lead and Choir Pad the band-pass filter.
+- **Hold the keys** on Sweep Pad (the filter opens over several seconds) and Ocean Waves (the waves come and go).
+- **Echo Pluck:** play a few short notes and let the ping-pong echo make the pattern.
+- **Popcorn Lead:** short, detached notes around C5 and above, for the bouncy 70s melody it's named after.
+- **Analog Kick and Analog Tom:** both are tuned to the key you play. Play the kick around C1-C2 (C2 is the lowest key on
+  the on-screen keyboard), the tom across the keyboard. They use the Pitch Envelope for the drop at the start.
 
 User presets are XML files in `%APPDATA%\Northlight\Presets` (shared by the app and the VST3).
-Factory presets are defined in `Source/Presets/FactoryPresets.cpp`; in a DAW they also appear as programs.
+Factory presets are defined in `Source/Presets/FactoryPresets.cpp`; in a DAW they also appear as programs
+(in the order of that file, so the program numbers of older presets never change).
 
 ## Files
 A minimal Visual Studio 2026 solution without CMake. JUCE 9.0.6 (only the modules needed) is in `JUCE/modules`.
@@ -181,7 +187,7 @@ A minimal Visual Studio 2026 solution without CMake. JUCE 9.0.6 (only the module
   - `GUI/`: the window. `PluginEditor` lays out the panels; `PresetBar`, `Knob`, `Menu` and `Wheel` are its parts;
     `DarkLookAndFeel.h` has the colours and knob drawing
   - `Presets/`: `PresetManager` loads and saves presets; `FactoryPresets.cpp` holds the built-in ones
-- `Tests/`: the unit tests (presets, saved state, oscillator, LFO, voice modes and glide, filter, amp velocity, chorus, delay and reverb)
+- `Tests/`: the unit tests (presets, saved state, oscillator, LFO, voice modes and glide, filter, amp velocity, pitch envelope, chorus, delay and reverb)
 - `docs/`: pictures for this README (`screenshot.png`)
 
 Includes are written from `Source/`, e.g. `#include "DSP/SynthVoice.h"`. Add new source files to
@@ -200,7 +206,7 @@ From the command line (Developer PowerShell for VS 2026):
 ## Tests
 The solution also builds `bin/<Config>/Tests/Northlight_Tests.exe`. Run it after a change: it checks every
 factory preset (values in range, renders without blowing up, clipping or hanging notes), saving and loading
-presets and plugin state, the oscillator, LFO and effects, the voice modes and glide, the filter types, drive and velocity, and amp velocity. "ALL TESTS PASSED" and exit code 0 means everything passed.
+presets and plugin state, the oscillator, LFO and effects, the voice modes and glide, the filter types, drive and velocity, amp velocity, and the pitch envelope. "ALL TESTS PASSED" and exit code 0 means everything passed.
 Pass a category to run only part of it: `Northlight_Tests.exe Presets` (or `State`, `DSP`).
 
 ## Output
@@ -211,6 +217,14 @@ Release builds link the C++ runtime in (`/MT`, set in `Northlight.props`), so th
 Windows PC without the Visual C++ Redistributable. Debug builds still use the runtime DLLs.
 
 ## Version history
+
+**Not released yet**
+- Pitch Envelope panel (Amount, Decay): notes can start above or below their pitch and slide to it.
+- Presets sorted into categories (Bass, Lead, Pad, Keys, Pluck, Drums, FX), one submenu each in the preset menu.
+- 23 new presets: Reese Bass, Rubber Bass, Picked Bass, Screamer Lead, Whistle, Synth Brass, Popcorn Lead, Dark Pad,
+  Choir Pad, Sweep Pad, E-Piano, Clav, Bells, Music Box, Bright Pluck, Harp, Marimba, Echo Pluck,
+  Analog Kick, Analog Tom, Laser Zap, Siren, Ocean Waves.
+- In a DAW, the presets keep their program numbers; the new ones come after them.
 
 **1.1.0**
 - Voice modes Poly, Mono and Legato, and Glide (Voice panel).
