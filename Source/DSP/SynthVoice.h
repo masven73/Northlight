@@ -66,6 +66,7 @@ public:
 
 private:
     void updateParameters();
+    void updateEnvelope (juce::ADSR&, const juce::ADSR::Parameters&);
 
     // Pulse width after LFO modulation, kept inside the knob's range
     static double clampWidth (double w) { return juce::jlimit (0.05, 0.95, w); }
@@ -127,7 +128,8 @@ private:
     float  pitchWheel   = 0.0f;   // -1..+1
 
     double noteFrequency = 440.0;
-    float  level         = 0.0f;   // note velocity
+    float  level         = 0.0f;    // note velocity
+    bool   noteReleased  = false;   // key let go, envelopes in their release
     juce::AudioBuffer<float> voiceBuffer;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SynthVoice)

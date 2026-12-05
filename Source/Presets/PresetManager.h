@@ -35,8 +35,12 @@ public:
     // Re-reads the user preset folder (e.g. after files were added in Explorer)
     void refreshUserPresets();
 
-    // %APPDATA%\Northlight\Presets
-    static juce::File getUserPresetFolder();
+    // Where user presets are read from and saved to: %APPDATA%\Northlight\Presets unless changed
+    juce::File getUserPresetFolder() const { return userPresetFolder; }
+    static juce::File getDefaultUserPresetFolder();
+
+    // Uses another folder (the unit tests use a temporary one, so they never touch real presets)
+    void setUserPresetFolder (const juce::File&);
 
 private:
     using ParameterValues = std::map<juce::String, float>;   // parameter ID -> real value
@@ -47,6 +51,7 @@ private:
     static void copyPresetsFromOldName();
 
     juce::AudioProcessorValueTreeState& apvts;
+    juce::File userPresetFolder { getDefaultUserPresetFolder() };
     juce::Array<juce::File> userPresets;
 
     static inline const juce::Identifier presetNameProperty { "presetName" };

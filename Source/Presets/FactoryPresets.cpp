@@ -25,7 +25,8 @@ const std::vector<FactoryPreset>& getFactoryPresets()
         { "Acid Bass",   { { wave, Waveform::saw },
                            { attack, 0.002f }, { decay, 0.3f }, { sustain, 0.7f }, { release, 0.06f },
                            { cutoff, 180.0f }, { resonance, 3.8f }, { filterEnvAmount, 4.5f },
-                           { filterAttack, 0.001f }, { filterDecay, 0.3f }, { filterSustain, 0.0f }, { filterRelease, 0.1f } } },
+                           { filterAttack, 0.001f }, { filterDecay, 0.3f }, { filterSustain, 0.0f }, { filterRelease, 0.1f },
+                           { gain, -18.0f } } },   // high resonance peaks loud
 
         // Sine + a quiet triangle an octave up, so the bass is audible on small speakers too
         { "Sub Bass",    { { wave, Waveform::sine }, { osc2Wave, Waveform::triangle }, { osc2Octave, 1.0f }, { osc2Detune, 0.0f }, { osc2Mix, 0.2f },
@@ -64,7 +65,7 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                            { attack, 0.002f }, { decay, 0.1f }, { sustain, 0.8f }, { release, 0.05f },
                            { cutoff, 12000.0f }, { resonance, 0.707f },
                            { lfoShape, LfoShape::triangle }, { lfoTarget, LfoTarget::pulseWidth }, { lfoRate, 0.4f }, { lfoDepth, 0.2f },
-                           { gain, -15.0f } } },
+                           { gain, -18.0f } } },
 
         // Noise: short burst, no pitch
         { "Shaker",      { { wave, Waveform::noise },
@@ -120,7 +121,7 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                               { attack, 0.3f }, { decay, 0.8f }, { sustain, 0.8f }, { release, 1.0f },
                               { cutoff, 1500.0f }, { resonance, 1.0f }, { filterEnvAmount, 1.5f },
                               { filterAttack, 0.6f }, { filterDecay, 1.5f }, { filterSustain, 0.4f }, { filterRelease, 1.0f },
-                              { vibRate, 4.5f }, { gain, -14.0f } } },
+                              { vibRate, 4.5f }, { gain, -16.0f } } },
 
         // ---- LFO ----
 
@@ -151,7 +152,7 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                               { attack, 0.002f }, { decay, 0.3f }, { sustain, 0.9f }, { release, 0.2f },
                               { cutoff, 900.0f }, { resonance, 3.0f },
                               { lfoShape, LfoShape::random }, { lfoTarget, LfoTarget::cutoff }, { lfoRate, 8.0f }, { lfoDepth, 0.6f },
-                              { gain, -15.0f } } },
+                              { gain, -18.0f } } },
     };
    #pragma warning (pop)
 

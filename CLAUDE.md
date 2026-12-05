@@ -59,6 +59,23 @@ MSBuild from VS 2026 (also the VS Code tasks in `.vscode/tasks.json`):
 Build after every change and keep it free of warnings. The standalone app must be closed before
 building, or linking the .exe fails. Output: `bin\<Config>\Standalone\Northlight.exe` and `bin\<Config>\VST3\`.
 
+## Unit tests
+
+`Northlight_Tests.vcxproj` builds `bin\<Config>\Tests\Northlight_Tests.exe`, a console app using `juce::UnitTest`
+that links the same Northlight library as the plugin. Tests live in `Tests/`, one file per area:
+- `PresetTests.cpp`: factory preset values within range; every preset rendered (no NaN, not silent,
+  no clipping, silent after release, also for short notes);
+- `StateTests.cpp`: user preset save/load/delete (in a temp folder, never the real one), plugin state round-trip;
+- `DspTests.cpp`: `Oscillator` and `Lfo` (range, frequency, DC offset, pulse width, reset).
+
+Run them (Debug, so assertions are on) after every change; exit code 0 and "ALL TESTS PASSED" = pass:
+
+    bin\Debug\Tests\Northlight_Tests.exe              (or a category: Presets, State, DSP)
+
+New DSP blocks get their own tests in `Tests/`; new test files go in `Northlight_Tests.vcxproj`.
+A failing test is a finding: fix the code (or ask the user about sound/level decisions), don't loosen the test to pass.
+Factory presets must keep headroom: a 4-note chord at full velocity peaks below 0 dBFS.
+
 ## Testing with pluginval
 
 After each feature, run pluginval on the Release VST3 and fix anything it reports:

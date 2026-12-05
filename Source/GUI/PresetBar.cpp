@@ -121,7 +121,7 @@ void PresetBar::savePreset (const juce::String& name)
         }
         else
         {
-            showMessage ("Save Preset", "Could not save the preset to\n" + PresetManager::getUserPresetFolder().getFullPathName());
+            showMessage ("Save Preset", "Could not save the preset to\n" + presets.getUserPresetFolder().getFullPathName());
         }
     };
 

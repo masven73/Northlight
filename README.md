@@ -79,7 +79,8 @@ A minimal Visual Studio 2026 solution without CMake. JUCE 9.0.6 (only the module
 - `Northlight.vcxproj`: static library with the synth code and JUCE (compiled once)
 - `Northlight_Standalone.vcxproj`: standalone app (.exe), links Northlight
 - `Northlight_VST3.vcxproj`: VST3 plugin, links Northlight
-- `Northlight.props`: settings shared by all three (plugin name, codes, JUCE flags)
+- `Northlight_Tests.vcxproj`: unit tests (console app), links Northlight
+- `Northlight.props`: settings shared by all of them (plugin name, codes, JUCE flags)
 - `Source/`: the synth code
   - `Parameters.h`: every parameter ID and menu choice list, shared by all the other files
   - `PluginProcessor`: defines the parameters and runs the synth
@@ -88,6 +89,7 @@ A minimal Visual Studio 2026 solution without CMake. JUCE 9.0.6 (only the module
   - `GUI/`: the window. `PluginEditor` lays out the panels; `PresetBar`, `Knob` and `Wheel` are its parts;
     `DarkLookAndFeel.h` has the colours and knob drawing
   - `Presets/`: `PresetManager` loads and saves presets; `FactoryPresets.cpp` holds the built-in ones
+- `Tests/`: the unit tests (presets, saved state, oscillator and LFO)
 
 Includes are written from `Source/`, e.g. `#include "DSP/SynthVoice.h"`. Add new source files to
 `Northlight.vcxproj` (ItemGroup "Project source") and to the matching filter in `Northlight.vcxproj.filters`,
@@ -101,6 +103,12 @@ or via Add > Existing Item on that project in Visual Studio.
 From the command line (Developer PowerShell for VS 2026):
 
     msbuild Northlight.slnx /m /p:Configuration=Release /p:Platform=x64
+
+## Tests
+The solution also builds `bin/<Config>/Tests/Northlight_Tests.exe`. Run it after a change: it checks every
+factory preset (values in range, renders without blowing up, clipping or hanging notes), saving and loading
+presets and plugin state, and the oscillator and LFO. "ALL TESTS PASSED" and exit code 0 means everything passed.
+Pass a category to run only part of it: `Northlight_Tests.exe Presets` (or `State`, `DSP`).
 
 ## Output
 - `bin/<Config>/Standalone/Northlight.exe`

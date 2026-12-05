@@ -61,6 +61,7 @@ void SynthVoice::startNote (int midiNote, float velocity, juce::SynthesiserSound
 {
     noteFrequency = juce::MidiMessage::getMidiNoteInHertz (midiNote);
     level         = velocity;
+    noteReleased  = false;
     osc1.reset();
     osc2.reset();
     vibratoPhase  = 0.0;
@@ -83,6 +84,7 @@ void SynthVoice::stopNote (float, bool allowTailOff)
 {
     if (allowTailOff)
     {
+        noteReleased = true;
         adsr.noteOff();
         filterEnv.noteOff();          // let the release phase ring out
     }
@@ -168,8 +170,8 @@ void SynthVoice::renderNextBlock (juce::AudioBuffer<float>& output, int startSam
 
 void SynthVoice::updateParameters()
 {
-    adsr.setParameters ({ attack->load(), decay->load(), sustain->load(), release->load() });
-    filterEnv.setParameters ({ filterAttack->load(), filterDecay->load(), filterSustain->load(), filterRelease->load() });
+    updateEnvelope (adsr,      { attack->load(),       decay->load(),       sustain->load(),       release->load() });
+    updateEnvelope (filterEnv, { filterAttack->load(), filterDecay->load(), filterSustain->load(), filterRelease->load() });
 
     smoothedCutoff.setTargetValue (cutoff->load());
     filter.setResonance (resonance->load());
@@ -183,4 +185,20 @@ void SynthVoice::updateParameters()
     smoothedMix.setTargetValue (osc2Mix->load());
 
     lfo.setShape ((int) lfoShape->load());
+}
+
+// juce::ADSR::setParameters recalculates the release speed from the sustain level, replacing
+// the one noteOff() worked out from the level the key was released at. Calling it every block
+// made releases too slow after a note let go during attack/decay, and with Sustain at 0 they
+// never ended. So: only apply changed settings, and restart a running release from the current level.
+void SynthVoice::updateEnvelope (juce::ADSR& envelope, const juce::ADSR::Parameters& p)
+{
+    const auto& current = envelope.getParameters();
+    if (p.attack == current.attack && p.decay == current.decay && p.sustain == current.sustain && p.release == current.release)
+        return;
+
+    envelope.setParameters (p);
+
+    if (noteReleased)
+        envelope.noteOff();
 }

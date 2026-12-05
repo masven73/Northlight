@@ -152,11 +152,17 @@ void PresetManager::refreshUserPresets()
     userPresets.sort();
 }
 
-juce::File PresetManager::getUserPresetFolder()
+juce::File PresetManager::getDefaultUserPresetFolder()
 {
     return juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory)
                .getChildFile ("Northlight")
                .getChildFile ("Presets");
+}
+
+void PresetManager::setUserPresetFolder (const juce::File& folder)
+{
+    userPresetFolder = folder;
+    refreshUserPresets();
 }
 
 // The synth used to be called "Simple Synth". Copy user presets from the old folder
@@ -169,7 +175,7 @@ void PresetManager::copyPresetsFromOldName()
     if (! oldFolder.isDirectory())
         return;
 
-    const auto newFolder = getUserPresetFolder();
+    const auto newFolder = getDefaultUserPresetFolder();
     if (! newFolder.createDirectory())
         return;
 
