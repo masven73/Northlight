@@ -8,7 +8,9 @@ README.md has the user-facing guide and the file overview.
 - `Source/Parameters.h`: every parameter ID (`ParamID::`) and menu choice list (`Waveform`, `LfoShape`, `LfoTarget`).
   Always use these constants, never string literals or bare menu indices.
 - `Source/PluginProcessor`: parameter layout and the audio entry point.
-- `Source/DSP/`: sound generation (`SynthVoice`, `Oscillator`, `Lfo`). Effects go in `DSP/Effects/` (`Chorus`), run in `processBlock` after the synth, before Gain.
+- `Source/DSP/`: sound generation (`SynthVoice`, `Oscillator`, `Lfo`). Effects go in `DSP/Effects/` (`Chorus`, `Delay`, `Reverb`).
+  `EffectChain` owns them, reads their parameters, runs them in order (chorus → delay → reverb) from `processBlock`
+  after the synth and before Gain, and sums their tails for `getTailLengthSeconds()`. A new effect is added there.
 - `Source/GUI/`: the editor and its components (`PresetBar`, `Knob`, `Wheel`, `DarkLookAndFeel`).
 - `Source/Presets/`: `PresetManager` (load/save) and `FactoryPresets.cpp` (built-in presets).
 
@@ -68,6 +70,8 @@ that links the same Northlight library as the plugin. Tests live in `Tests/`, on
 - `StateTests.cpp`: user preset save/load/delete (in a temp folder, never the real one), plugin state round-trip;
 - `DspTests.cpp`: `Oscillator` and `Lfo` (range, frequency, DC offset, pulse width, reset).
 - `ChorusTests.cpp`: `Chorus` on its own (mix 0 untouched, delay, stereo width, tail) and in the synth.
+- `DelayTests.cpp`: `Delay` (mix 0 untouched, echo timing, feedback, ping-pong, Tone, stability, tail, smooth time changes).
+- `ReverbTests.cpp`: `Reverb` (mix 0 untouched, width, Size, no runaway, tail) and `EffectChain` (reported tail, Mix 0 changes nothing).
 
 Run them (Debug, so assertions are on) after every change; exit code 0 and "ALL TESTS PASSED" = pass:
 

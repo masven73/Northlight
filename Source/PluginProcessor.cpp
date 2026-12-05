@@ -5,10 +5,7 @@ NorthlightProcessor::NorthlightProcessor()
     : AudioProcessor (BusesProperties().withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
       apvts (*this, nullptr, "PARAMETERS", createParameterLayout())
 {
-    gain        = apvts.getRawParameterValue (ParamID::gain);
-    chorusRate  = apvts.getRawParameterValue (ParamID::chorusRate);
-    chorusDepth = apvts.getRawParameterValue (ParamID::chorusDepth);
-    chorusMix   = apvts.getRawParameterValue (ParamID::chorusMix);
+    gain = apvts.getRawParameterValue (ParamID::gain);
 
     for (int i = 0; i < numVoices; ++i)
         synth.addVoice (new SynthVoice (apvts, synth.getModWheel()));
@@ -25,6 +22,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout NorthlightProcessor::createP
     jassert (Waveform::names.size()  == Waveform::count);
     jassert (LfoShape::names.size()  == LfoShape::count);
     jassert (LfoTarget::names.size() == LfoTarget::count);
+    jassert (DelayMode::names.size() == DelayMode::count);
 
     // Readable value text (shown in the GUI and in the DAW), plus parsing of typed-in text
     const auto percentAttributes = AudioParameterFloatAttributes()
@@ -161,6 +159,37 @@ juce::AudioProcessorValueTreeState::ParameterLayout NorthlightProcessor::createP
     layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::chorusMix, 1 }, "Chorus Mix",
                                                         NormalisableRange<float> (0.0f, 1.0f), 0.0f, percentAttributes));
 
+    // Delay. Mix 0 by default (off).
+    layout.add (std::make_unique<AudioParameterChoice> (ParameterID { ParamID::delayMode, 1 }, "Delay Mode",
+                                                         DelayMode::names, DelayMode::pingPong));
+    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::delayTime, 1 }, "Delay Time",
+                                                        NormalisableRange<float> (10.0f, 2000.0f, 0.0f, 0.4f), 375.0f,
+                                                        AudioParameterFloatAttributes()
+                                                            .withStringFromValueFunction ([] (float v, int)
+                                                            {
+                                                                return v < 1000.0f ? String (roundToInt (v)) + " ms" : String (v / 1000.0f, 2) + " s";
+                                                            })
+                                                            .withValueFromStringFunction ([] (const String& text)
+                                                            {
+                                                                const auto v = text.getFloatValue();
+                                                                return text.containsIgnoreCase ("ms") ? v : (text.containsIgnoreCase ("s") ? v * 1000.0f : v);
+                                                            })));
+    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::delayFeedback, 1 }, "Delay Feedback",
+                                                        NormalisableRange<float> (0.0f, 0.9f), 0.35f, percentAttributes));
+    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::delayTone, 1 }, "Delay Tone",
+                                                        NormalisableRange<float> (500.0f, 20000.0f, 0.0f, 0.3f), 6000.0f,
+                                                        cutoffAttributes));
+    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::delayMix, 1 }, "Delay Mix",
+                                                        NormalisableRange<float> (0.0f, 1.0f), 0.0f, percentAttributes));
+
+    // Reverb. Mix 0 by default (off).
+    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::reverbSize, 1 }, "Reverb Size",
+                                                        NormalisableRange<float> (0.0f, 1.0f), 0.5f, percentAttributes));
+    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::reverbDamping, 1 }, "Reverb Damping",
+                                                        NormalisableRange<float> (0.0f, 1.0f), 0.5f, percentAttributes));
+    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::reverbMix, 1 }, "Reverb Mix",
+                                                        NormalisableRange<float> (0.0f, 1.0f), 0.0f, percentAttributes));
+
     layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::gain, 1 }, "Gain",
                                                         NormalisableRange<float> (-48.0f, 0.0f), -12.0f,
                                                         dbAttributes));
@@ -175,8 +204,7 @@ void NorthlightProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
         if (auto* voice = dynamic_cast<SynthVoice*> (synth.getVoice (i)))
             voice->prepare (sampleRate, samplesPerBlock);
 
-    chorus.setParameters (chorusRate->load(), chorusDepth->load(), chorusMix->load());
-    chorus.prepare (sampleRate, samplesPerBlock);
+    effects.prepare (sampleRate, samplesPerBlock);
 
     smoothedGain.reset (sampleRate, 0.02);
     smoothedGain.setCurrentAndTargetValue (juce::Decibels::decibelsToGain (gain->load()));
@@ -218,10 +246,7 @@ void NorthlightProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
 
     synth.renderNextBlock (buffer, midi, 0, buffer.getNumSamples());
 
-    // Effects. Always processed, even at Mix 0, so the delay line holds current audio
-    // when the chorus is turned up (no burst of old sound).
-    chorus.setParameters (chorusRate->load(), chorusDepth->load(), chorusMix->load());
-    chorus.process (buffer);
+    effects.process (buffer);   // chorus -> delay -> reverb
 
     // Smooth gain changes, avoids clicks when the knob is moved
     smoothedGain.setTargetValue (juce::Decibels::decibelsToGain (gain->load()));

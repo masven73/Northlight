@@ -77,24 +77,39 @@ public:
             presets.loadPreset (i);
             processor.prepareToPlay (testSampleRate, testBlockSize);
 
-            const auto held  = render (processor, seconds (1.0), noteOns (chord, 127));
-            const auto tail  = render (processor, seconds (getValue (processor, ParamID::release) + 0.1), noteOffs (chord));
-            const auto after = render (processor, seconds (0.1));
+            // After the release, delay and reverb keep sounding for the tail the processor reports
+            const auto release     = getValue (processor, ParamID::release);
+            const auto effectsTail = processor.getTailLengthSeconds();
 
-            logMessage ("    peak " + juce::String (juce::Decibels::gainToDecibels (held.peak), 1) + " dBFS");
+            const auto held  = render (processor, seconds (1.0), noteOns (chord, 127));
+            const auto tail  = render (processor, seconds (release + effectsTail + 0.1), noteOffs (chord));
+            const auto after = render (processor, seconds (0.1));
+            const auto peak  = juce::jmax (held.peak, tail.peak);   // echoes can add up after the notes stop
+
+            logMessage ("    peak " + juce::String (juce::Decibels::gainToDecibels (peak), 1) + " dBFS"
+                        + (effectsTail > 0.0 ? ", effects tail " + juce::String (effectsTail, 1) + " s" : juce::String()));
 
             expect (held.allFinite && tail.allFinite && after.allFinite, "output contains NaN or infinity");
             expect (held.peak > juce::Decibels::decibelsToGain (-50.0f),
                     "almost silent: peak " + juce::String (juce::Decibels::gainToDecibels (held.peak), 1) + " dBFS");
-            expect (held.peak < 1.0f,
-                    "clips: peak " + juce::String (juce::Decibels::gainToDecibels (held.peak), 1) + " dBFS");
-            expect (after.peak == 0.0f, "still sounding after the release time");
+            expect (peak < 1.0f, "clips: peak " + juce::String (juce::Decibels::gainToDecibels (peak), 1) + " dBFS");
+
+            // Without effects: exactly silent. With delay/reverb: below -60 dB (they fade, never quite reach 0).
+            expect (isSilent (after.peak, peak, effectsTail), "still sounding after the release time and effects tail");
 
             // A short note, released while the envelope is still in its attack or decay
-            render (processor, seconds (0.03), noteOns ({ 60 }, 100));
-            render (processor, seconds (getValue (processor, ParamID::release) + 0.1), noteOffs ({ 60 }));
-            expect (render (processor, seconds (0.1)).peak == 0.0f, "a short note is still sounding after the release time");
+            const auto shortHeld = render (processor, seconds (0.03), noteOns ({ 60 }, 100));
+            const auto shortTail = render (processor, seconds (release + effectsTail + 0.1), noteOffs ({ 60 }));
+            expect (isSilent (render (processor, seconds (0.1)).peak, juce::jmax (shortHeld.peak, shortTail.peak), effectsTail),
+                    "a short note is still sounding after the release time and effects tail");
         }
+    }
+
+private:
+    static bool isSilent (float peakAfter, float peakWhilePlaying, double effectsTail)
+    {
+        return effectsTail > 0.0 ? peakAfter < peakWhilePlaying * 0.001f
+                                 : peakAfter == 0.0f;
     }
 };
 

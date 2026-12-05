@@ -55,6 +55,12 @@
     <ClInclude Include="Source\DSP\Lfo.h" />
     <ClCompile Include="Source\DSP\Effects\Chorus.cpp" />
     <ClInclude Include="Source\DSP\Effects\Chorus.h" />
+    <ClCompile Include="Source\DSP\Effects\Delay.cpp" />
+    <ClInclude Include="Source\DSP\Effects\Delay.h" />
+    <ClCompile Include="Source\DSP\Effects\Reverb.cpp" />
+    <ClInclude Include="Source\DSP\Effects\Reverb.h" />
+    <ClCompile Include="Source\DSP\Effects\EffectChain.cpp" />
+    <ClInclude Include="Source\DSP\Effects\EffectChain.h" />
     <!-- GUI -->
     <ClCompile Include="Source\GUI\PluginEditor.cpp" />
     <ClInclude Include="Source\GUI\PluginEditor.h" />

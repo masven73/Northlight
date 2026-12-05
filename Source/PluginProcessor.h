@@ -4,7 +4,7 @@
 #include <juce_dsp/juce_dsp.h>
 #include "Parameters.h"
 #include "DSP/SynthVoice.h"
-#include "DSP/Effects/Chorus.h"
+#include "DSP/Effects/EffectChain.h"
 #include "Presets/PresetManager.h"
 
 class NorthlightProcessor : public juce::AudioProcessor
@@ -26,8 +26,8 @@ public:
     bool acceptsMidi() const override           { return true; }
     bool producesMidi() const override          { return false; }
     bool isMidiEffect() const override          { return false; }
-    // How long the effects keep sounding after the synth goes quiet (update when adding delay/reverb)
-    double getTailLengthSeconds() const override { return Chorus::maxDelaySeconds; }
+    // How long the effects keep sounding after the synth goes quiet, with the current settings
+    double getTailLengthSeconds() const override { return effects.getTailLengthSeconds(); }
 
     // The DAW sees the factory presets as programs. (User presets come and go,
     // and hosts expect a fixed program list, so they're only in the editor's menu.)
@@ -63,12 +63,9 @@ private:
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
 
     NorthlightSynthesiser synth;
-    Chorus chorus;
+    EffectChain effects { apvts };   // chorus, delay, reverb
 
     std::atomic<float>* gain = nullptr;
-    std::atomic<float>* chorusRate = nullptr;
-    std::atomic<float>* chorusDepth = nullptr;
-    std::atomic<float>* chorusMix = nullptr;
     juce::SmoothedValue<float> smoothedGain;
 
     static constexpr int numVoices = 8;

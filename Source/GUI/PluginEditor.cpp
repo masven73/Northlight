@@ -19,18 +19,21 @@ namespace
 
     constexpr int sectionWidth (int numKnobs) { return numKnobs * knobW + 2 * pad; }
 
-    // Two rows of sections:
-    //   Osc 1 (picture + Width) | Osc 2 (picture + Width + 4) | Amp Envelope (4) | Chorus (3)
-    //   Filter (3) | Filter Envelope (4) | LFO (menus + 2) | Wheels (2) | Output (1)
-    // The longer row sets the width; the last section of each row takes what's left.
-    constexpr int oscW = sectionWidth (2);   // waveform picture/menu + Width knob
-    constexpr int lfoW = sectionWidth (3);   // shape/target menus + Rate + Depth
-    constexpr int topRowW    = oscW + sectionWidth (6) + sectionWidth (4) + sectionWidth (3) + 3 * gap;
-    constexpr int bottomRowW = sectionWidth (3) + sectionWidth (4) + lfoW + sectionWidth (2) + sectionWidth (1) + 4 * gap;
-    constexpr int rowW = juce::jmax (topRowW, bottomRowW);
+    // Three rows of sections: the sound sources, shaping and modulation, then effects and output.
+    //   Osc 1 (picture + Width) | Osc 2 (picture + Width + 4) | Amp Envelope (4)
+    //   Filter (3) | Filter Envelope (4) | LFO (menus + 2) | Wheels (2)
+    //   Chorus (3) | Delay (menu + 4) | Reverb (3) | Output (1)
+    // The longest row sets the width; the last section of each row takes what's left.
+    constexpr int oscW   = sectionWidth (2);   // waveform picture/menu + Width knob
+    constexpr int lfoW   = sectionWidth (3);   // shape/target menus + Rate + Depth
+    constexpr int delayW = sectionWidth (5);   // mode menu + Time, Feedback, Tone, Mix
+    constexpr int topRowW    = oscW + sectionWidth (6) + sectionWidth (4) + 2 * gap;
+    constexpr int middleRowW = sectionWidth (3) + sectionWidth (4) + lfoW + sectionWidth (2) + 3 * gap;
+    constexpr int bottomRowW = sectionWidth (3) + delayW + sectionWidth (3) + sectionWidth (1) + 3 * gap;
+    constexpr int rowW = juce::jmax (topRowW, middleRowW, bottomRowW);
 
     constexpr int editorW = 2 * margin + rowW;
-    constexpr int editorH = headerH + margin + 2 * sectionH + 2 * gap + keyboardH + margin;
+    constexpr int editorH = headerH + margin + 3 * sectionH + 3 * gap + keyboardH + margin;
 }
 
 //==============================================================================
@@ -62,6 +65,13 @@ NorthlightEditor::NorthlightEditor (NorthlightProcessor& p)
       chorusRate  (p.apvts, ParamID::chorusRate,  "Rate"),
       chorusDepth (p.apvts, ParamID::chorusDepth, "Depth"),
       chorusMix   (p.apvts, ParamID::chorusMix,   "Mix"),
+      delayTime     (p.apvts, ParamID::delayTime,     "Time"),
+      delayFeedback (p.apvts, ParamID::delayFeedback, "Feedback"),
+      delayTone     (p.apvts, ParamID::delayTone,     "Tone"),
+      delayMix      (p.apvts, ParamID::delayMix,      "Mix"),
+      reverbSize    (p.apvts, ParamID::reverbSize,    "Size"),
+      reverbDamping (p.apvts, ParamID::reverbDamping, "Damping"),
+      reverbMix     (p.apvts, ParamID::reverbMix,     "Mix"),
       gain      (p.apvts, ParamID::gain,      "Gain"),
       keyboard  (p.keyboardState, juce::MidiKeyboardComponent::horizontalKeyboard),
       isStandalone (p.wrapperType == juce::AudioProcessor::wrapperType_Standalone)
@@ -92,8 +102,9 @@ NorthlightEditor::NorthlightEditor (NorthlightProcessor& p)
     addAndMakeVisible (osc2PulseWidthKnob);
     updateWaveControls();
 
-    // LFO menus: choices come from the parameters
-    for (auto [box, paramID] : { std::pair { &lfoShapeBox, ParamID::lfoShape }, std::pair { &lfoTargetBox, ParamID::lfoTarget } })
+    // LFO and Delay menus: choices come from the parameters
+    for (auto [box, paramID] : { std::pair { &lfoShapeBox, ParamID::lfoShape }, std::pair { &lfoTargetBox, ParamID::lfoTarget },
+                                 std::pair { &delayModeBox, ParamID::delayMode } })
     {
         if (auto* choice = dynamic_cast<juce::AudioParameterChoice*> (p.apvts.getParameter (paramID)))
             box->addItemList (choice->choices, 1);
@@ -104,9 +115,11 @@ NorthlightEditor::NorthlightEditor (NorthlightProcessor& p)
 
     lfoShapeAttachment  = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (p.apvts, ParamID::lfoShape,  lfoShapeBox);
     lfoTargetAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (p.apvts, ParamID::lfoTarget, lfoTargetBox);
+    delayModeAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (p.apvts, ParamID::delayMode, delayModeBox);
 
     for (auto* knob : { &lfoRateKnob, &lfoDepthKnob, &osc2Octave, &osc2Semi, &osc2Detune, &osc2Mix, &attack, &decay, &sustain, &release, &cutoff, &resonance, &filterEnvAmount,
-                        &filterAttack, &filterDecay, &filterSustain, &filterRelease, &bendRange, &vibRate, &chorusRate, &chorusDepth, &chorusMix, &gain })
+                        &filterAttack, &filterDecay, &filterSustain, &filterRelease, &bendRange, &vibRate, &chorusRate, &chorusDepth, &chorusMix,
+                        &delayTime, &delayFeedback, &delayTone, &delayMix, &reverbSize, &reverbDamping, &reverbMix, &gain })
         addAndMakeVisible (knob);
 
     // Pitch and mod wheels
@@ -225,18 +238,21 @@ void NorthlightEditor::paint (juce::Graphics& g)
     drawSection (g, oscArea,       "Osc 1");
     drawSection (g, osc2Area,      "Osc 2");
     drawSection (g, envArea,       "Amp Envelope");
-    drawSection (g, chorusArea,    "Chorus");
     drawSection (g, filterArea,    "Filter");
     drawSection (g, filterEnvArea, "Filter Envelope");
     drawSection (g, lfoArea,       "LFO");
     drawSection (g, wheelsArea,    "Wheels");
+    drawSection (g, chorusArea,    "Chorus");
+    drawSection (g, delayArea,     "Delay");
+    drawSection (g, reverbArea,    "Reverb");
     drawSection (g, outArea,       "Output");
 
-    // Labels above the LFO menus (same style as the knob names)
+    // Labels above the LFO and Delay menus (same style as the knob names)
     g.setColour (Theme::dimText);
     g.setFont (juce::Font (juce::FontOptions (13.0f)));
     g.drawText ("Shape",  lfoShapeLabel,  juce::Justification::centred);
     g.drawText ("Target", lfoTargetLabel, juce::Justification::centred);
+    g.drawText ("Mode",   delayModeLabel, juce::Justification::centred);
 
     drawWaveform (g, waveDisplay, waveBox.getSelectedItemIndex(),     pulseWidthParam->load());
     drawWaveform (g, osc2Display, osc2WaveBox.getSelectedItemIndex(), osc2PulseWidthParam->load());
@@ -326,20 +342,25 @@ void NorthlightEditor::resized()
     keyboard.setKeyWidth ((float) kb.getWidth() / (float) numWhiteKeys);
     area.removeFromBottom (gap);
 
-    // Sections, two rows from left to right
+    // Sections, three rows from left to right
     auto row = area.removeFromTop (sectionH);
     oscArea  = row.removeFromLeft (oscW);             row.removeFromLeft (gap);
     osc2Area = row.removeFromLeft (sectionWidth (6)); row.removeFromLeft (gap);
-    envArea  = row.removeFromLeft (sectionWidth (4)); row.removeFromLeft (gap);
-    chorusArea = row;
+    envArea  = row;
 
     area.removeFromTop (gap);
     row = area.removeFromTop (sectionH);
     filterArea    = row.removeFromLeft (sectionWidth (3)); row.removeFromLeft (gap);
     filterEnvArea = row.removeFromLeft (sectionWidth (4)); row.removeFromLeft (gap);
     lfoArea       = row.removeFromLeft (lfoW);             row.removeFromLeft (gap);
-    wheelsArea    = row.removeFromLeft (sectionWidth (2)); row.removeFromLeft (gap);
-    outArea       = row;
+    wheelsArea    = row;
+
+    area.removeFromTop (gap);
+    row = area.removeFromTop (sectionH);
+    chorusArea = row.removeFromLeft (sectionWidth (3)); row.removeFromLeft (gap);
+    delayArea  = row.removeFromLeft (delayW);           row.removeFromLeft (gap);
+    reverbArea = row.removeFromLeft (sectionWidth (3)); row.removeFromLeft (gap);
+    outArea    = row;
 
     auto content = [] (juce::Rectangle<int> section) { return section.reduced (pad).withTrimmedTop (titleH); };
 
@@ -369,24 +390,38 @@ void NorthlightEditor::resized()
     layoutWaveform (osc2.removeFromLeft (knobW), osc2WaveBox, osc2Display);
     layoutKnobs (osc2, { &osc2PulseWidthKnob, &osc2Octave, &osc2Semi, &osc2Detune, &osc2Mix });
 
-    layoutKnobs (content (envArea),       { &attack, &decay, &sustain, &release });
-    layoutKnobs (content (chorusArea),    { &chorusRate, &chorusDepth, &chorusMix });
-    layoutKnobs (content (filterArea),    { &cutoff, &resonance, &filterEnvAmount });
-    layoutKnobs (content (filterEnvArea), { &filterAttack, &filterDecay, &filterSustain, &filterRelease });
-    // LFO: Shape and Target menus stacked on the left, then Rate and Depth
-    auto lfo = content (lfoArea);
+    // Menus with a label above each, stacked and centred in a knob-wide column
+    auto layoutMenus = [] (juce::Rectangle<int> column, std::initializer_list<std::pair<juce::Rectangle<int>*, juce::ComboBox*>> menus)
     {
         constexpr int labelH = 18, boxH = 24, spacing = 8;
-        auto menus = lfo.removeFromLeft (knobW).reduced (4, 0)
-                        .withSizeKeepingCentre (knobW - 8, 2 * (labelH + boxH) + spacing);
-        lfoShapeLabel  = menus.removeFromTop (labelH);
-        lfoShapeBox.setBounds (menus.removeFromTop (boxH));
-        menus.removeFromTop (spacing);
-        lfoTargetLabel = menus.removeFromTop (labelH);
-        lfoTargetBox.setBounds (menus.removeFromTop (boxH));
-    }
+        const int height = (int) menus.size() * (labelH + boxH) + ((int) menus.size() - 1) * spacing;
+        column = column.reduced (4, 0).withSizeKeepingCentre (knobW - 8, height);
+
+        for (auto [label, box] : menus)
+        {
+            *label = column.removeFromTop (labelH);
+            box->setBounds (column.removeFromTop (boxH));
+            column.removeFromTop (spacing);
+        }
+    };
+
+    layoutKnobs (content (envArea),       { &attack, &decay, &sustain, &release });
+    layoutKnobs (content (filterArea),    { &cutoff, &resonance, &filterEnvAmount });
+    layoutKnobs (content (filterEnvArea), { &filterAttack, &filterDecay, &filterSustain, &filterRelease });
+
+    // LFO: Shape and Target menus on the left, then Rate and Depth
+    auto lfo = content (lfoArea);
+    layoutMenus (lfo.removeFromLeft (knobW), { { &lfoShapeLabel, &lfoShapeBox }, { &lfoTargetLabel, &lfoTargetBox } });
     layoutKnobs (lfo, { &lfoRateKnob, &lfoDepthKnob });
 
     layoutKnobs (content (wheelsArea),    { &bendRange, &vibRate });
+    layoutKnobs (content (chorusArea),    { &chorusRate, &chorusDepth, &chorusMix });
+
+    // Delay: Mode menu on the left, then the knobs
+    auto delay = content (delayArea);
+    layoutMenus (delay.removeFromLeft (knobW), { { &delayModeLabel, &delayModeBox } });
+    layoutKnobs (delay, { &delayTime, &delayFeedback, &delayTone, &delayMix });
+
+    layoutKnobs (content (reverbArea),    { &reverbSize, &reverbDamping, &reverbMix });
     layoutKnobs (content (outArea),       { &gain });
 }

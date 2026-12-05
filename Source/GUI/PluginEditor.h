@@ -52,6 +52,11 @@ private:
     Knob lfoRateKnob, lfoDepthKnob;
     Knob bendRange, vibRate;
     Knob chorusRate, chorusDepth, chorusMix;
+
+    juce::ComboBox delayModeBox;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> delayModeAttachment;
+    Knob delayTime, delayFeedback, delayTone, delayMix;
+    Knob reverbSize, reverbDamping, reverbMix;
     Knob gain;
 
     Wheel pitchWheel { true }, modWheel { false };
@@ -60,8 +65,10 @@ private:
     const bool isStandalone;
     int focusCountdown = 0;   // timer ticks until the keyboard grabs focus (standalone only)
 
-    juce::Rectangle<int> oscArea, osc2Area, envArea, chorusArea, filterArea, filterEnvArea, lfoArea, wheelsArea, outArea;
-    juce::Rectangle<int> lfoShapeLabel, lfoTargetLabel;
+    juce::Rectangle<int> oscArea, osc2Area, envArea;
+    juce::Rectangle<int> filterArea, filterEnvArea, lfoArea, wheelsArea;
+    juce::Rectangle<int> chorusArea, delayArea, reverbArea, outArea;
+    juce::Rectangle<int> lfoShapeLabel, lfoTargetLabel, delayModeLabel;
     juce::Rectangle<int> waveDisplay, osc2Display;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (NorthlightEditor)

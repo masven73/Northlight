@@ -47,6 +47,18 @@ namespace ParamID
     inline constexpr const char* chorusDepth    = "chorusDepth";
     inline constexpr const char* chorusMix      = "chorusMix";
 
+    // Delay
+    inline constexpr const char* delayMode      = "delayMode";
+    inline constexpr const char* delayTime      = "delayTime";
+    inline constexpr const char* delayFeedback  = "delayFeedback";
+    inline constexpr const char* delayTone      = "delayTone";
+    inline constexpr const char* delayMix       = "delayMix";
+
+    // Reverb
+    inline constexpr const char* reverbSize     = "reverbSize";
+    inline constexpr const char* reverbDamping  = "reverbDamping";
+    inline constexpr const char* reverbMix      = "reverbMix";
+
     // Wheels and output
     inline constexpr const char* bendRange      = "bendRange";
     inline constexpr const char* vibRate        = "vibRate";
@@ -73,4 +85,10 @@ struct LfoTarget
 {
     enum Type : int { cutoff, pitch, volume, pulseWidth, count };
     static inline const juce::StringArray names { "Cutoff", "Pitch", "Volume", "Pulse Width" };
+};
+
+struct DelayMode
+{
+    enum Type : int { stereo, pingPong, count };
+    static inline const juce::StringArray names { "Stereo", "Ping-Pong" };
 };

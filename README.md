@@ -1,10 +1,13 @@
 # Northlight (JUCE)
 
 A polyphonic synth (8 voices) for Windows, as a VST3 plugin and a standalone app (with ASIO support).
-Two oscillators, a low-pass filter with its own envelope, an LFO, a stereo chorus, presets, and a dark UI with an
-on-screen keyboard and pitch/mod wheels.
+Two oscillators, a low-pass filter with its own envelope, an LFO, chorus, delay and reverb, presets, and a dark UI
+with an on-screen keyboard and pitch/mod wheels.
 
 ## Controls
+The window has three rows of panels: the sound source (Osc 1, Osc 2, Amp Envelope), its shaping
+(Filter, Filter Envelope, LFO, Wheels), and the effects and output (Chorus, Delay, Reverb, Output).
+The effects run in that order after the synth: chorus → delay → reverb → Gain.
 
 ### Osc 1
 - **Waveform** (menu with a picture of the wave): Sine, Saw, Square, Triangle, Pulse or Noise.
@@ -22,14 +25,6 @@ Mixed in with Osc 1. It is silent until you turn up Mix.
 
 ### Amp Envelope
 - **Attack**, **Decay**, **Sustain**, **Release**: the volume envelope of each note.
-
-### Chorus
-A stereo chorus after the synth: it mixes in a copy delayed by 2–12 ms, with the delay swept by a slow LFO.
-The left and right sides sweep in opposite directions, which makes the sound wide.
-- **Rate**: sweep speed, 0.1–5 Hz.
-- **Depth**: how far the delay sweeps. 0 % gives a fixed delay (no movement).
-- **Mix**: 0 % turns the chorus off, around 50 % is the classic chorus sound, 100 % is only the
-  delayed copy (pitch wobble without the dry sound).
 
 ### Filter
 A resonant low-pass filter.
@@ -57,8 +52,35 @@ A low-frequency oscillator that restarts with every note.
 - **Bend**: pitch wheel range, 1–24 semitones.
 - **Vib Rate**: vibrato speed for the mod wheel, 1–12 Hz.
 
+### Chorus
+A stereo chorus: it mixes in a copy delayed by 2–12 ms, with the delay swept by a slow LFO.
+The left and right sides sweep in opposite directions, which makes the sound wide.
+- **Rate**: sweep speed, 0.1–5 Hz.
+- **Depth**: how far the delay sweeps. 0 % gives a fixed delay (no movement).
+- **Mix**: 0 % turns the chorus off, around 50 % is the classic chorus sound, 100 % is only the
+  delayed copy (pitch wobble without the dry sound).
+
+### Delay
+Echoes with feedback. Each echo goes through a low-pass filter, so the repeats get darker as they fade,
+like a tape or analog delay.
+- **Mode**: Stereo (each side echoes itself; the synth's echoes stay centred) or Ping-Pong (the echoes
+  bounce left, right, left, ...).
+- **Time**: time between echoes, 10 ms – 2 s. Turning it while echoes play glides their pitch.
+- **Feedback**: how much of each echo comes back as the next one, 0–90 %. 0 % gives a single echo.
+- **Tone**: low-pass cutoff for the echoes, 500 Hz – 20 kHz. Lower is darker.
+- **Mix**: 0 % turns the delay off. Up to 50 % the dry sound stays at full level while the echoes fade in;
+  at 50 % both are at full level; above that the dry sound fades out, until 100 % is echoes only.
+
+### Reverb
+A room reverb (JUCE's Freeverb).
+- **Size**: room size, from a small room to a long hall.
+- **Damping**: how quickly the high frequencies die away. More damping gives a darker, softer room.
+- **Mix**: works like the delay's Mix: 0 % off, 50 % full dry plus full reverb, 100 % reverb only.
+
+A big room fed a long, loud sound builds up louder than the dry sound, so lower Gain if the output clips.
+
 ### Output
-- **Gain**: master volume, −48 to 0 dB.
+- **Gain**: master volume, −48 to 0 dB. Comes after the effects.
 
 ### Keyboard and wheels
 - The on-screen keyboard (C2–C7) plays notes with the mouse.
@@ -77,7 +99,13 @@ Factory presets:
 - **Two oscillators:** Supersaw Lead, Fat Bass, Fifths Pad, Breathy Flute, Organ, Pulse Pad.
 - **LFO:** Wobble Bass, Tremolo Organ, PWM Strings, Random Bleeps.
 
-Soft Pad, Fifths Pad, Pulse Pad, PWM Strings and Supersaw Lead use the chorus.
+Effects used by the presets:
+- **Chorus:** Soft Pad, Fifths Pad, Pulse Pad, PWM Strings, Supersaw Lead.
+- **Delay** (ping-pong): Bright Lead, Supersaw Lead, Chip Lead, Random Bleeps.
+- **Reverb:** Soft Pad, Fifths Pad, Pulse Pad, PWM Strings, Wind Sweep, Bright Lead, Supersaw Lead,
+  Flute, Breathy Flute.
+
+The basses, Shaker, the organs and Downsweep stay dry.
 
 User presets are XML files in `%APPDATA%\Northlight\Presets` (shared by the app and the VST3).
 Factory presets are defined in `Source/Presets/FactoryPresets.cpp`; in a DAW they also appear as programs.
@@ -95,11 +123,12 @@ A minimal Visual Studio 2026 solution without CMake. JUCE 9.0.6 (only the module
   - `Parameters.h`: every parameter ID and menu choice list, shared by all the other files
   - `PluginProcessor`: defines the parameters and runs the synth
   - `DSP/`: the sound. `SynthVoice` is one playing note (oscillators, filter, envelopes, modulation),
-    built from `Oscillator.h` and `Lfo.h`; `Effects/` has the effects after the synth (`Chorus`)
+    built from `Oscillator.h` and `Lfo.h`; `Effects/` has the effects after the synth (`Chorus`, `Delay`,
+    `Reverb`) and `EffectChain`, which runs them in order and reads their parameters
   - `GUI/`: the window. `PluginEditor` lays out the panels; `PresetBar`, `Knob` and `Wheel` are its parts;
     `DarkLookAndFeel.h` has the colours and knob drawing
   - `Presets/`: `PresetManager` loads and saves presets; `FactoryPresets.cpp` holds the built-in ones
-- `Tests/`: the unit tests (presets, saved state, oscillator, LFO and chorus)
+- `Tests/`: the unit tests (presets, saved state, oscillator, LFO, chorus, delay and reverb)
 
 Includes are written from `Source/`, e.g. `#include "DSP/SynthVoice.h"`. Add new source files to
 `Northlight.vcxproj` (ItemGroup "Project source") and to the matching filter in `Northlight.vcxproj.filters`,
@@ -117,7 +146,7 @@ From the command line (Developer PowerShell for VS 2026):
 ## Tests
 The solution also builds `bin/<Config>/Tests/Northlight_Tests.exe`. Run it after a change: it checks every
 factory preset (values in range, renders without blowing up, clipping or hanging notes), saving and loading
-presets and plugin state, and the oscillator, LFO and chorus. "ALL TESTS PASSED" and exit code 0 means everything passed.
+presets and plugin state, and the oscillator, LFO and effects. "ALL TESTS PASSED" and exit code 0 means everything passed.
 Pass a category to run only part of it: `Northlight_Tests.exe Presets` (or `State`, `DSP`).
 
 ## Output

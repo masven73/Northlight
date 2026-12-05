@@ -49,6 +49,8 @@
     <ClCompile Include="Tests\Main.cpp" />
     <ClCompile Include="Tests\DspTests.cpp" />
     <ClCompile Include="Tests\ChorusTests.cpp" />
+    <ClCompile Include="Tests\DelayTests.cpp" />
+    <ClCompile Include="Tests\ReverbTests.cpp" />
     <ClCompile Include="Tests\PresetTests.cpp" />
     <ClCompile Include="Tests\StateTests.cpp" />
     <ClInclude Include="Tests\TestHelpers.h" />
