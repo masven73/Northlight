@@ -4,6 +4,8 @@ A polyphonic synth (8 voices, or mono/legato with glide) for Windows, as a VST3 
 (with ASIO support). Two oscillators, a low-, high- or band-pass filter with drive and its own envelope, an LFO,
 chorus, delay and reverb, presets, and a dark UI with an on-screen keyboard and pitch/mod wheels.
 
+![Northlight with the Fat Bass preset](docs/screenshot.png)
+
 ## Download
 Ready-built versions for Windows (64-bit) are on the [Releases page](https://github.com/masven73/Northlight/releases):
 - **VST3:** unzip `Northlight-<version>-Windows-VST3.zip` and copy the `Northlight.vst3` folder to
@@ -180,6 +182,7 @@ A minimal Visual Studio 2026 solution without CMake. JUCE 9.0.6 (only the module
     `DarkLookAndFeel.h` has the colours and knob drawing
   - `Presets/`: `PresetManager` loads and saves presets; `FactoryPresets.cpp` holds the built-in ones
 - `Tests/`: the unit tests (presets, saved state, oscillator, LFO, voice modes and glide, filter, amp velocity, chorus, delay and reverb)
+- `docs/`: pictures for this README (`screenshot.png`)
 
 Includes are written from `Source/`, e.g. `#include "DSP/SynthVoice.h"`. Add new source files to
 `Northlight.vcxproj` (ItemGroup "Project source") and to the matching filter in `Northlight.vcxproj.filters`,
