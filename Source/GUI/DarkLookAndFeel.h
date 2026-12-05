@@ -49,6 +49,47 @@ public:
         setColour (PopupMenu::highlightedTextColourId,       Colours::white);
     }
 
+    //==============================================================================
+    // Menus: a smaller font and a slim arrow area (JUCE's default keeps 30 px for the arrow),
+    // so choices like "Pulse Width" (63 px in Verdana at 13 px) fit in the editor's 96 px menus.
+    static constexpr float menuFontHeight = 13.0f;
+    static constexpr int   menuArrowWidth = 18;
+
+    juce::Font getComboBoxFont (juce::ComboBox&) override
+    {
+        return juce::Font (juce::FontOptions (menuFontHeight));
+    }
+
+    void positionComboBoxText (juce::ComboBox& box, juce::Label& label) override
+    {
+        label.setBounds (6, 1, box.getWidth() - 6 - menuArrowWidth, box.getHeight() - 2);
+        label.setBorderSize (juce::BorderSize<int> (0));
+        label.setFont (getComboBoxFont (box));
+        label.setMinimumHorizontalScale (0.9f);   // squeeze a little before cutting text off
+    }
+
+    void drawComboBox (juce::Graphics& g, int width, int height, bool, int, int, int, int, juce::ComboBox& box) override
+    {
+        using namespace juce;
+
+        const auto bounds = Rectangle<int> (width, height).toFloat().reduced (0.5f);
+        g.setColour (box.findColour (ComboBox::backgroundColourId));
+        g.fillRoundedRectangle (bounds, 4.0f);
+        g.setColour (box.findColour (box.hasKeyboardFocus (true) ? ComboBox::focusedOutlineColourId : ComboBox::outlineColourId));
+        g.drawRoundedRectangle (bounds, 4.0f, 1.0f);
+
+        // Small chevron, centred in the arrow area
+        const auto arrowArea = Rectangle<float> ((float) (width - menuArrowWidth), 0.0f, (float) menuArrowWidth - 4.0f, (float) height);
+        const auto c = arrowArea.getCentre();
+        Path chevron;
+        chevron.startNewSubPath (c.x - 4.0f, c.y - 2.0f);
+        chevron.lineTo (c.x, c.y + 2.0f);
+        chevron.lineTo (c.x + 4.0f, c.y - 2.0f);
+        g.setColour (box.findColour (ComboBox::arrowColourId).withAlpha (box.isEnabled() ? 1.0f : 0.3f));
+        g.strokePath (chevron, PathStrokeType (2.0f, PathStrokeType::curved, PathStrokeType::rounded));
+    }
+
+    //==============================================================================
     void drawRotarySlider (juce::Graphics& g, int x, int y, int width, int height,
                            float sliderPos, float startAngle, float endAngle, juce::Slider&) override
     {

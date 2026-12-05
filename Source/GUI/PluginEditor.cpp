@@ -19,6 +19,10 @@ namespace
 
     constexpr int sectionWidth (int numKnobs) { return numKnobs * knobW + 2 * pad; }
 
+    // A column of menus (with labels) is wider than a knob, so the longest choices fit
+    constexpr int menuW = knobW + 20;
+    constexpr int menuSectionWidth (int numKnobs) { return menuW + sectionWidth (numKnobs); }
+
     // Three rows of sections: the sound sources, shaping and modulation, then effects and output.
     //   Osc 1 (picture + Width) | Osc 2 (picture + Width + 4) | Amp Envelope (4) | Voice (menu + Glide)
     //   Filter (menu + 5) | Filter Envelope (4) | LFO (menus + 2)
@@ -26,10 +30,10 @@ namespace
     // Wheels sits above the on-screen pitch and mod wheels it sets up.
     // The longest row sets the width; the last section of each row takes what's left.
     constexpr int oscW    = sectionWidth (2);   // waveform picture/menu + Width knob
-    constexpr int filterW = sectionWidth (6);   // type menu + Cutoff, Resonance, Env Amount, Drive, Velocity
-    constexpr int lfoW    = sectionWidth (3);   // shape/target menus + Rate + Depth
-    constexpr int delayW  = sectionWidth (5);   // mode menu + Time, Feedback, Tone, Mix
-    constexpr int voiceW  = sectionWidth (2);   // mode menu + Glide
+    constexpr int filterW = menuSectionWidth (5);   // type menu + Cutoff, Resonance, Env Amount, Drive, Velocity
+    constexpr int lfoW    = menuSectionWidth (2);   // shape/target menus + Rate + Depth
+    constexpr int delayW  = menuSectionWidth (4);   // mode menu + Time, Feedback, Tone, Mix
+    constexpr int voiceW  = menuSectionWidth (1);   // mode menu + Glide
     constexpr int topRowW    = oscW + sectionWidth (6) + sectionWidth (4) + voiceW + 3 * gap;
     constexpr int middleRowW = filterW + sectionWidth (4) + lfoW + 2 * gap;
     constexpr int bottomRowW = sectionWidth (2) + sectionWidth (3) + delayW + sectionWidth (3) + sectionWidth (1) + 4 * gap;
@@ -408,12 +412,12 @@ void NorthlightEditor::resized()
     layoutWaveform (osc2.removeFromLeft (knobW), osc2WaveBox, osc2Display);
     layoutKnobs (osc2, { &osc2PulseWidthKnob, &osc2Octave, &osc2Semi, &osc2Detune, &osc2Mix });
 
-    // Menus with a label above each, stacked and centred in a knob-wide column
+    // Menus with a label above each, stacked and centred in a menu column (menuW)
     auto layoutMenus = [] (juce::Rectangle<int> column, std::initializer_list<std::pair<juce::Rectangle<int>*, juce::ComboBox*>> menus)
     {
         constexpr int labelH = 18, boxH = 24, spacing = 8;
         const int height = (int) menus.size() * (labelH + boxH) + ((int) menus.size() - 1) * spacing;
-        column = column.reduced (4, 0).withSizeKeepingCentre (knobW - 8, height);
+        column = column.withSizeKeepingCentre (menuW - 8, height);
 
         for (auto [label, box] : menus)
         {
@@ -427,19 +431,19 @@ void NorthlightEditor::resized()
 
     // Voice: Mode menu, then Glide
     auto voice = content (voiceArea);
-    voice = voice.withSizeKeepingCentre (2 * knobW, voice.getHeight());
-    layoutMenus (voice.removeFromLeft (knobW), { { &voiceModeLabel, &voiceModeBox } });
+    voice = voice.withSizeKeepingCentre (menuW + knobW, voice.getHeight());
+    layoutMenus (voice.removeFromLeft (menuW), { { &voiceModeLabel, &voiceModeBox } });
     layoutKnobs (voice, { &glide });
     // Filter: Type menu on the left, then the knobs
     auto filterContent = content (filterArea);
-    layoutMenus (filterContent.removeFromLeft (knobW), { { &filterTypeLabel, &filterTypeBox } });
+    layoutMenus (filterContent.removeFromLeft (menuW), { { &filterTypeLabel, &filterTypeBox } });
     layoutKnobs (filterContent, { &cutoff, &resonance, &filterEnvAmount, &filterDrive, &filterVelocity });
     layoutKnobs (content (filterEnvArea), { &filterAttack, &filterDecay, &filterSustain, &filterRelease });
 
     // LFO: Shape and Target menus on the left, then Rate and Depth (centred: it's the row's last, wider section)
     auto lfo = content (lfoArea);
-    lfo = lfo.withSizeKeepingCentre (3 * knobW, lfo.getHeight());
-    layoutMenus (lfo.removeFromLeft (knobW), { { &lfoShapeLabel, &lfoShapeBox }, { &lfoTargetLabel, &lfoTargetBox } });
+    lfo = lfo.withSizeKeepingCentre (menuW + 2 * knobW, lfo.getHeight());
+    layoutMenus (lfo.removeFromLeft (menuW), { { &lfoShapeLabel, &lfoShapeBox }, { &lfoTargetLabel, &lfoTargetBox } });
     layoutKnobs (lfo, { &lfoRateKnob, &lfoDepthKnob });
 
     layoutKnobs (content (wheelsArea),    { &bendRange, &vibRate });
@@ -447,7 +451,7 @@ void NorthlightEditor::resized()
 
     // Delay: Mode menu on the left, then the knobs
     auto delay = content (delayArea);
-    layoutMenus (delay.removeFromLeft (knobW), { { &delayModeLabel, &delayModeBox } });
+    layoutMenus (delay.removeFromLeft (menuW), { { &delayModeLabel, &delayModeBox } });
     layoutKnobs (delay, { &delayTime, &delayFeedback, &delayTone, &delayMix });
 
     layoutKnobs (content (reverbArea),    { &reverbSize, &reverbDamping, &reverbMix });
