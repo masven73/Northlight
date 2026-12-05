@@ -1,0 +1,182 @@
+#include "Presets/PresetManager.h"
+#include "Presets/FactoryPresets.h"
+
+//==============================================================================
+PresetManager::PresetManager (juce::AudioProcessorValueTreeState& state)
+    : apvts (state)
+{
+    copyPresetsFromOldName();
+    refreshUserPresets();
+
+    if (getCurrentPresetName().isEmpty())
+        setCurrentPresetName (getFactoryPresets().front().name);
+}
+
+int PresetManager::getNumFactoryPresets() const
+{
+    return (int) getFactoryPresets().size();
+}
+
+juce::String PresetManager::getPresetName (int index) const
+{
+    if (isFactoryPreset (index))
+        return index >= 0 ? getFactoryPresets()[(size_t) index].name : juce::String();
+
+    return userPresets[index - getNumFactoryPresets()].getFileNameWithoutExtension();
+}
+
+int PresetManager::findPreset (const juce::String& name) const
+{
+    for (int i = 0; i < getNumPresets(); ++i)
+        if (getPresetName (i) == name)
+            return i;
+
+    return -1;
+}
+
+juce::String PresetManager::getCurrentPresetName() const
+{
+    return apvts.state.getProperty (presetNameProperty).toString();
+}
+
+void PresetManager::setCurrentPresetName (const juce::String& name)
+{
+    apvts.state.setProperty (presetNameProperty, name, nullptr);
+}
+
+//==============================================================================
+void PresetManager::loadPreset (int index)
+{
+    if (index < 0 || index >= getNumPresets())
+        return;
+
+    ParameterValues values;
+
+    if (isFactoryPreset (index))
+    {
+        values = getFactoryPresets()[(size_t) index].values;
+    }
+    else
+    {
+        // <Preset><Param id="cutoff" value="250"/>...</Preset>
+        if (auto xml = juce::XmlDocument::parse (userPresets[index - getNumFactoryPresets()]))
+            for (auto* param : xml->getChildWithTagNameIterator ("Param"))
+                values[param->getStringAttribute ("id")] = (float) param->getDoubleAttribute ("value");
+        else
+            return;   // unreadable file: leave the current sound alone
+    }
+
+    applyValues (values);
+    setCurrentPresetName (getPresetName (index));
+}
+
+void PresetManager::loadNextPreset()
+{
+    if (getNumPresets() > 0)
+        loadPreset ((getCurrentPresetIndex() + 1) % getNumPresets());
+}
+
+void PresetManager::loadPreviousPreset()
+{
+    if (getNumPresets() > 0)
+    {
+        const auto current = getCurrentPresetIndex();
+        loadPreset (current <= 0 ? getNumPresets() - 1 : current - 1);
+    }
+}
+
+void PresetManager::applyValues (const ParameterValues& values)
+{
+    for (auto* p : apvts.processor.getParameters())
+    {
+        auto* param = dynamic_cast<juce::RangedAudioParameter*> (p);
+        if (param == nullptr)
+            continue;
+
+        const auto it = values.find (param->getParameterID());
+        const auto normalised = it != values.end() ? param->convertTo0to1 (it->second)
+                                                   : param->getDefaultValue();
+
+        // Notifies the host too, so automation/undo in the DAW sees the change
+        param->beginChangeGesture();
+        param->setValueNotifyingHost (normalised);
+        param->endChangeGesture();
+    }
+}
+
+//==============================================================================
+bool PresetManager::saveUserPreset (const juce::String& name)
+{
+    const auto fileName = juce::File::createLegalFileName (name.trim());
+    if (fileName.isEmpty())
+        return false;
+
+    juce::XmlElement xml ("Preset");
+    for (auto* p : apvts.processor.getParameters())
+    {
+        if (auto* param = dynamic_cast<juce::RangedAudioParameter*> (p))
+        {
+            auto* child = xml.createNewChildElement ("Param");
+            child->setAttribute ("id", param->getParameterID());
+            child->setAttribute ("value", param->convertFrom0to1 (param->getValue()));
+        }
+    }
+
+    const auto folder = getUserPresetFolder();
+    if (! folder.createDirectory())
+        return false;
+
+    if (! xml.writeTo (folder.getChildFile (fileName + fileExtension)))
+        return false;
+
+    refreshUserPresets();
+    setCurrentPresetName (fileName);
+    return true;
+}
+
+bool PresetManager::deleteUserPreset (int index)
+{
+    if (index < getNumFactoryPresets() || index >= getNumPresets())
+        return false;
+
+    if (! userPresets[index - getNumFactoryPresets()].deleteFile())
+        return false;
+
+    refreshUserPresets();
+    return true;
+}
+
+void PresetManager::refreshUserPresets()
+{
+    userPresets = getUserPresetFolder().findChildFiles (juce::File::findFiles, false, "*" + fileExtension);
+    userPresets.sort();
+}
+
+juce::File PresetManager::getUserPresetFolder()
+{
+    return juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory)
+               .getChildFile ("Northlight")
+               .getChildFile ("Presets");
+}
+
+// The synth used to be called "Simple Synth". Copy user presets from the old folder
+// (only ones not already in the new folder; the old folder is left untouched).
+void PresetManager::copyPresetsFromOldName()
+{
+    const auto oldFolder = juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory)
+                               .getChildFile ("Simple Synth")
+                               .getChildFile ("Presets");
+    if (! oldFolder.isDirectory())
+        return;
+
+    const auto newFolder = getUserPresetFolder();
+    if (! newFolder.createDirectory())
+        return;
+
+    for (const auto& file : oldFolder.findChildFiles (juce::File::findFiles, false, "*" + fileExtension))
+    {
+        const auto target = newFolder.getChildFile (file.getFileName());
+        if (! target.exists())
+            file.copyFileTo (target);
+    }
+}

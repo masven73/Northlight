@@ -2,8 +2,9 @@
 
 #include <juce_audio_utils/juce_audio_utils.h>
 #include <juce_dsp/juce_dsp.h>
-#include "SynthVoice.h"
-#include "PresetManager.h"
+#include "Parameters.h"
+#include "DSP/SynthVoice.h"
+#include "Presets/PresetManager.h"
 
 class NorthlightProcessor : public juce::AudioProcessor
 {

@@ -70,7 +70,7 @@ Factory presets:
 - **LFO:** Wobble Bass, Tremolo Organ, PWM Strings, Random Bleeps.
 
 User presets are XML files in `%APPDATA%\Northlight\Presets` (shared by the app and the VST3).
-Factory presets are defined in `Source/PresetManager.cpp`; in a DAW they also appear as programs.
+Factory presets are defined in `Source/FactoryPresets.cpp`; in a DAW they also appear as programs.
 
 ## Files
 A minimal Visual Studio 2026 solution without CMake. JUCE 9.0.6 (only the modules needed) is in `JUCE/modules`.
@@ -81,9 +81,17 @@ A minimal Visual Studio 2026 solution without CMake. JUCE 9.0.6 (only the module
 - `Northlight_VST3.vcxproj`: VST3 plugin, links Northlight
 - `Northlight.props`: settings shared by all three (plugin name, codes, JUCE flags)
 - `Source/`: the synth code
+  - `Parameters.h`: every parameter ID and menu choice list, shared by all the other files
+  - `PluginProcessor`: defines the parameters and runs the synth
+  - `DSP/`: the sound. `SynthVoice` is one playing note (oscillators, filter, envelopes, modulation),
+    built from `Oscillator.h` and `Lfo.h`
+  - `GUI/`: the window. `PluginEditor` lays out the panels; `PresetBar`, `Knob` and `Wheel` are its parts;
+    `DarkLookAndFeel.h` has the colours and knob drawing
+  - `Presets/`: `PresetManager` loads and saves presets; `FactoryPresets.cpp` holds the built-in ones
 
-Add new source files to `Northlight.vcxproj` (ItemGroup "Project source"), or via Add > Existing Item
-on that project in Visual Studio.
+Includes are written from `Source/`, e.g. `#include "DSP/SynthVoice.h"`. Add new source files to
+`Northlight.vcxproj` (ItemGroup "Project source") and to the matching filter in `Northlight.vcxproj.filters`,
+or via Add > Existing Item on that project in Visual Studio.
 
 ## Building
 1. Install Visual Studio 2026 with "Desktop development with C++".

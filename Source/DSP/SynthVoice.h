@@ -1,0 +1,134 @@
+#pragma once
+
+#include <juce_audio_utils/juce_audio_utils.h>
+#include <juce_dsp/juce_dsp.h>
+#include "DSP/Oscillator.h"
+#include "DSP/Lfo.h"
+
+//==============================================================================
+// A "sound" that every voice can play. Applies to all notes and MIDI channels.
+struct SynthSound : public juce::SynthesiserSound
+{
+    bool appliesToNote (int) override    { return true; }
+    bool appliesToChannel (int) override { return true; }
+};
+
+//==============================================================================
+// Synthesiser that remembers the mod wheel position for all voices.
+// JUCE only forwards controller messages to voices that are already playing,
+// so a note started after the wheel moved would otherwise miss the value.
+class NorthlightSynthesiser : public juce::Synthesiser
+{
+public:
+    const float& getModWheel() const noexcept { return modWheel; }
+
+    void handleController (int midiChannel, int controllerNumber, int controllerValue) override
+    {
+        if (controllerNumber == 1)          // mod wheel
+            modWheel = (float) controllerValue / 127.0f;
+        else if (controllerNumber == 121)   // reset all controllers
+            modWheel = 0.0f;
+
+        juce::Synthesiser::handleController (midiChannel, controllerNumber, controllerValue);
+    }
+
+private:
+    float modWheel = 0.0f;   // 0..1, only touched on the audio thread
+};
+
+//==============================================================================
+// One voice = one playing note. The Synthesiser class distributes notes across the voices.
+//
+// Signal path per sample: Osc 1 + Osc 2 (crossfaded by Mix) -> filter -> amp envelope.
+// The LFO, filter envelope, pitch wheel and vibrato modulate along the way.
+class SynthVoice : public juce::SynthesiserVoice
+{
+public:
+    SynthVoice (juce::AudioProcessorValueTreeState& state, const float& modWheelSource);
+
+    void prepare (double sampleRate, int maxBlockSize);
+
+    bool canPlaySound (juce::SynthesiserSound* s) override { return dynamic_cast<SynthSound*> (s) != nullptr; }
+
+    void startNote (int midiNote, float velocity, juce::SynthesiserSound*, int currentPitchWheelPosition) override;
+    void stopNote (float velocity, bool allowTailOff) override;
+
+    // MIDI pitch wheel: 0..16383, centre 8192. Stored as -1..+1, scaled by the bend range when rendering.
+    void pitchWheelMoved (int newPitchWheelValue) override
+    {
+        pitchWheel = juce::jlimit (-1.0f, 1.0f, (float) (newPitchWheelValue - 8192) / 8191.0f);
+    }
+
+    // The mod wheel is read from NorthlightSynthesiser instead (see above)
+    void controllerMoved (int, int) override {}
+
+    void renderNextBlock (juce::AudioBuffer<float>& output, int startSample, int numSamples) override;
+
+private:
+    void updateParameters();
+
+    // Pulse width after LFO modulation, kept inside the knob's range
+    static double clampWidth (double w) { return juce::jlimit (0.05, 0.95, w); }
+
+    // How far each LFO target moves with Depth at 100 %
+    static constexpr double maxLfoOctaves   = 4.0;    // cutoff
+    static constexpr double maxLfoSemitones = 12.0;   // pitch
+    static constexpr double maxLfoWidth     = 0.45;   // pulse width (0..1 of a cycle)
+
+    // Vibrato depth with the mod wheel fully up: +/- half a semitone (50 cents)
+    static constexpr float maxVibratoSemitones = 0.5f;
+
+    // Parameters (owned by the processor's AudioProcessorValueTreeState)
+    std::atomic<float>* wave            = nullptr;
+    std::atomic<float>* pulseWidth      = nullptr;
+    std::atomic<float>* osc2Wave        = nullptr;
+    std::atomic<float>* osc2PulseWidth  = nullptr;
+    std::atomic<float>* osc2Octave      = nullptr;
+    std::atomic<float>* osc2Semi        = nullptr;
+    std::atomic<float>* osc2Detune      = nullptr;
+    std::atomic<float>* osc2Mix         = nullptr;
+    std::atomic<float>* attack          = nullptr;
+    std::atomic<float>* decay           = nullptr;
+    std::atomic<float>* sustain         = nullptr;
+    std::atomic<float>* release         = nullptr;
+    std::atomic<float>* cutoff          = nullptr;
+    std::atomic<float>* resonance       = nullptr;
+    std::atomic<float>* filterEnvAmount = nullptr;
+    std::atomic<float>* filterAttack    = nullptr;
+    std::atomic<float>* filterDecay     = nullptr;
+    std::atomic<float>* filterSustain   = nullptr;
+    std::atomic<float>* filterRelease   = nullptr;
+    std::atomic<float>* lfoShape        = nullptr;
+    std::atomic<float>* lfoTarget       = nullptr;
+    std::atomic<float>* lfoRate         = nullptr;
+    std::atomic<float>* lfoDepth        = nullptr;
+    std::atomic<float>* bendRange       = nullptr;
+    std::atomic<float>* vibRate         = nullptr;
+
+    const float& modWheel;   // owned by NorthlightSynthesiser
+
+    // Oscillators
+    Oscillator osc1, osc2;
+    int    waveform1 = Waveform::saw, waveform2 = Waveform::saw;
+    double width1    = 0.5,           width2    = 0.5;   // pulse widths, 0..1 of a cycle
+    double osc2Ratio = 1.0;                              // Osc 2 frequency relative to Osc 1
+    juce::SmoothedValue<float> smoothedMix;
+
+    // Filter and envelopes
+    juce::ADSR adsr;          // amplitude
+    juce::ADSR filterEnv;     // filter cutoff
+    juce::SmoothedValue<float, juce::ValueSmoothingTypes::Multiplicative> smoothedCutoff { 5000.0f };
+    juce::dsp::StateVariableTPTFilter<float> filter;
+
+    // Modulation
+    Lfo lfo;
+    juce::SmoothedValue<float> vibratoDepth;
+    double vibratoPhase = 0.0;
+    float  pitchWheel   = 0.0f;   // -1..+1
+
+    double noteFrequency = 440.0;
+    float  level         = 0.0f;   // note velocity
+    juce::AudioBuffer<float> voiceBuffer;
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SynthVoice)
+};

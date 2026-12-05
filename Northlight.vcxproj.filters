@@ -1,5 +1,6 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<!-- Solution Explorer layout: your source files at the top level, JUCE (not to be edited) in its own folder.
+<!-- Solution Explorer layout: your source files in DSP, GUI and Presets (matching the folders in Source),
+     JUCE (not to be edited) in its own folder.
      Visual Studio does not support wildcards here, so the JUCE files are listed one by one.
      After a JUCE update, new JUCE files still build but show at the top level until added below. -->
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
@@ -9,14 +10,37 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
+    <Filter Include="DSP">
+      <UniqueIdentifier>{8B1D2E40-3C5F-4A6B-9D7E-0F1A2B3C4D02}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="GUI">
+      <UniqueIdentifier>{8B1D2E40-3C5F-4A6B-9D7E-0F1A2B3C4D03}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Presets">
+      <UniqueIdentifier>{8B1D2E40-3C5F-4A6B-9D7E-0F1A2B3C4D04}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Source\Parameters.h" />
     <ClCompile Include="Source\PluginProcessor.cpp" />
-    <ClCompile Include="Source\PluginEditor.cpp" />
-    <ClCompile Include="Source\PresetManager.cpp" />
     <ClInclude Include="Source\PluginProcessor.h" />
-    <ClInclude Include="Source\PresetManager.h" />
-    <ClInclude Include="Source\PluginEditor.h" />
-    <ClInclude Include="Source\DarkLookAndFeel.h" />
-    <ClInclude Include="Source\SynthVoice.h" />
+    <ClCompile Include="Source\DSP\SynthVoice.cpp"><Filter>DSP</Filter></ClCompile>
+    <ClInclude Include="Source\DSP\SynthVoice.h"><Filter>DSP</Filter></ClInclude>
+    <ClInclude Include="Source\DSP\Oscillator.h"><Filter>DSP</Filter></ClInclude>
+    <ClInclude Include="Source\DSP\Lfo.h"><Filter>DSP</Filter></ClInclude>
+    <ClCompile Include="Source\GUI\PluginEditor.cpp"><Filter>GUI</Filter></ClCompile>
+    <ClInclude Include="Source\GUI\PluginEditor.h"><Filter>GUI</Filter></ClInclude>
+    <ClCompile Include="Source\GUI\PresetBar.cpp"><Filter>GUI</Filter></ClCompile>
+    <ClInclude Include="Source\GUI\PresetBar.h"><Filter>GUI</Filter></ClInclude>
+    <ClCompile Include="Source\GUI\Knob.cpp"><Filter>GUI</Filter></ClCompile>
+    <ClInclude Include="Source\GUI\Knob.h"><Filter>GUI</Filter></ClInclude>
+    <ClCompile Include="Source\GUI\Wheel.cpp"><Filter>GUI</Filter></ClCompile>
+    <ClInclude Include="Source\GUI\Wheel.h"><Filter>GUI</Filter></ClInclude>
+    <ClInclude Include="Source\GUI\DarkLookAndFeel.h"><Filter>GUI</Filter></ClInclude>
+    <ClCompile Include="Source\Presets\PresetManager.cpp"><Filter>Presets</Filter></ClCompile>
+    <ClInclude Include="Source\Presets\PresetManager.h"><Filter>Presets</Filter></ClInclude>
+    <ClCompile Include="Source\Presets\FactoryPresets.cpp"><Filter>Presets</Filter></ClCompile>
+    <ClInclude Include="Source\Presets\FactoryPresets.h"><Filter>Presets</Filter></ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="JUCE\modules\juce_audio_basics\juce_audio_basics.cpp">

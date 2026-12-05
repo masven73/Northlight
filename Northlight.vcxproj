@@ -45,14 +45,29 @@
 
   <!-- Project source -->
   <ItemGroup>
+    <ClInclude Include="Source\Parameters.h" />
     <ClCompile Include="Source\PluginProcessor.cpp" />
-    <ClCompile Include="Source\PluginEditor.cpp" />
-    <ClCompile Include="Source\PresetManager.cpp" />
     <ClInclude Include="Source\PluginProcessor.h" />
-    <ClInclude Include="Source\PresetManager.h" />
-    <ClInclude Include="Source\PluginEditor.h" />
-    <ClInclude Include="Source\DarkLookAndFeel.h" />
-    <ClInclude Include="Source\SynthVoice.h" />
+    <!-- DSP -->
+    <ClCompile Include="Source\DSP\SynthVoice.cpp" />
+    <ClInclude Include="Source\DSP\SynthVoice.h" />
+    <ClInclude Include="Source\DSP\Oscillator.h" />
+    <ClInclude Include="Source\DSP\Lfo.h" />
+    <!-- GUI -->
+    <ClCompile Include="Source\GUI\PluginEditor.cpp" />
+    <ClInclude Include="Source\GUI\PluginEditor.h" />
+    <ClCompile Include="Source\GUI\PresetBar.cpp" />
+    <ClInclude Include="Source\GUI\PresetBar.h" />
+    <ClCompile Include="Source\GUI\Knob.cpp" />
+    <ClInclude Include="Source\GUI\Knob.h" />
+    <ClCompile Include="Source\GUI\Wheel.cpp" />
+    <ClInclude Include="Source\GUI\Wheel.h" />
+    <ClInclude Include="Source\GUI\DarkLookAndFeel.h" />
+    <!-- Presets -->
+    <ClCompile Include="Source\Presets\PresetManager.cpp" />
+    <ClInclude Include="Source\Presets\PresetManager.h" />
+    <ClCompile Include="Source\Presets\FactoryPresets.cpp" />
+    <ClInclude Include="Source\Presets\FactoryPresets.h" />
   </ItemGroup>
 
   <!-- JUCE modules: every .cpp/.c directly inside each module folder (ARA/LV2 and plugin wrappers excluded).

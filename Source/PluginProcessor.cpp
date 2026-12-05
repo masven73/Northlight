@@ -1,11 +1,11 @@
 #include "PluginProcessor.h"
-#include "PluginEditor.h"
+#include "GUI/PluginEditor.h"
 
 NorthlightProcessor::NorthlightProcessor()
     : AudioProcessor (BusesProperties().withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
       apvts (*this, nullptr, "PARAMETERS", createParameterLayout())
 {
-    gain = apvts.getRawParameterValue ("gain");
+    gain = apvts.getRawParameterValue (ParamID::gain);
 
     for (int i = 0; i < numVoices; ++i)
         synth.addVoice (new SynthVoice (apvts, synth.getModWheel()));
@@ -18,22 +18,25 @@ juce::AudioProcessorValueTreeState::ParameterLayout NorthlightProcessor::createP
     using namespace juce;
     AudioProcessorValueTreeState::ParameterLayout layout;
 
-    // New waveforms go at the end: presets and projects store the index
-    const StringArray waveNames { "Sine", "Saw", "Square", "Triangle", "Pulse", "Noise" };
+    // The menu names come from Parameters.h, in the same order as the enums the voice uses
+    jassert (Waveform::names.size()  == Waveform::count);
+    jassert (LfoShape::names.size()  == LfoShape::count);
+    jassert (LfoTarget::names.size() == LfoTarget::count);
 
-    layout.add (std::make_unique<AudioParameterChoice> (ParameterID { "wave", 1 }, "Waveform", waveNames, 1));
+    // Readable value text (shown in the GUI and in the DAW), plus parsing of typed-in text
+    const auto percentAttributes = AudioParameterFloatAttributes()
+        .withStringFromValueFunction ([] (float v, int) { return String (roundToInt (v * 100.0f)) + " %"; })
+        .withValueFromStringFunction ([] (const String& text) { return text.getFloatValue() / 100.0f; });
+
+    layout.add (std::make_unique<AudioParameterChoice> (ParameterID { ParamID::wave, 1 }, "Waveform", Waveform::names, Waveform::saw));
 
     // Only used by the Pulse waveform. 50 % = square, smaller = thinner and more nasal.
     // Each oscillator has its own (Osc 2's is defined further down).
     const auto pulseWidthRange = NormalisableRange<float> (0.05f, 0.95f);
-    const auto pulseWidthAttributes = AudioParameterFloatAttributes()
-        .withStringFromValueFunction ([] (float v, int) { return String (roundToInt (v * 100.0f)) + " %"; })
-        .withValueFromStringFunction ([] (const String& text) { return text.getFloatValue() / 100.0f; });
 
-    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { "pulseWidth", 1 }, "Pulse Width",
-                                                        pulseWidthRange, 0.25f, pulseWidthAttributes));
+    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::pulseWidth, 1 }, "Pulse Width",
+                                                        pulseWidthRange, 0.25f, percentAttributes));
 
-    // Readable value text (shown in the GUI and in the DAW), plus parsing of typed-in text
     const auto timeAttributes = AudioParameterFloatAttributes()
         .withStringFromValueFunction ([] (float v, int)
         {
@@ -56,10 +59,6 @@ juce::AudioProcessorValueTreeState::ParameterLayout NorthlightProcessor::createP
             return text.containsIgnoreCase ("k") ? v * 1000.0f : v;
         });
 
-    const auto percentAttributes = AudioParameterFloatAttributes()
-        .withStringFromValueFunction ([] (float v, int) { return String (roundToInt (v * 100.0f)) + " %"; })
-        .withValueFromStringFunction ([] (const String& text) { return text.getFloatValue() / 100.0f; });
-
     const auto decimalAttributes = AudioParameterFloatAttributes()
         .withStringFromValueFunction ([] (float v, int) { return String (v, 2); });
 
@@ -76,43 +75,40 @@ juce::AudioProcessorValueTreeState::ParameterLayout NorthlightProcessor::createP
         });
     };
 
-    layout.add (std::make_unique<AudioParameterChoice> (ParameterID { "osc2Wave", 1 }, "Osc 2 Waveform", waveNames, 1));
-    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { "osc2PulseWidth", 1 }, "Osc 2 Pulse Width",
-                                                        pulseWidthRange, 0.25f, pulseWidthAttributes));
-    layout.add (std::make_unique<AudioParameterInt> (ParameterID { "osc2Octave", 1 }, "Osc 2 Octave",   -2,  2, 0, signedInt ("oct")));
-    layout.add (std::make_unique<AudioParameterInt> (ParameterID { "osc2Semi", 1 },   "Osc 2 Semitone", -12, 12, 0, signedInt ("st")));
-    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { "osc2Detune", 1 }, "Osc 2 Detune",
+    layout.add (std::make_unique<AudioParameterChoice> (ParameterID { ParamID::osc2Wave, 1 }, "Osc 2 Waveform", Waveform::names, Waveform::saw));
+    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::osc2PulseWidth, 1 }, "Osc 2 Pulse Width",
+                                                        pulseWidthRange, 0.25f, percentAttributes));
+    layout.add (std::make_unique<AudioParameterInt> (ParameterID { ParamID::osc2Octave, 1 }, "Osc 2 Octave",   -2,  2, 0, signedInt ("oct")));
+    layout.add (std::make_unique<AudioParameterInt> (ParameterID { ParamID::osc2Semi, 1 },   "Osc 2 Semitone", -12, 12, 0, signedInt ("st")));
+    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::osc2Detune, 1 }, "Osc 2 Detune",
                                                         NormalisableRange<float> (-50.0f, 50.0f, 0.1f), 7.0f,
                                                         AudioParameterFloatAttributes()
                                                             .withStringFromValueFunction ([] (float v, int)
                                                             {
                                                                 return (v > 0.0f ? "+" : "") + String (v, 1) + " ct";
                                                             })));
-    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { "osc2Mix", 1 }, "Osc 2 Mix",
-                                                        NormalisableRange<float> (0.0f, 1.0f), 0.0f,
-                                                        AudioParameterFloatAttributes()
-                                                            .withStringFromValueFunction ([] (float v, int) { return String (roundToInt (v * 100.0f)) + " %"; })
-                                                            .withValueFromStringFunction ([] (const String& text) { return text.getFloatValue() / 100.0f; })));
+    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::osc2Mix, 1 }, "Osc 2 Mix",
+                                                        NormalisableRange<float> (0.0f, 1.0f), 0.0f, percentAttributes));
 
     // Skew 0.3 gives finer resolution at short times
     auto timeRange = NormalisableRange<float> (0.001f, 5.0f, 0.0f, 0.3f);
 
-    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { "attack", 1 },  "Attack",  timeRange, 0.01f, timeAttributes));
-    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { "decay", 1 },   "Decay",   timeRange, 0.2f,  timeAttributes));
-    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { "sustain", 1 }, "Sustain",
+    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::attack, 1 },  "Attack",  timeRange, 0.01f, timeAttributes));
+    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::decay, 1 },   "Decay",   timeRange, 0.2f,  timeAttributes));
+    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::sustain, 1 }, "Sustain",
                                                         NormalisableRange<float> (0.0f, 1.0f), 0.8f, percentAttributes));
-    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { "release", 1 }, "Release", timeRange, 0.3f,  timeAttributes));
+    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::release, 1 }, "Release", timeRange, 0.3f,  timeAttributes));
 
-    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { "cutoff", 1 }, "Cutoff",
+    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::cutoff, 1 }, "Cutoff",
                                                         NormalisableRange<float> (20.0f, 20000.0f, 0.0f, 0.25f), 5000.0f,
                                                         cutoffAttributes));
-    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { "resonance", 1 }, "Resonance",
+    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::resonance, 1 }, "Resonance",
                                                         NormalisableRange<float> (0.1f, 5.0f, 0.0f, 0.5f), 0.707f,
                                                         decimalAttributes));
 
     // Filter envelope: how far it moves the cutoff, in octaves (negative = sweeps down).
     // 0 by default, so the sound only changes once you turn it.
-    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { "filterEnvAmount", 1 }, "Filter Env Amount",
+    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::filterEnvAmount, 1 }, "Filter Env Amount",
                                                         NormalisableRange<float> (-5.0f, 5.0f, 0.01f), 0.0f,
                                                         AudioParameterFloatAttributes()
                                                             .withStringFromValueFunction ([] (float v, int)
@@ -120,40 +116,39 @@ juce::AudioProcessorValueTreeState::ParameterLayout NorthlightProcessor::createP
                                                                 return (v > 0.0f ? "+" : "") + String (v, 1) + " oct";
                                                             })));
 
-    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { "filterAttack", 1 },  "Filter Attack",  timeRange, 0.01f, timeAttributes));
-    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { "filterDecay", 1 },   "Filter Decay",   timeRange, 0.4f,  timeAttributes));
-    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { "filterSustain", 1 }, "Filter Sustain",
+    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::filterAttack, 1 },  "Filter Attack",  timeRange, 0.01f, timeAttributes));
+    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::filterDecay, 1 },   "Filter Decay",   timeRange, 0.4f,  timeAttributes));
+    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::filterSustain, 1 }, "Filter Sustain",
                                                         NormalisableRange<float> (0.0f, 1.0f), 0.3f, percentAttributes));
-    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { "filterRelease", 1 }, "Filter Release", timeRange, 0.3f,  timeAttributes));
+    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::filterRelease, 1 }, "Filter Release", timeRange, 0.3f,  timeAttributes));
 
     // Pitch wheel range in semitones (each direction)
-    layout.add (std::make_unique<AudioParameterInt> (ParameterID { "bendRange", 1 }, "Bend Range", 1, 24, 2,
+    layout.add (std::make_unique<AudioParameterInt> (ParameterID { ParamID::bendRange, 1 }, "Bend Range", 1, 24, 2,
                                                       AudioParameterIntAttributes()
                                                           .withStringFromValueFunction ([] (int v, int) { return String (v) + " st"; })));
 
     // Speed of the vibrato that the mod wheel fades in
-    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { "vibRate", 1 }, "Vibrato Rate",
+    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::vibRate, 1 }, "Vibrato Rate",
                                                         NormalisableRange<float> (1.0f, 12.0f), 5.5f,
                                                         AudioParameterFloatAttributes()
                                                             .withStringFromValueFunction ([] (float v, int) { return String (v, 1) + " Hz"; })));
 
     // LFO. Depth 0 by default, so older presets and projects sound unchanged.
-    // Choice order must match the enums in SynthVoice.
-    layout.add (std::make_unique<AudioParameterChoice> (ParameterID { "lfoShape", 1 }, "LFO Shape",
-                                                         StringArray { "Sine", "Triangle", "Saw", "Square", "Random" }, 0));
-    layout.add (std::make_unique<AudioParameterChoice> (ParameterID { "lfoTarget", 1 }, "LFO Target",
-                                                         StringArray { "Cutoff", "Pitch", "Volume", "Pulse Width" }, 0));
-    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { "lfoRate", 1 }, "LFO Rate",
+    layout.add (std::make_unique<AudioParameterChoice> (ParameterID { ParamID::lfoShape, 1 }, "LFO Shape",
+                                                         LfoShape::names, LfoShape::sine));
+    layout.add (std::make_unique<AudioParameterChoice> (ParameterID { ParamID::lfoTarget, 1 }, "LFO Target",
+                                                         LfoTarget::names, LfoTarget::cutoff));
+    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::lfoRate, 1 }, "LFO Rate",
                                                         NormalisableRange<float> (0.05f, 20.0f, 0.0f, 0.3f), 2.0f,
                                                         AudioParameterFloatAttributes()
                                                             .withStringFromValueFunction ([] (float v, int)
                                                             {
                                                                 return String (v, v < 1.0f ? 2 : 1) + " Hz";
                                                             })));
-    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { "lfoDepth", 1 }, "LFO Depth",
+    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::lfoDepth, 1 }, "LFO Depth",
                                                         NormalisableRange<float> (0.0f, 1.0f), 0.0f, percentAttributes));
 
-    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { "gain", 1 }, "Gain",
+    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::gain, 1 }, "Gain",
                                                         NormalisableRange<float> (-48.0f, 0.0f), -12.0f,
                                                         dbAttributes));
     return layout;

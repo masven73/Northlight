@@ -1,0 +1,71 @@
+#pragma once
+
+#include <juce_core/juce_core.h>
+
+//==============================================================================
+// Parameter IDs, used everywhere a parameter is looked up (processor, voice, editor, presets).
+// A typo in one of these names is a compile error instead of a crash at startup.
+//
+// Never change the text of an ID: presets and DAW projects store parameters by ID.
+namespace ParamID
+{
+    // Osc 1
+    inline constexpr const char* wave           = "wave";
+    inline constexpr const char* pulseWidth     = "pulseWidth";
+
+    // Osc 2
+    inline constexpr const char* osc2Wave       = "osc2Wave";
+    inline constexpr const char* osc2PulseWidth = "osc2PulseWidth";
+    inline constexpr const char* osc2Octave     = "osc2Octave";
+    inline constexpr const char* osc2Semi       = "osc2Semi";
+    inline constexpr const char* osc2Detune     = "osc2Detune";
+    inline constexpr const char* osc2Mix        = "osc2Mix";
+
+    // Amp envelope
+    inline constexpr const char* attack         = "attack";
+    inline constexpr const char* decay          = "decay";
+    inline constexpr const char* sustain        = "sustain";
+    inline constexpr const char* release        = "release";
+
+    // Filter and filter envelope
+    inline constexpr const char* cutoff          = "cutoff";
+    inline constexpr const char* resonance       = "resonance";
+    inline constexpr const char* filterEnvAmount = "filterEnvAmount";
+    inline constexpr const char* filterAttack    = "filterAttack";
+    inline constexpr const char* filterDecay     = "filterDecay";
+    inline constexpr const char* filterSustain   = "filterSustain";
+    inline constexpr const char* filterRelease   = "filterRelease";
+
+    // LFO
+    inline constexpr const char* lfoShape       = "lfoShape";
+    inline constexpr const char* lfoTarget      = "lfoTarget";
+    inline constexpr const char* lfoRate        = "lfoRate";
+    inline constexpr const char* lfoDepth       = "lfoDepth";
+
+    // Wheels and output
+    inline constexpr const char* bendRange      = "bendRange";
+    inline constexpr const char* vibRate        = "vibRate";
+    inline constexpr const char* gain           = "gain";
+}
+
+//==============================================================================
+// Menu choices. Each enum and its names list must stay in the same order.
+// New choices go at the end: presets and DAW projects store the index.
+
+struct Waveform
+{
+    enum Type : int { sine, saw, square, triangle, pulse, noise, count };
+    static inline const juce::StringArray names { "Sine", "Saw", "Square", "Triangle", "Pulse", "Noise" };
+};
+
+struct LfoShape
+{
+    enum Type : int { sine, triangle, saw, square, random, count };
+    static inline const juce::StringArray names { "Sine", "Triangle", "Saw", "Square", "Random" };
+};
+
+struct LfoTarget
+{
+    enum Type : int { cutoff, pitch, volume, pulseWidth, count };
+    static inline const juce::StringArray names { "Cutoff", "Pitch", "Volume", "Pulse Width" };
+};

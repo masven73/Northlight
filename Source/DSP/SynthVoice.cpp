@@ -1,0 +1,186 @@
+#include "DSP/SynthVoice.h"
+#include "Parameters.h"
+
+SynthVoice::SynthVoice (juce::AudioProcessorValueTreeState& state, const float& modWheelSource)
+    : modWheel (modWheelSource)
+{
+    auto get = [&state] (const char* id)
+    {
+        auto* p = state.getRawParameterValue (id);
+        jassert (p != nullptr);   // every ID in Parameters.h must be in the parameter layout
+        return p;
+    };
+
+    wave            = get (ParamID::wave);
+    pulseWidth      = get (ParamID::pulseWidth);
+    osc2Wave        = get (ParamID::osc2Wave);
+    osc2PulseWidth  = get (ParamID::osc2PulseWidth);
+    osc2Octave      = get (ParamID::osc2Octave);
+    osc2Semi        = get (ParamID::osc2Semi);
+    osc2Detune      = get (ParamID::osc2Detune);
+    osc2Mix         = get (ParamID::osc2Mix);
+    attack          = get (ParamID::attack);
+    decay           = get (ParamID::decay);
+    sustain         = get (ParamID::sustain);
+    release         = get (ParamID::release);
+    cutoff          = get (ParamID::cutoff);
+    resonance       = get (ParamID::resonance);
+    filterEnvAmount = get (ParamID::filterEnvAmount);
+    filterAttack    = get (ParamID::filterAttack);
+    filterDecay     = get (ParamID::filterDecay);
+    filterSustain   = get (ParamID::filterSustain);
+    filterRelease   = get (ParamID::filterRelease);
+    lfoShape        = get (ParamID::lfoShape);
+    lfoTarget       = get (ParamID::lfoTarget);
+    lfoRate         = get (ParamID::lfoRate);
+    lfoDepth        = get (ParamID::lfoDepth);
+    bendRange       = get (ParamID::bendRange);
+    vibRate         = get (ParamID::vibRate);
+}
+
+void SynthVoice::prepare (double sampleRate, int maxBlockSize)
+{
+    adsr.setSampleRate (sampleRate);
+    filterEnv.setSampleRate (sampleRate);
+    smoothedCutoff.reset (sampleRate, 0.02);   // avoids zipper noise when the Cutoff knob is turned
+    smoothedMix.reset (sampleRate, 0.02);      // same for the Osc 2 Mix knob
+
+    juce::dsp::ProcessSpec spec { sampleRate, (juce::uint32) maxBlockSize, 1 };
+    filter.prepare (spec);
+    filter.setType (juce::dsp::StateVariableTPTFilterType::lowpass);
+
+    voiceBuffer.setSize (1, maxBlockSize);
+
+    // The wheel only has 128 steps: smooth it so vibrato depth changes don't step
+    vibratoDepth.reset (sampleRate, 0.05);
+
+    lfo.prepare (sampleRate);
+}
+
+void SynthVoice::startNote (int midiNote, float velocity, juce::SynthesiserSound*, int currentPitchWheelPosition)
+{
+    noteFrequency = juce::MidiMessage::getMidiNoteInHertz (midiNote);
+    level         = velocity;
+    osc1.reset();
+    osc2.reset();
+    vibratoPhase  = 0.0;
+    pitchWheelMoved (currentPitchWheelPosition);   // start at the wheel's current position
+    vibratoDepth.setCurrentAndTargetValue (modWheel * maxVibratoSemitones);
+    filter.reset();
+    updateParameters();
+    smoothedCutoff.setCurrentAndTargetValue (cutoff->load());   // no glide from the previous note
+    smoothedMix.setCurrentAndTargetValue (osc2Mix->load());
+
+    // The LFO restarts with every note, so each note wobbles the same way
+    // (after updateParameters, so it starts with the current shape)
+    lfo.reset();
+
+    adsr.noteOn();
+    filterEnv.noteOn();
+}
+
+void SynthVoice::stopNote (float, bool allowTailOff)
+{
+    if (allowTailOff)
+    {
+        adsr.noteOff();
+        filterEnv.noteOff();          // let the release phase ring out
+    }
+    else
+    {
+        adsr.reset();
+        filterEnv.reset();
+        clearCurrentNote();
+    }
+}
+
+void SynthVoice::renderNextBlock (juce::AudioBuffer<float>& output, int startSample, int numSamples)
+{
+    if (! isVoiceActive())
+        return;
+
+    updateParameters();
+
+    // Only allocates if the host sends a larger block than promised
+    voiceBuffer.setSize (1, numSamples, false, false, true);
+    auto* data = voiceBuffer.getWritePointer (0);
+
+    const double sampleRate       = getSampleRate();
+    const double bendSemitones    = pitchWheel * bendRange->load();
+    const double vibratoIncrement = vibRate->load() / sampleRate;
+    vibratoDepth.setTargetValue (modWheel * maxVibratoSemitones);
+
+    const float maxCutoff  = (float) sampleRate * 0.45f;
+    const float envOctaves = filterEnvAmount->load();
+
+    const double lfoIncrement = lfoRate->load() / sampleRate;
+    const double depth        = lfoDepth->load();
+    const int    target       = (int) lfoTarget->load();
+
+    // Everything per sample, so pitch and filter sweeps are smooth
+    for (int i = 0; i < numSamples; ++i)
+    {
+        // 0. LFO: -depth..+depth, sent to one target
+        const double lfoValue  = lfo.getNextSample (lfoIncrement);
+        const double lfoAmount = lfoValue * depth;
+
+        const double lfoSemitones = target == LfoTarget::pitch      ? lfoAmount * maxLfoSemitones : 0.0;
+        const double lfoOctaves   = target == LfoTarget::cutoff     ? lfoAmount * maxLfoOctaves   : 0.0;
+        const double lfoWidth     = target == LfoTarget::pulseWidth ? lfoAmount * maxLfoWidth     : 0.0;
+        const double lfoGain      = target == LfoTarget::volume     ? 1.0 - depth * 0.5 * (1.0 - lfoValue) : 1.0;   // dips, never boosts
+
+        const double vibrato    = std::sin (juce::MathConstants<double>::twoPi * vibratoPhase) * vibratoDepth.getNextValue();
+        const double increment  = noteFrequency * std::exp2 ((bendSemitones + vibrato + lfoSemitones) / 12.0) / sampleRate;
+        const double increment2 = increment * osc2Ratio;   // Osc 2: shifted by octave/semi/detune
+
+        // 1. Oscillators (pitch = note + pitch bend + vibrato + LFO), crossfaded by Mix
+        const float mix = smoothedMix.getNextValue();
+        float sample = (float) osc1.getSample (waveform1, increment, clampWidth (width1 + lfoWidth));
+
+        if (mix > 0.0f)   // skip Osc 2 entirely while it's not heard
+            sample += mix * ((float) osc2.getSample (waveform2, increment2, clampWidth (width2 + lfoWidth)) - sample);
+
+        sample *= level;
+
+        // 2. Filter: cutoff = knob value, moved up/down by the filter envelope and LFO (in octaves)
+        const float cutoffHz = smoothedCutoff.getNextValue() * std::exp2 (filterEnv.getNextSample() * envOctaves + (float) lfoOctaves);
+        filter.setCutoffFrequency (juce::jlimit (20.0f, maxCutoff, cutoffHz));
+        sample = filter.processSample (0, sample);
+
+        // 3. Amp envelope (and LFO tremolo)
+        data[i] = sample * adsr.getNextSample() * (float) lfoGain;
+
+        osc1.advance (increment);
+        osc2.advance (increment2);   // keeps running even when Mix is 0, so turning Mix up mid-note doesn't click
+
+        vibratoPhase += vibratoIncrement;
+        if (vibratoPhase >= 1.0)
+            vibratoPhase -= 1.0;
+    }
+
+    // 4. Mix into the output buffer (all channels)
+    for (int ch = 0; ch < output.getNumChannels(); ++ch)
+        output.addFrom (ch, startSample, voiceBuffer, 0, 0, numSamples);
+
+    if (! adsr.isActive())
+        clearCurrentNote();      // the note has faded out, the voice is free again
+}
+
+void SynthVoice::updateParameters()
+{
+    adsr.setParameters ({ attack->load(), decay->load(), sustain->load(), release->load() });
+    filterEnv.setParameters ({ filterAttack->load(), filterDecay->load(), filterSustain->load(), filterRelease->load() });
+
+    smoothedCutoff.setTargetValue (cutoff->load());
+    filter.setResonance (resonance->load());
+
+    waveform1 = (int) wave->load();
+    width1    = pulseWidth->load();
+
+    waveform2 = (int) osc2Wave->load();
+    width2    = osc2PulseWidth->load();
+    osc2Ratio = std::exp2 ((osc2Octave->load() * 12.0 + osc2Semi->load() + osc2Detune->load() / 100.0) / 12.0);
+    smoothedMix.setTargetValue (osc2Mix->load());
+
+    lfo.setShape ((int) lfoShape->load());
+}
