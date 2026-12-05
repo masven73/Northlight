@@ -35,7 +35,7 @@ public:
     // Re-reads the user preset folder (e.g. after files were added in Explorer)
     void refreshUserPresets();
 
-    // %APPDATA%\Simple Synth\Presets
+    // %APPDATA%\Northlight\Presets
     static juce::File getUserPresetFolder();
 
 private:
@@ -44,6 +44,7 @@ private:
     // Sets every parameter: listed ones to their value, the rest to their default
     void applyValues (const ParameterValues&);
     void setCurrentPresetName (const juce::String&);
+    static void copyPresetsFromOldName();
 
     juce::AudioProcessorValueTreeState& apvts;
     juce::Array<juce::File> userPresets;

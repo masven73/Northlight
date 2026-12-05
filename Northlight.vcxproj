@@ -29,12 +29,12 @@
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
   <ImportGroup Label="PropertySheets">
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
-    <Import Project="SimpleSynth.props" />
+    <Import Project="Northlight.props" />
   </ImportGroup>
   <PropertyGroup>
     <!-- The library is an intermediate file, so keep it out of bin\ -->
     <OutDir>$(IntDir)</OutDir>
-    <TargetName>SimpleSynth</TargetName>
+    <TargetName>Northlight</TargetName>
   </PropertyGroup>
   <ItemDefinitionGroup>
     <ClCompile>

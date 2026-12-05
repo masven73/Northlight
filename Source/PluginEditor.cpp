@@ -120,7 +120,7 @@ void Wheel::paint (juce::Graphics& g)
 }
 
 //==============================================================================
-SimpleSynthEditor::SimpleSynthEditor (SimpleSynthProcessor& p)
+NorthlightEditor::NorthlightEditor (NorthlightProcessor& p)
     : AudioProcessorEditor (p),
       synthProcessor (p),
       pulseWidthKnob (p.apvts, "pulseWidth", "Width"),
@@ -256,12 +256,12 @@ SimpleSynthEditor::SimpleSynthEditor (SimpleSynthProcessor& p)
     startTimerHz (30);
 }
 
-SimpleSynthEditor::~SimpleSynthEditor()
+NorthlightEditor::~NorthlightEditor()
 {
     setLookAndFeel (nullptr);
 }
 
-void SimpleSynthEditor::timerCallback()
+void NorthlightEditor::timerCallback()
 {
     if (focusCountdown > 0 && --focusCountdown == 0)
         keyboard.grabKeyboardFocus();
@@ -295,7 +295,7 @@ void SimpleSynthEditor::timerCallback()
 //==============================================================================
 // Presets
 
-void SimpleSynthEditor::refreshPresetBox()
+void NorthlightEditor::refreshPresetBox()
 {
     auto& presets = synthProcessor.presetManager;
 
@@ -318,7 +318,7 @@ void SimpleSynthEditor::refreshPresetBox()
     shownPresetName = presets.getCurrentPresetName();
 }
 
-void SimpleSynthEditor::savePresetClicked()
+void NorthlightEditor::savePresetClicked()
 {
     auto& presets = synthProcessor.presetManager;
 
@@ -332,7 +332,7 @@ void SimpleSynthEditor::savePresetClicked()
     nameDialog->addButton ("Cancel", 0, juce::KeyPress (juce::KeyPress::escapeKey));
 
     nameDialog->enterModalState (true, juce::ModalCallbackFunction::create (
-        [safeThis = SafePointer<SimpleSynthEditor> (this)] (int result)
+        [safeThis = SafePointer<NorthlightEditor> (this)] (int result)
         {
             if (safeThis == nullptr)
                 return;
@@ -347,7 +347,7 @@ void SimpleSynthEditor::savePresetClicked()
         }));
 }
 
-void SimpleSynthEditor::savePreset (const juce::String& name)
+void NorthlightEditor::savePreset (const juce::String& name)
 {
     auto& presets = synthProcessor.presetManager;
     const auto existing = presets.findPreset (juce::File::createLegalFileName (name));
@@ -401,7 +401,7 @@ void SimpleSynthEditor::savePreset (const juce::String& name)
     }
 }
 
-void SimpleSynthEditor::deletePresetClicked()
+void NorthlightEditor::deletePresetClicked()
 {
     const auto index = synthProcessor.presetManager.getCurrentPresetIndex();
     if (index < 0 || synthProcessor.presetManager.isFactoryPreset (index))
@@ -428,7 +428,7 @@ void SimpleSynthEditor::deletePresetClicked()
 }
 
 // Each Width knob only does something when its oscillator plays Pulse: dim it otherwise
-void SimpleSynthEditor::updateWaveControls()
+void NorthlightEditor::updateWaveControls()
 {
     auto update = [] (Knob& knob, bool isPulse)
     {
@@ -443,14 +443,14 @@ void SimpleSynthEditor::updateWaveControls()
     update (osc2PulseWidthKnob, osc2WaveBox.getSelectedItemIndex() == pulseWaveIndex);
 }
 
-void SimpleSynthEditor::restoreKeyboardFocus()
+void NorthlightEditor::restoreKeyboardFocus()
 {
     if (isStandalone)
         keyboard.grabKeyboardFocus();
 }
 
 //==============================================================================
-void SimpleSynthEditor::paint (juce::Graphics& g)
+void NorthlightEditor::paint (juce::Graphics& g)
 {
     g.fillAll (Theme::background);
 
@@ -464,7 +464,7 @@ void SimpleSynthEditor::paint (juce::Graphics& g)
     auto titleArea = headerArea.reduced (margin + 4, 0);
     g.setColour (Theme::accent);
     g.setFont (juce::Font (juce::FontOptions (20.0f, juce::Font::bold)));
-    g.drawText ("SIMPLE SYNTH", titleArea, juce::Justification::centredLeft);
+    g.drawText ("NORTHLIGHT", titleArea, juce::Justification::centredLeft);
     g.setColour (Theme::dimText);
     g.setFont (juce::Font (juce::FontOptions (12.0f)));
     g.drawText ("v" JucePlugin_VersionString, titleArea, juce::Justification::centredRight);
@@ -495,7 +495,7 @@ void SimpleSynthEditor::paint (juce::Graphics& g)
                     juce::Justification::centredBottom);
 }
 
-void SimpleSynthEditor::drawSection (juce::Graphics& g, juce::Rectangle<int> area, const juce::String& title) const
+void NorthlightEditor::drawSection (juce::Graphics& g, juce::Rectangle<int> area, const juce::String& title) const
 {
     const auto r = area.toFloat();
     g.setColour (Theme::panel);
@@ -512,7 +512,7 @@ void SimpleSynthEditor::drawSection (juce::Graphics& g, juce::Rectangle<int> are
     g.drawText (title.toUpperCase(), titleArea, juce::Justification::centredLeft);
 }
 
-void SimpleSynthEditor::drawWaveform (juce::Graphics& g, juce::Rectangle<int> area, int waveform, float width) const
+void NorthlightEditor::drawWaveform (juce::Graphics& g, juce::Rectangle<int> area, int waveform, float width) const
 {
     const auto r = area.toFloat();
     g.setColour (Theme::background);
@@ -554,7 +554,7 @@ void SimpleSynthEditor::drawWaveform (juce::Graphics& g, juce::Rectangle<int> ar
 }
 
 //==============================================================================
-void SimpleSynthEditor::resized()
+void NorthlightEditor::resized()
 {
     // Preset bar, centred in the header: [<] [ preset menu ] [>]  [Save] [Delete]
     {

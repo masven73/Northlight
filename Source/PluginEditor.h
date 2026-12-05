@@ -32,12 +32,12 @@ private:
 };
 
 //==============================================================================
-class SimpleSynthEditor : public juce::AudioProcessorEditor,
-                          private juce::Timer
+class NorthlightEditor : public juce::AudioProcessorEditor,
+                         private juce::Timer
 {
 public:
-    explicit SimpleSynthEditor (SimpleSynthProcessor&);
-    ~SimpleSynthEditor() override;
+    explicit NorthlightEditor (NorthlightProcessor&);
+    ~NorthlightEditor() override;
 
     void paint (juce::Graphics&) override;
     void resized() override;
@@ -55,7 +55,7 @@ private:
 
     DarkLookAndFeel lookAndFeel;   // first: must outlive all components
 
-    SimpleSynthProcessor& synthProcessor;
+    NorthlightProcessor& synthProcessor;
     juce::TooltipWindow tooltipWindow { this, 600 };   // shows setTooltip() texts on hover
 
     // Preset bar in the header
@@ -99,5 +99,5 @@ private:
     juce::Rectangle<int> lfoShapeLabel, lfoTargetLabel;
     juce::Rectangle<int> waveDisplay, osc2Display;
 
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SimpleSynthEditor)
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (NorthlightEditor)
 };

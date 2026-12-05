@@ -1,11 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Settings shared by all projects: SimpleSynth (shared code), SimpleSynth_Standalone and SimpleSynth_VST3 -->
+<!-- Settings shared by all projects: Northlight (shared code), Northlight_Standalone and Northlight_VST3.
+     The plugin/manufacturer codes date from when the synth was called "Simple Synth":
+     keep them, so DAW projects that use the plugin still find it. -->
 <Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <PropertyGroup>
     <JuceModules>$(MSBuildThisFileDirectory)JUCE\modules\</JuceModules>
     <OutDir>$(MSBuildThisFileDirectory)bin\$(Configuration)\</OutDir>
     <IntDir>$(MSBuildThisFileDirectory)obj\$(ProjectName)\$(Configuration)\</IntDir>
-    <TargetName>Simple Synth</TargetName>
+    <TargetName>Northlight</TargetName>
   </PropertyGroup>
 
   <ItemDefinitionGroup>
@@ -37,8 +39,8 @@ JucePlugin_Build_LV2=0;
 JucePlugin_Build_Unity=0;
 JucePlugin_Build_VST=0;
 JucePlugin_Enable_ARA=0;
-JucePlugin_Name="Simple Synth";
-JucePlugin_Desc="Simple Synth";
+JucePlugin_Name="Northlight";
+JucePlugin_Desc="Northlight";
 JucePlugin_Manufacturer="Mathias";
 JucePlugin_ManufacturerWebsite="";
 JucePlugin_ManufacturerEmail="";
@@ -57,7 +59,7 @@ JucePlugin_VSTCategory=kPlugCategSynth;
 JucePlugin_Vst3Category="Instrument|Synth";
 JucePlugin_VSTNumMidiInputs=16;
 JucePlugin_VSTNumMidiOutputs=16;
-JucePlugin_CFBundleIdentifier=com.Mathias.SimpleSynth;
+JucePlugin_CFBundleIdentifier=com.Mathias.Northlight;
 %(PreprocessorDefinitions)</PreprocessorDefinitions>
       <LanguageStandard>stdcpp17</LanguageStandard>
       <ExceptionHandling>Sync</ExceptionHandling>

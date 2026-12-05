@@ -15,7 +15,7 @@ struct SynthSound : public juce::SynthesiserSound
 // Synthesiser that remembers the mod wheel position for all voices.
 // JUCE only forwards controller messages to voices that are already playing,
 // so a note started after the wheel moved would otherwise miss the value.
-class SimpleSynthesiser : public juce::Synthesiser
+class NorthlightSynthesiser : public juce::Synthesiser
 {
 public:
     const float& getModWheel() const noexcept { return modWheel; }
@@ -138,7 +138,7 @@ public:
         pitchWheel = juce::jlimit (-1.0f, 1.0f, (float) (newPitchWheelValue - 8192) / 8191.0f);
     }
 
-    // The mod wheel is read from SimpleSynthesiser instead (see above)
+    // The mod wheel is read from NorthlightSynthesiser instead (see above)
     void controllerMoved (int, int) override {}
 
     void renderNextBlock (juce::AudioBuffer<float>& output, int startSample, int numSamples) override
@@ -358,7 +358,7 @@ private:
     std::atomic<float>* bendRange = nullptr;
     std::atomic<float>* vibRate   = nullptr;
 
-    const float& modWheel;   // owned by SimpleSynthesiser
+    const float& modWheel;   // owned by NorthlightSynthesiser
 
     juce::ADSR adsr;          // amplitude
     juce::ADSR filterEnv;     // filter cutoff

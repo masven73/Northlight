@@ -164,6 +164,7 @@ namespace
 PresetManager::PresetManager (juce::AudioProcessorValueTreeState& state)
     : apvts (state)
 {
+    copyPresetsFromOldName();
     refreshUserPresets();
 
     if (getCurrentPresetName().isEmpty())
@@ -313,6 +314,28 @@ void PresetManager::refreshUserPresets()
 juce::File PresetManager::getUserPresetFolder()
 {
     return juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory)
-               .getChildFile ("Simple Synth")
+               .getChildFile ("Northlight")
                .getChildFile ("Presets");
+}
+
+// The synth used to be called "Simple Synth". Copy user presets from the old folder
+// (only ones not already in the new folder; the old folder is left untouched).
+void PresetManager::copyPresetsFromOldName()
+{
+    const auto oldFolder = juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory)
+                               .getChildFile ("Simple Synth")
+                               .getChildFile ("Presets");
+    if (! oldFolder.isDirectory())
+        return;
+
+    const auto newFolder = getUserPresetFolder();
+    if (! newFolder.createDirectory())
+        return;
+
+    for (const auto& file : oldFolder.findChildFiles (juce::File::findFiles, false, "*" + fileExtension))
+    {
+        const auto target = newFolder.getChildFile (file.getFileName());
+        if (! target.exists())
+            file.copyFileTo (target);
+    }
 }

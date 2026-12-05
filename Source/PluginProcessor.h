@@ -5,11 +5,11 @@
 #include "SynthVoice.h"
 #include "PresetManager.h"
 
-class SimpleSynthProcessor : public juce::AudioProcessor
+class NorthlightProcessor : public juce::AudioProcessor
 {
 public:
-    SimpleSynthProcessor();
-    ~SimpleSynthProcessor() override = default;
+    NorthlightProcessor();
+    ~NorthlightProcessor() override = default;
 
     void prepareToPlay (double sampleRate, int samplesPerBlock) override;
     void releaseResources() override {}
@@ -59,11 +59,11 @@ private:
 
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
 
-    SimpleSynthesiser synth;
+    NorthlightSynthesiser synth;
     std::atomic<float>* gain = nullptr;
     juce::SmoothedValue<float> smoothedGain;
 
     static constexpr int numVoices = 8;
 
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SimpleSynthProcessor)
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (NorthlightProcessor)
 };

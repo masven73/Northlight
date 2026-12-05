@@ -1,7 +1,7 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 
-SimpleSynthProcessor::SimpleSynthProcessor()
+NorthlightProcessor::NorthlightProcessor()
     : AudioProcessor (BusesProperties().withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
       apvts (*this, nullptr, "PARAMETERS", createParameterLayout())
 {
@@ -13,7 +13,7 @@ SimpleSynthProcessor::SimpleSynthProcessor()
     synth.addSound (new SynthSound());
 }
 
-juce::AudioProcessorValueTreeState::ParameterLayout SimpleSynthProcessor::createParameterLayout()
+juce::AudioProcessorValueTreeState::ParameterLayout NorthlightProcessor::createParameterLayout()
 {
     using namespace juce;
     AudioProcessorValueTreeState::ParameterLayout layout;
@@ -159,7 +159,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout SimpleSynthProcessor::create
     return layout;
 }
 
-void SimpleSynthProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
+void NorthlightProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
     synth.setCurrentPlaybackSampleRate (sampleRate);
 
@@ -171,13 +171,13 @@ void SimpleSynthProcessor::prepareToPlay (double sampleRate, int samplesPerBlock
     smoothedGain.setCurrentAndTargetValue (juce::Decibels::decibelsToGain (gain->load()));
 }
 
-bool SimpleSynthProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
+bool NorthlightProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
 {
     const auto& out = layouts.getMainOutputChannelSet();
     return out == juce::AudioChannelSet::mono() || out == juce::AudioChannelSet::stereo();
 }
 
-void SimpleSynthProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)
+void NorthlightProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)
 {
     juce::ScopedNoDenormals noDenormals;
     buffer.clear();
@@ -224,26 +224,26 @@ void SimpleSynthProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce:
     }
 }
 
-void SimpleSynthProcessor::getStateInformation (juce::MemoryBlock& destData)
+void NorthlightProcessor::getStateInformation (juce::MemoryBlock& destData)
 {
     if (auto xml = apvts.copyState().createXml())
         copyXmlToBinary (*xml, destData);
 }
 
-void SimpleSynthProcessor::setStateInformation (const void* data, int sizeInBytes)
+void NorthlightProcessor::setStateInformation (const void* data, int sizeInBytes)
 {
     if (auto xml = getXmlFromBinary (data, sizeInBytes))
         if (xml->hasTagName (apvts.state.getType()))
             apvts.replaceState (juce::ValueTree::fromXml (*xml));
 }
 
-juce::AudioProcessorEditor* SimpleSynthProcessor::createEditor()
+juce::AudioProcessorEditor* NorthlightProcessor::createEditor()
 {
-    return new SimpleSynthEditor (*this);
+    return new NorthlightEditor (*this);
 }
 
 // Called by JUCE to create the plugin instance
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
 {
-    return new SimpleSynthProcessor();
+    return new NorthlightProcessor();
 }
