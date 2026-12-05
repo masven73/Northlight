@@ -18,6 +18,20 @@ private:
 };
 
 //==============================================================================
+// Vertical wheel next to the keyboard, like on a hardware synth.
+// The pitch wheel springs back to the centre when released; the mod wheel stays put.
+class Wheel : public juce::Slider
+{
+public:
+    explicit Wheel (bool springsBackToCentre);
+    void paint (juce::Graphics&) override;
+    void stoppedDragging() override;
+
+private:
+    const bool centred;
+};
+
+//==============================================================================
 class SimpleSynthEditor : public juce::AudioProcessorEditor,
                           private juce::Timer
 {
@@ -35,16 +49,23 @@ private:
 
     DarkLookAndFeel lookAndFeel;   // first: must outlive all components
 
+    SimpleSynthProcessor& synthProcessor;
+    juce::TooltipWindow tooltipWindow { this, 600 };   // shows setTooltip() texts on hover
+
     juce::ComboBox waveBox;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> waveAttachment;
 
     Knob attack, decay, sustain, release;
     Knob cutoff, resonance;
+    Knob bendRange, vibRate;
     Knob gain;
 
+    Wheel pitchWheel { true }, modWheel { false };
     juce::MidiKeyboardComponent keyboard;
 
-    juce::Rectangle<int> oscArea, envArea, filterArea, outArea, waveDisplay;
+    int focusCountdown = 0;   // timer ticks until the keyboard grabs focus (standalone only)
+
+    juce::Rectangle<int> oscArea, envArea, filterArea, wheelsArea, outArea, waveDisplay;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SimpleSynthEditor)
 };

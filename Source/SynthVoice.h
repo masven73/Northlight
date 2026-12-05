@@ -12,11 +12,35 @@ struct SynthSound : public juce::SynthesiserSound
 };
 
 //==============================================================================
+// Synthesiser that remembers the mod wheel position for all voices.
+// JUCE only forwards controller messages to voices that are already playing,
+// so a note started after the wheel moved would otherwise miss the value.
+class SimpleSynthesiser : public juce::Synthesiser
+{
+public:
+    const float& getModWheel() const noexcept { return modWheel; }
+
+    void handleController (int midiChannel, int controllerNumber, int controllerValue) override
+    {
+        if (controllerNumber == 1)          // mod wheel
+            modWheel = (float) controllerValue / 127.0f;
+        else if (controllerNumber == 121)   // reset all controllers
+            modWheel = 0.0f;
+
+        juce::Synthesiser::handleController (midiChannel, controllerNumber, controllerValue);
+    }
+
+private:
+    float modWheel = 0.0f;   // 0..1, only touched on the audio thread
+};
+
+//==============================================================================
 // One voice = one playing note. The Synthesiser class distributes notes across the voices.
 class SynthVoice : public juce::SynthesiserVoice
 {
 public:
-    explicit SynthVoice (juce::AudioProcessorValueTreeState& state)
+    SynthVoice (juce::AudioProcessorValueTreeState& state, const float& modWheelSource)
+        : modWheel (modWheelSource)
     {
         wave      = state.getRawParameterValue ("wave");
         attack    = state.getRawParameterValue ("attack");
@@ -25,6 +49,8 @@ public:
         release   = state.getRawParameterValue ("release");
         cutoff    = state.getRawParameterValue ("cutoff");
         resonance = state.getRawParameterValue ("resonance");
+        bendRange = state.getRawParameterValue ("bendRange");
+        vibRate   = state.getRawParameterValue ("vibRate");
     }
 
     void prepare (double sampleRate, int maxBlockSize)
@@ -36,6 +62,9 @@ public:
         filter.setType (juce::dsp::StateVariableTPTFilterType::lowpass);
 
         voiceBuffer.setSize (1, maxBlockSize);
+
+        // The wheel only has 128 steps: smooth it so vibrato depth changes don't step
+        vibratoDepth.reset (sampleRate, 0.05);
     }
 
     bool canPlaySound (juce::SynthesiserSound* s) override
@@ -43,11 +72,14 @@ public:
         return dynamic_cast<SynthSound*> (s) != nullptr;
     }
 
-    void startNote (int midiNote, float velocity, juce::SynthesiserSound*, int) override
+    void startNote (int midiNote, float velocity, juce::SynthesiserSound*, int currentPitchWheelPosition) override
     {
-        frequency = juce::MidiMessage::getMidiNoteInHertz (midiNote);
-        level     = velocity;
-        phase     = 0.0;
+        noteFrequency = juce::MidiMessage::getMidiNoteInHertz (midiNote);
+        level         = velocity;
+        phase         = 0.0;
+        vibratoPhase  = 0.0;
+        pitchWheelMoved (currentPitchWheelPosition);   // start at the wheel's current position
+        vibratoDepth.setCurrentAndTargetValue (modWheel * maxVibratoSemitones);
         filter.reset();
         updateParameters();
         adsr.noteOn();
@@ -66,7 +98,13 @@ public:
         }
     }
 
-    void pitchWheelMoved (int) override {}
+    // MIDI pitch wheel: 0..16383, centre 8192. Stored as -1..+1, scaled by the bend range when rendering.
+    void pitchWheelMoved (int newPitchWheelValue) override
+    {
+        pitchWheel = juce::jlimit (-1.0f, 1.0f, (float) (newPitchWheelValue - 8192) / 8191.0f);
+    }
+
+    // The mod wheel is read from SimpleSynthesiser instead (see above)
     void controllerMoved (int, int) override {}
 
     void renderNextBlock (juce::AudioBuffer<float>& output, int startSample, int numSamples) override
@@ -80,16 +118,26 @@ public:
         voiceBuffer.setSize (1, numSamples, false, false, true);
         auto* data = voiceBuffer.getWritePointer (0);
 
-        const double increment = frequency / getSampleRate();
+        const double sampleRate       = getSampleRate();
+        const double bendSemitones    = pitchWheel * bendRange->load();
+        const double vibratoIncrement = vibRate->load() / sampleRate;
+        vibratoDepth.setTargetValue (modWheel * maxVibratoSemitones);
 
-        // 1. Oscillator
+        // 1. Oscillator (pitch = note + pitch bend + vibrato, per sample)
         for (int i = 0; i < numSamples; ++i)
         {
+            const double vibrato   = std::sin (juce::MathConstants<double>::twoPi * vibratoPhase) * vibratoDepth.getNextValue();
+            const double increment = noteFrequency * std::exp2 ((bendSemitones + vibrato) / 12.0) / sampleRate;
+
             data[i] = (float) oscillatorSample (increment) * level;
 
             phase += increment;
             if (phase >= 1.0)
                 phase -= 1.0;
+
+            vibratoPhase += vibratoIncrement;
+            if (vibratoPhase >= 1.0)
+                vibratoPhase -= 1.0;
         }
 
         // 2. Filter
@@ -147,6 +195,9 @@ private:
         }
     }
 
+    // Vibrato depth with the mod wheel fully up: +/- half a semitone (50 cents)
+    static constexpr float maxVibratoSemitones = 0.5f;
+
     std::atomic<float>* wave      = nullptr;
     std::atomic<float>* attack    = nullptr;
     std::atomic<float>* decay     = nullptr;
@@ -154,13 +205,20 @@ private:
     std::atomic<float>* release   = nullptr;
     std::atomic<float>* cutoff    = nullptr;
     std::atomic<float>* resonance = nullptr;
+    std::atomic<float>* bendRange = nullptr;
+    std::atomic<float>* vibRate   = nullptr;
+
+    const float& modWheel;   // owned by SimpleSynthesiser
 
     juce::ADSR adsr;
     juce::dsp::StateVariableTPTFilter<float> filter;
     juce::AudioBuffer<float> voiceBuffer;
+    juce::SmoothedValue<float> vibratoDepth;
 
-    double frequency = 440.0;
-    double phase     = 0.0;
-    float  level     = 0.0f;
-    int    waveform  = 1;
+    double noteFrequency = 440.0;
+    double phase         = 0.0;
+    double vibratoPhase  = 0.0;
+    float  pitchWheel    = 0.0f;   // -1..+1
+    float  level         = 0.0f;
+    int    waveform      = 1;
 };

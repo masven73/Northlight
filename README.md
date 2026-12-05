@@ -1,7 +1,11 @@
 # Simple Synth (JUCE)
 
 Polyphonic synth (8 voices): Sine/Saw/Square (PolyBLEP), ADSR, low-pass filter (cutoff/resonance), gain.
-Custom dark UI with an on-screen keyboard. The standalone app supports ASIO.
+Custom dark UI with an on-screen keyboard, pitch wheel and mod wheel (vibrato). The standalone app supports ASIO.
+
+The on-screen wheels send the same MIDI messages as a hardware controller's wheels, and follow them when
+you move the wheels on your MIDI keyboard. The Bend knob sets the pitch wheel's range (semitones),
+Vib Rate the vibrato speed. Double-click the mod wheel to reset it.
 
 Minimal Visual Studio 2026 solution without CMake. JUCE 9.0.6 (only the modules needed) is in `JUCE/modules`.
 

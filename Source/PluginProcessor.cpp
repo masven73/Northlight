@@ -1,6 +1,5 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
-#include "SynthVoice.h"
 
 SimpleSynthProcessor::SimpleSynthProcessor()
     : AudioProcessor (BusesProperties().withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
@@ -9,7 +8,7 @@ SimpleSynthProcessor::SimpleSynthProcessor()
     gain = apvts.getRawParameterValue ("gain");
 
     for (int i = 0; i < numVoices; ++i)
-        synth.addVoice (new SynthVoice (apvts));
+        synth.addVoice (new SynthVoice (apvts, synth.getModWheel()));
 
     synth.addSound (new SynthSound());
 }
@@ -71,6 +70,17 @@ juce::AudioProcessorValueTreeState::ParameterLayout SimpleSynthProcessor::create
                                                         NormalisableRange<float> (0.1f, 5.0f, 0.0f, 0.5f), 0.707f,
                                                         decimalAttributes));
 
+    // Pitch wheel range in semitones (each direction)
+    layout.add (std::make_unique<AudioParameterInt> (ParameterID { "bendRange", 1 }, "Bend Range", 1, 24, 2,
+                                                      AudioParameterIntAttributes()
+                                                          .withStringFromValueFunction ([] (int v, int) { return String (v) + " st"; })));
+
+    // Speed of the vibrato that the mod wheel fades in
+    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { "vibRate", 1 }, "Vibrato Rate",
+                                                        NormalisableRange<float> (1.0f, 12.0f), 5.5f,
+                                                        AudioParameterFloatAttributes()
+                                                            .withStringFromValueFunction ([] (float v, int) { return String (v, 1) + " Hz"; })));
+
     layout.add (std::make_unique<AudioParameterFloat> (ParameterID { "gain", 1 }, "Gain",
                                                         NormalisableRange<float> (-48.0f, 0.0f), -12.0f,
                                                         dbAttributes));
@@ -102,6 +112,26 @@ void SimpleSynthProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce:
 
     // Add notes from the on-screen keyboard (and light up keys for incoming MIDI)
     keyboardState.processNextMidiBuffer (midi, 0, buffer.getNumSamples(), true);
+
+    // Wheels moved on screen become MIDI messages (channel 1, same as the on-screen keyboard)
+    if (pitchWheelChanged.exchange (false))
+        midi.addEvent (juce::MidiMessage::pitchWheel (1, pitchWheelValue), 0);
+
+    if (modWheelChanged.exchange (false))
+        midi.addEvent (juce::MidiMessage::controllerEvent (1, 1, modWheelValue), 0);
+
+    // Remember wheel positions from a hardware controller, so the on-screen wheels follow
+    for (const auto metadata : midi)
+    {
+        const auto msg = metadata.getMessage();
+
+        if (msg.isPitchWheel())
+            pitchWheelValue = msg.getPitchWheelValue();
+        else if (msg.isControllerOfType (1))
+            modWheelValue = msg.getControllerValue();
+        else if (msg.isResetAllControllers())
+            modWheelValue = 0;
+    }
 
     synth.renderNextBlock (buffer, midi, 0, buffer.getNumSamples());
 

@@ -2,6 +2,7 @@
 
 #include <juce_audio_utils/juce_audio_utils.h>
 #include <juce_dsp/juce_dsp.h>
+#include "SynthVoice.h"
 
 class SimpleSynthProcessor : public juce::AudioProcessor
 {
@@ -38,10 +39,23 @@ public:
     // Shared with the on-screen keyboard: clicked keys become MIDI notes
     juce::MidiKeyboardState keyboardState;
 
+    // On-screen pitch/mod wheels, in MIDI units: pitch 0..16383 (centre 8192), mod 0..127.
+    // processBlock turns changes into MIDI messages, so they take exactly the same path
+    // as the wheels on a hardware controller.
+    void setPitchWheelFromUI (int value) { pitchWheelValue = value; pitchWheelChanged = true; }
+    void setModWheelFromUI (int value)   { modWheelValue = value;   modWheelChanged = true; }
+
+    // Current wheel positions (incoming MIDI updates them too), for the editor to show
+    int getPitchWheel() const noexcept { return pitchWheelValue; }
+    int getModWheel() const noexcept   { return modWheelValue; }
+
 private:
+    std::atomic<int>  pitchWheelValue { 8192 }, modWheelValue { 0 };
+    std::atomic<bool> pitchWheelChanged { false }, modWheelChanged { false };
+
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
 
-    juce::Synthesiser synth;
+    SimpleSynthesiser synth;
     std::atomic<float>* gain = nullptr;
     juce::SmoothedValue<float> smoothedGain;
 
