@@ -43,6 +43,7 @@ public:
         : modWheel (modWheelSource)
     {
         wave      = state.getRawParameterValue ("wave");
+        pulseWidth = state.getRawParameterValue ("pulseWidth");
         attack    = state.getRawParameterValue ("attack");
         decay     = state.getRawParameterValue ("decay");
         sustain   = state.getRawParameterValue ("sustain");
@@ -181,9 +182,10 @@ private:
         filter.setResonance (resonance->load());
 
         waveform = (int) wave->load();
+        width    = pulseWidth->load();
     }
 
-    // PolyBLEP: smooths the jumps in saw/square so they don't sound "digital" (aliasing)
+    // PolyBLEP: smooths the jumps in saw/square/pulse so they don't sound "digital" (aliasing)
     static double polyBlep (double t, double dt)
     {
         if (t < dt)       { t /= dt;               return t + t - t * t - 1.0; }
@@ -191,23 +193,57 @@ private:
         return 0.0;
     }
 
-    double oscillatorSample (double dt) const
+    // PolyBLAMP: the same idea for corners (triangle). Integral of the polyBLEP correction.
+    static double polyBlamp (double t, double dt)
+    {
+        if (t < dt)       { const double v = 1.0 - t / dt;           return v * v * v / 6.0; }
+        if (t > 1.0 - dt) { const double v = 1.0 - (1.0 - t) / dt;   return v * v * v / 6.0; }
+        return 0.0;
+    }
+
+    // Waveform order must match the "wave" parameter's choices
+    enum Waveform { sine, saw, square, triangle, pulse, noise };
+
+    double oscillatorSample (double dt)
     {
         switch (waveform)
         {
-            case 0:  // Sine
+            case sine:
                 return std::sin (juce::MathConstants<double>::twoPi * phase);
 
-            case 1:  // Saw
+            case saw:
                 return 2.0 * phase - 1.0 - polyBlep (phase, dt);
 
-            default: // Square
+            case square:
             {
                 double v = phase < 0.5 ? 1.0 : -1.0;
                 v += polyBlep (phase, dt);
                 v -= polyBlep (std::fmod (phase + 0.5, 1.0), dt);
                 return v;
             }
+
+            case triangle:
+            {
+                // Shifted by 3/4 cycle so it starts at 0 going up, like the sine.
+                // Peak at q = 0, valley at q = 0.5; the slope changes by 8 per cycle at each corner.
+                const double q = std::fmod (phase + 0.75, 1.0);
+                double v = 4.0 * std::abs (q - 0.5) - 1.0;
+                v += 8.0 * dt * (polyBlamp (std::fmod (q + 0.5, 1.0), dt) - polyBlamp (q, dt));
+                return v;
+            }
+
+            case pulse:
+            {
+                // High for the first 'width' of each cycle. Subtracting the average
+                // keeps narrow pulses centred around 0 (no DC offset).
+                double v = phase < width ? 1.0 : -1.0;
+                v += polyBlep (phase, dt);
+                v -= polyBlep (std::fmod (phase + 1.0 - width, 1.0), dt);
+                return v - (2.0 * width - 1.0);
+            }
+
+            default: // noise: no pitch, the filter and envelopes shape it
+                return random.nextFloat() * 2.0f - 1.0f;
         }
     }
 
@@ -215,6 +251,7 @@ private:
     static constexpr float maxVibratoSemitones = 0.5f;
 
     std::atomic<float>* wave      = nullptr;
+    std::atomic<float>* pulseWidth = nullptr;
     std::atomic<float>* attack    = nullptr;
     std::atomic<float>* decay     = nullptr;
     std::atomic<float>* sustain   = nullptr;
@@ -243,5 +280,7 @@ private:
     double vibratoPhase  = 0.0;
     float  pitchWheel    = 0.0f;   // -1..+1
     float  level         = 0.0f;
-    int    waveform      = 1;
+    int    waveform      = saw;
+    double width         = 0.5;   // pulse width, 0..1 of a cycle
+    juce::Random random;          // for the noise waveform
 };

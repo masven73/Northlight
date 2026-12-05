@@ -1,6 +1,6 @@
 # Simple Synth (JUCE)
 
-Polyphonic synth (8 voices): Sine/Saw/Square (PolyBLEP), amp ADSR, low-pass filter (cutoff/resonance)
+Polyphonic synth (8 voices): Sine/Saw/Square/Triangle/Pulse (anti-aliased, Pulse with adjustable width) and Noise, amp ADSR, low-pass filter (cutoff/resonance)
 with its own ADSR envelope (Env Amount in octaves, negative sweeps down), gain.
 Custom dark UI with an on-screen keyboard, pitch wheel and mod wheel (vibrato). The standalone app supports ASIO.
 
@@ -10,7 +10,7 @@ Vib Rate the vibrato speed. Double-click the mod wheel to reset it.
 
 ## Presets
 The menu in the header has factory presets (Init, Plucky Bass, Acid Bass, Sub Bass, Soft Pad,
-Bright Lead, Downsweep) and your own. `<` / `>` step through them, Save stores the current settings
+Bright Lead, Downsweep, Flute, Chip Lead, Shaker, Wind Sweep) and your own. `<` / `>` step through them, Save stores the current settings
 as a user preset, Delete removes the selected user preset.
 
 User presets are XML files in `%APPDATA%\Simple Synth\Presets` (shared by the app and the VST3).

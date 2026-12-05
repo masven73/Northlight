@@ -45,6 +45,28 @@ namespace
                                { "attack", 0.005f }, { "decay", 1.5f }, { "sustain", 0.5f }, { "release", 0.4f },
                                { "cutoff", 4000.0f }, { "resonance", 2.5f }, { "filterEnvAmount", -3.0f },
                                { "filterAttack", 0.001f }, { "filterDecay", 1.5f }, { "filterSustain", 0.0f }, { "filterRelease", 0.4f } } },
+
+            // Triangle: soft and hollow. Push the mod wheel up for vibrato.
+            { "Flute",       { { "wave", 3.0f },
+                               { "attack", 0.08f }, { "decay", 0.3f }, { "sustain", 0.85f }, { "release", 0.25f },
+                               { "cutoff", 3000.0f }, { "resonance", 0.707f }, { "vibRate", 5.0f } } },
+
+            // Narrow pulse: thin, nasal, 8-bit style
+            { "Chip Lead",   { { "wave", 4.0f }, { "pulseWidth", 0.125f },
+                               { "attack", 0.002f }, { "decay", 0.1f }, { "sustain", 0.8f }, { "release", 0.05f },
+                               { "cutoff", 12000.0f }, { "resonance", 0.707f }, { "gain", -15.0f } } },
+
+            // Noise: short burst, no pitch
+            { "Shaker",      { { "wave", 5.0f },
+                               { "attack", 0.001f }, { "decay", 0.09f }, { "sustain", 0.0f }, { "release", 0.07f },
+                               { "cutoff", 7000.0f }, { "resonance", 0.8f } } },
+
+            // Noise through a slowly opening resonant filter
+            { "Wind Sweep",  { { "wave", 5.0f },
+                               { "attack", 1.5f }, { "decay", 1.0f }, { "sustain", 1.0f }, { "release", 2.0f },
+                               { "cutoff", 500.0f }, { "resonance", 3.5f }, { "filterEnvAmount", 2.5f },
+                               { "filterAttack", 3.0f }, { "filterDecay", 3.0f }, { "filterSustain", 0.2f }, { "filterRelease", 2.0f },
+                               { "gain", -10.0f } } },
         };
 
         return presets;

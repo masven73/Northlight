@@ -18,8 +18,16 @@ juce::AudioProcessorValueTreeState::ParameterLayout SimpleSynthProcessor::create
     using namespace juce;
     AudioProcessorValueTreeState::ParameterLayout layout;
 
+    // New waveforms go at the end: presets and projects store the index
     layout.add (std::make_unique<AudioParameterChoice> (ParameterID { "wave", 1 }, "Waveform",
-                                                         StringArray { "Sine", "Saw", "Square" }, 1));
+                                                         StringArray { "Sine", "Saw", "Square", "Triangle", "Pulse", "Noise" }, 1));
+
+    // Only used by the Pulse waveform. 50 % = square, smaller = thinner and more nasal.
+    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { "pulseWidth", 1 }, "Pulse Width",
+                                                        NormalisableRange<float> (0.05f, 0.95f), 0.25f,
+                                                        AudioParameterFloatAttributes()
+                                                            .withStringFromValueFunction ([] (float v, int) { return String (roundToInt (v * 100.0f)) + " %"; })
+                                                            .withValueFromStringFunction ([] (const String& text) { return text.getFloatValue() / 100.0f; })));
 
     // Readable value text (shown in the GUI and in the DAW), plus parsing of typed-in text
     const auto timeAttributes = AudioParameterFloatAttributes()

@@ -49,6 +49,7 @@ private:
     void deletePresetClicked();
     void savePreset (const juce::String& name);
     void restoreKeyboardFocus();
+    void updateWaveControls();
     void drawSection (juce::Graphics&, juce::Rectangle<int> area, const juce::String& title) const;
     void drawWaveform (juce::Graphics&) const;
 
@@ -67,6 +68,10 @@ private:
 
     juce::ComboBox waveBox;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> waveAttachment;
+    Knob pulseWidthKnob;
+    std::atomic<float>* pulseWidthParam = nullptr;
+    float shownPulseWidth = -1.0f;                   // width the waveform picture was drawn with
+    static constexpr int pulseWaveIndex = 4;         // "Pulse" in the wave parameter's choices
 
     Knob attack, decay, sustain, release;
     Knob cutoff, resonance, filterEnvAmount;

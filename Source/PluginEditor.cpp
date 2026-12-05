@@ -120,6 +120,7 @@ void Wheel::paint (juce::Graphics& g)
 SimpleSynthEditor::SimpleSynthEditor (SimpleSynthProcessor& p)
     : AudioProcessorEditor (p),
       synthProcessor (p),
+      pulseWidthKnob (p.apvts, "pulseWidth", "Width"),
       attack   (p.apvts, "attack",    "Attack"),
       decay     (p.apvts, "decay",     "Decay"),
       sustain   (p.apvts, "sustain",   "Sustain"),
@@ -174,9 +175,13 @@ SimpleSynthEditor::SimpleSynthEditor (SimpleSynthProcessor& p)
         waveBox.addItemList (wave->choices, 1);
 
     waveBox.setJustificationType (juce::Justification::centred);
-    waveBox.onChange = [this] { repaint (waveDisplay); };
+    waveBox.onChange = [this] { updateWaveControls(); repaint (waveDisplay); };
     waveAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (p.apvts, "wave", waveBox);
     addAndMakeVisible (waveBox);
+
+    pulseWidthParam = p.apvts.getRawParameterValue ("pulseWidth");
+    addAndMakeVisible (pulseWidthKnob);
+    updateWaveControls();
 
     for (auto* knob : { &attack, &decay, &sustain, &release, &cutoff, &resonance, &filterEnvAmount,
                         &filterAttack, &filterDecay, &filterSustain, &filterRelease, &bendRange, &vibRate, &gain })
@@ -227,6 +232,14 @@ void SimpleSynthEditor::timerCallback()
 {
     if (focusCountdown > 0 && --focusCountdown == 0)
         keyboard.grabKeyboardFocus();
+
+    // Waveform or pulse width changed (also from the host or a preset): update the picture
+    updateWaveControls();
+    if (waveBox.getSelectedItemIndex() == pulseWaveIndex && pulseWidthParam->load() != shownPulseWidth)
+    {
+        shownPulseWidth = pulseWidthParam->load();
+        repaint (waveDisplay);
+    }
 
     // The host can change the preset too (program change, loading a project)
     if (synthProcessor.presetManager.getCurrentPresetName() != shownPresetName)
@@ -375,6 +388,17 @@ void SimpleSynthEditor::deletePresetClicked()
                                                      });
 }
 
+// The Width knob only does something for the Pulse waveform: dim it otherwise
+void SimpleSynthEditor::updateWaveControls()
+{
+    const bool isPulse = waveBox.getSelectedItemIndex() == pulseWaveIndex;
+    if (pulseWidthKnob.isEnabled() != isPulse)
+    {
+        pulseWidthKnob.setEnabled (isPulse);
+        pulseWidthKnob.setAlpha (isPulse ? 1.0f : 0.35f);
+    }
+}
+
 void SimpleSynthEditor::restoreKeyboardFocus()
 {
     if (isStandalone)
@@ -441,11 +465,14 @@ void SimpleSynthEditor::drawWaveform (juce::Graphics& g) const
     g.setColour (Theme::background);
     g.fillRoundedRectangle (r, 6.0f);
 
-    // Two cycles of the selected waveform
-    const int waveform = waveBox.getSelectedItemIndex();
+    // Two cycles of the selected waveform (same order as the "wave" parameter)
+    const int waveform  = waveBox.getSelectedItemIndex();
+    const auto width    = pulseWidthParam->load();
     const int numPoints = 200;
     const auto midY = r.getCentreY();
     const auto amp  = r.getHeight() * 0.35f;
+
+    juce::Random noise (12345);   // fixed seed: the same "noise" every repaint
 
     juce::Path path;
     for (int i = 0; i <= numPoints; ++i)
@@ -456,9 +483,12 @@ void SimpleSynthEditor::drawWaveform (juce::Graphics& g) const
         float v = 0.0f;
         switch (waveform)
         {
-            case 0:  v = std::sin (juce::MathConstants<float>::twoPi * phase); break;
-            case 1:  v = 2.0f * phase - 1.0f;                                  break;
-            default: v = phase < 0.5f ? 1.0f : -1.0f;                          break;
+            case 0:  v = std::sin (juce::MathConstants<float>::twoPi * phase);           break;   // Sine
+            case 1:  v = 2.0f * phase - 1.0f;                                            break;   // Saw
+            case 2:  v = phase < 0.5f ? 1.0f : -1.0f;                                    break;   // Square
+            case 3:  v = 4.0f * std::abs (std::fmod (phase + 0.75f, 1.0f) - 0.5f) - 1.0f; break;   // Triangle
+            case 4:  v = phase < width ? 1.0f : -1.0f;                                   break;   // Pulse
+            default: v = noise.nextFloat() * 2.0f - 1.0f;                                break;   // Noise
         }
 
         const juce::Point<float> pt (r.getX() + 8.0f + t * (r.getWidth() - 16.0f), midY - v * amp);
@@ -527,7 +557,9 @@ void SimpleSynthEditor::resized()
     layoutKnobs (filterEnvArea, { &filterAttack, &filterDecay, &filterSustain, &filterRelease });
     layoutKnobs (outArea,       { &gain });
 
+    // Oscillator: waveform picture + menu on the left, Width knob on the right
     auto osc = content (oscArea);
+    pulseWidthKnob.setBounds (osc.removeFromRight (knobW));
     waveBox.setBounds (osc.removeFromBottom (28));
     osc.removeFromBottom (8);
     waveDisplay = osc.withTrimmedTop (4);
