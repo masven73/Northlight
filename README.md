@@ -195,5 +195,18 @@ Pass a category to run only part of it: `Northlight_Tests.exe Presets` (or `Stat
 - `bin/<Config>/Standalone/Northlight.exe`
 - `bin/<Config>/VST3/Northlight.vst3/`: copy the whole folder to `C:\Program Files\Common Files\VST3\`
 
+## Version history
+
+**1.1.0**
+- Voice modes Poly, Mono and Legato, and Glide (Voice panel).
+- Filter types Low-pass, High-pass and Band-pass; Drive and Velocity in the Filter panel.
+- Velocity in the Amp Envelope panel: how much velocity sets the volume.
+- Reverb keeps about the same level across Size; Size 50 % sounds as in 1.0.0.
+- New presets Airy Pad and Vocal Lead, and several presets updated to use the new features.
+- Projects and user presets saved with 1.0.0 load with the same settings, and the new controls default to
+  1.0.0's sound. Only a reverb with Size other than 50 % changes a little in level.
+
+**1.0.0**: first release.
+
 ## ASIO (standalone)
 Options > Audio/MIDI Settings > Audio device type: ASIO, then pick your driver (e.g. Yamaha Steinberg USB ASIO).

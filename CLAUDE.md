@@ -41,9 +41,9 @@ braces on their own line, `JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR` in clas
 - Never rename a parameter ID or reorder menu choices: presets and projects store IDs and indices.
   New choices go at the end of their list, in the enum and the names list.
 - New parameters should default to "off" (e.g. depth/mix 0) so existing presets sound unchanged.
-- 1.0.0 (git tag `v1.0.0`) is the first release: every parameter in it has version hint 1.
-  Parameters added after it get version hint 2 in `ParameterID { id, 2 }` (3 after the next release,
-  and so on); existing ones keep their hint. Hosts use it to keep automation stable.
+- Version hints follow the releases: parameters in 1.0.0 (tag `v1.0.0`) have hint 1, those added in
+  1.1.0 (tag `v1.1.0`) hint 2. Parameters added after 1.1.0 get hint 3 in `ParameterID { id, 3 }`
+  (4 after the next release, and so on); existing ones keep their hint. Hosts use it to keep automation stable.
 - Version number: `JucePlugin_Version`, `JucePlugin_VersionString` and `JucePlugin_VersionCode`
   (0xMMmmpp) in `Northlight.props`. Bump all three, and tag the commit `vX.Y.Z`, when the user makes a release.
 - Delay, reverb or anything else that rings on after the input stops: `getTailLengthSeconds()` in
