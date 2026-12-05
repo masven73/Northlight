@@ -44,7 +44,9 @@ private:
     float shownOsc2PulseWidth = -1.0f;
 
     Knob attack, decay, sustain, release;
-    Knob cutoff, resonance, filterEnvAmount;
+    juce::ComboBox filterTypeBox;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> filterTypeAttachment;
+    Knob cutoff, resonance, filterEnvAmount, filterDrive, filterVelocity;
     Knob filterAttack, filterDecay, filterSustain, filterRelease;
 
     juce::ComboBox lfoShapeBox, lfoTargetBox;
@@ -72,7 +74,7 @@ private:
     juce::Rectangle<int> oscArea, osc2Area, envArea, voiceArea;
     juce::Rectangle<int> filterArea, filterEnvArea, lfoArea, wheelsArea;
     juce::Rectangle<int> chorusArea, delayArea, reverbArea, outArea;
-    juce::Rectangle<int> lfoShapeLabel, lfoTargetLabel, delayModeLabel, voiceModeLabel;
+    juce::Rectangle<int> lfoShapeLabel, lfoTargetLabel, delayModeLabel, voiceModeLabel, filterTypeLabel;
     juce::Rectangle<int> waveDisplay, osc2Display;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (NorthlightEditor)

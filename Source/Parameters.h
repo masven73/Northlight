@@ -67,6 +67,11 @@ namespace ParamID
     // Voice (added after 1.0.0)
     inline constexpr const char* voiceMode      = "voiceMode";
     inline constexpr const char* glide          = "glide";
+
+    // Filter extras (added after 1.0.0)
+    inline constexpr const char* filterType     = "filterType";
+    inline constexpr const char* filterDrive    = "filterDrive";
+    inline constexpr const char* filterVelocity = "filterVelocity";
 }
 
 //==============================================================================
@@ -101,4 +106,10 @@ struct VoiceMode
 {
     enum Type : int { poly, mono, legato, count };
     static inline const juce::StringArray names { "Poly", "Mono", "Legato" };
+};
+
+struct FilterType
+{
+    enum Type : int { lowPass, highPass, bandPass, count };
+    static inline const juce::StringArray names { "Low-pass", "High-pass", "Band-pass" };
 };

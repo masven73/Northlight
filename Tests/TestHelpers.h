@@ -98,4 +98,99 @@ namespace TestHelpers
     constexpr int    testBlockSize  = 512;
 
     inline int seconds (double s) { return (int) (s * testSampleRate); }
+
+    //==============================================================================
+    // A recorded channel, and ways to measure it. Times are in seconds after 'start' (a sample index,
+    // e.g. what Recorder::play() returned).
+    struct Recording
+    {
+        std::vector<float> samples;
+
+        // Range from 'from' to 'to' seconds after 'start'
+        std::pair<int, int> range (int start, double from, double to) const
+        {
+            return { start + seconds (from), juce::jmin ((int) samples.size(), start + seconds (to)) };
+        }
+
+        // Pitch from upward zero crossings (only meaningful for a single sine)
+        double frequency (int start, double from, double to) const
+        {
+            const auto [begin, end] = range (start, from, to);
+            double first = -1.0, last = -1.0;
+            int crossings = 0;
+            for (int i = begin + 1; i < end; ++i)
+            {
+                const float a = samples[(size_t) i - 1], b = samples[(size_t) i];
+                if (a < 0.0f && b >= 0.0f)
+                {
+                    const double t = (i - 1) + a / (a - b);   // interpolated crossing point
+                    if (first < 0.0) first = t;
+                    last = t;
+                    ++crossings;
+                }
+            }
+            return crossings < 2 ? 0.0 : (crossings - 1) * testSampleRate / (last - first);
+        }
+
+        // Amplitude of one frequency (Goertzel), to tell notes apart in a chord
+        double toneLevel (int start, double from, double to, double hz) const
+        {
+            const auto [begin, end] = range (start, from, to);
+            const double coeff = 2.0 * std::cos (juce::MathConstants<double>::twoPi * hz / testSampleRate);
+            double s1 = 0.0, s2 = 0.0;
+            for (int i = begin; i < end; ++i)
+            {
+                const double s0 = samples[(size_t) i] + coeff * s1 - s2;
+                s2 = s1;
+                s1 = s0;
+            }
+            const double power = s1 * s1 + s2 * s2 - coeff * s1 * s2;
+            return 2.0 * std::sqrt (juce::jmax (0.0, power)) / juce::jmax (1, end - begin);
+        }
+
+        float peak (int start, double from, double to) const
+        {
+            const auto [begin, end] = range (start, from, to);
+            float p = 0.0f;
+            for (int i = begin; i < end; ++i)
+                p = juce::jmax (p, std::abs (samples[(size_t) i]));
+            return p;
+        }
+
+        // Largest jump between neighbouring samples: a click shows up as a big one
+        float largestStep (int start, double from, double to) const
+        {
+            const auto [begin, end] = range (start, from, to);
+            float step = 0.0f;
+            for (int i = juce::jmax (1, begin); i < end; ++i)
+                step = juce::jmax (step, std::abs (samples[(size_t) i] - samples[(size_t) i - 1]));
+            return step;
+        }
+    };
+
+    // Plays notes through the processor and records the left channel
+    struct Recorder : Recording
+    {
+        explicit Recorder (NorthlightProcessor& p) : processor (p) {}
+
+        // Plays for 'duration' seconds, with the given MIDI at the start. Returns where this part starts.
+        int play (double duration, const juce::MidiBuffer& events = {})
+        {
+            const int start = (int) samples.size();
+            auto midi = events;
+            juce::AudioBuffer<float> buffer (2, testBlockSize);
+
+            for (int done = 0, total = seconds (duration); done < total; done += testBlockSize)
+            {
+                const int n = juce::jmin (testBlockSize, total - done);
+                buffer.setSize (2, n, false, false, true);
+                processor.processBlock (buffer, midi);
+                midi.clear();
+                samples.insert (samples.end(), buffer.getReadPointer (0), buffer.getReadPointer (0) + n);
+            }
+            return start;
+        }
+
+        NorthlightProcessor& processor;
+    };
 }

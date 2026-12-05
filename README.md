@@ -1,12 +1,13 @@
 # Northlight (JUCE)
 
 A polyphonic synth (8 voices, or mono/legato with glide) for Windows, as a VST3 plugin and a standalone app
-(with ASIO support). Two oscillators, a low-pass filter with its own envelope, an LFO, chorus, delay and reverb,
-presets, and a dark UI with an on-screen keyboard and pitch/mod wheels.
+(with ASIO support). Two oscillators, a low-, high- or band-pass filter with drive and its own envelope, an LFO,
+chorus, delay and reverb, presets, and a dark UI with an on-screen keyboard and pitch/mod wheels.
 
 ## Controls
 The window has three rows of panels: the sound source (Osc 1, Osc 2, Amp Envelope, Voice), its shaping
-(Filter, Filter Envelope, LFO, Wheels), and the effects and output (Chorus, Delay, Reverb, Output).
+(Filter, Filter Envelope, LFO), and the wheels, effects and output (Wheels, Chorus, Delay, Reverb, Output).
+The Wheels panel sits right above the on-screen pitch and mod wheels it sets up.
 The effects run in that order after the synth: chorus → delay → reverb → Gain.
 
 ### Osc 1
@@ -39,11 +40,21 @@ How notes are played.
   In Poly each voice slides from the note it played last, so chords slide into the next chord.
 
 ### Filter
-A resonant low-pass filter.
+A resonant filter (12 dB per octave), with drive in front of it.
+- **Type**:
+  - **Low-pass**: removes the highs above the cutoff. The usual synth filter: lower is darker.
+  - **High-pass**: removes the lows below the cutoff. For thin, airy sounds, or to keep a pad out of the bass.
+  - **Band-pass**: keeps only a band around the cutoff, for nasal, vocal or telephone-like sounds.
 - **Cutoff**: 20 Hz – 20 kHz.
 - **Resonance**: emphasis around the cutoff frequency.
 - **Env Amount**: how far the filter envelope moves the cutoff, −5 to +5 octaves.
-  Negative values sweep the cutoff down instead of up.
+  Negative values sweep the cutoff down instead of up. (The envelope, LFO and Velocity move the
+  cutoff the same way for every type.)
+- **Drive**: saturation before the filter, 0–100 %. Thickens and roughens the sound, from a little warmth
+  to heavy distortion. It doesn't make notes louder than full level, but quiet parts come up, so
+  the sound gets denser. Drive comes after velocity, so harder notes drive harder.
+- **Velocity**: how much softer notes close the filter, 0–100 %. The Cutoff knob is where the hardest
+  notes play; at 100 % the softest notes play up to 4 octaves darker. At 0 % velocity only sets the volume.
 
 ### Filter Envelope
 - **Attack**, **Decay**, **Sustain**, **Release**: the cutoff envelope of each note
@@ -109,22 +120,29 @@ Factory presets:
 - **Basics:** Init, Plucky Bass, Acid Bass, Sub Bass, Soft Pad, Bright Lead, Downsweep, Flute,
   Chip Lead, Shaker, Wind Sweep.
 - **Two oscillators:** Supersaw Lead, Fat Bass, Fifths Pad, Breathy Flute, Organ, Pulse Pad.
-- **LFO:** Wobble Bass, Tremolo Organ, PWM Strings, Random Bleeps.
+- **LFO:** Wobble Bass, Tremolo Organ, PWM Strings, Random Bleeps, Airy Pad, Vocal Lead.
+
+Airy Pad uses the high-pass filter (it floats above a bass line), and Vocal Lead the band-pass filter with a
+slowly moving, vowel-like peak. All the others use the low-pass filter.
 
 Effects used by the presets:
-- **Chorus:** Soft Pad, Fifths Pad, Pulse Pad, PWM Strings, Supersaw Lead.
-- **Delay** (ping-pong): Bright Lead, Supersaw Lead, Chip Lead, Random Bleeps.
+- **Chorus:** Soft Pad, Fifths Pad, Pulse Pad, PWM Strings, Supersaw Lead, Airy Pad.
+- **Delay** (ping-pong): Bright Lead, Supersaw Lead, Chip Lead, Random Bleeps, Vocal Lead.
 - **Reverb:** Soft Pad, Fifths Pad, Pulse Pad, PWM Strings, Wind Sweep, Bright Lead, Supersaw Lead,
-  Flute, Breathy Flute.
+  Flute, Breathy Flute, Airy Pad, Vocal Lead.
 
 The basses, Shaker, the organs and Downsweep stay dry.
 
 Voice modes used by the presets (all others are Poly):
 - **Mono:** Fat Bass, Chip Lead, and Bright Lead (with a 40 ms glide).
-- **Legato:** Acid Bass (60 ms glide), Wobble Bass (80 ms), Supersaw Lead (100 ms), Breathy Flute (40 ms),
-  and Flute (no glide: overlapping notes are slurred without a new attack).
+- **Legato:** Acid Bass (60 ms glide), Wobble Bass (80 ms), Supersaw Lead (100 ms), Vocal Lead (70 ms),
+  Breathy Flute (40 ms), and Flute (no glide: overlapping notes are slurred without a new attack).
 
 Play overlapping notes on the Legato presets to hear the slides.
+
+Drive and Velocity used by the presets:
+- **Drive:** Acid Bass, Wobble Bass, Bright Lead, Vocal Lead.
+- **Velocity** (play harder for a brighter sound): Plucky Bass, Acid Bass, Fat Bass, Vocal Lead.
 
 User presets are XML files in `%APPDATA%\Northlight\Presets` (shared by the app and the VST3).
 Factory presets are defined in `Source/Presets/FactoryPresets.cpp`; in a DAW they also appear as programs.
@@ -148,7 +166,7 @@ A minimal Visual Studio 2026 solution without CMake. JUCE 9.0.6 (only the module
   - `GUI/`: the window. `PluginEditor` lays out the panels; `PresetBar`, `Knob` and `Wheel` are its parts;
     `DarkLookAndFeel.h` has the colours and knob drawing
   - `Presets/`: `PresetManager` loads and saves presets; `FactoryPresets.cpp` holds the built-in ones
-- `Tests/`: the unit tests (presets, saved state, oscillator, LFO, voice modes and glide, chorus, delay and reverb)
+- `Tests/`: the unit tests (presets, saved state, oscillator, LFO, voice modes and glide, filter, chorus, delay and reverb)
 
 Includes are written from `Source/`, e.g. `#include "DSP/SynthVoice.h"`. Add new source files to
 `Northlight.vcxproj` (ItemGroup "Project source") and to the matching filter in `Northlight.vcxproj.filters`,
@@ -166,7 +184,7 @@ From the command line (Developer PowerShell for VS 2026):
 ## Tests
 The solution also builds `bin/<Config>/Tests/Northlight_Tests.exe`. Run it after a change: it checks every
 factory preset (values in range, renders without blowing up, clipping or hanging notes), saving and loading
-presets and plugin state, the oscillator, LFO and effects, and the voice modes and glide. "ALL TESTS PASSED" and exit code 0 means everything passed.
+presets and plugin state, the oscillator, LFO and effects, the voice modes and glide, and the filter types, drive and velocity. "ALL TESTS PASSED" and exit code 0 means everything passed.
 Pass a category to run only part of it: `Northlight_Tests.exe Presets` (or `State`, `DSP`).
 
 ## Output

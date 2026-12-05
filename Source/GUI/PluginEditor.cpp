@@ -21,16 +21,18 @@ namespace
 
     // Three rows of sections: the sound sources, shaping and modulation, then effects and output.
     //   Osc 1 (picture + Width) | Osc 2 (picture + Width + 4) | Amp Envelope (4) | Voice (menu + Glide)
-    //   Filter (3) | Filter Envelope (4) | LFO (menus + 2) | Wheels (2)
-    //   Chorus (3) | Delay (menu + 4) | Reverb (3) | Output (1)
+    //   Filter (menu + 5) | Filter Envelope (4) | LFO (menus + 2)
+    //   Wheels (2) | Chorus (3) | Delay (menu + 4) | Reverb (3) | Output (1)
+    // Wheels sits above the on-screen pitch and mod wheels it sets up.
     // The longest row sets the width; the last section of each row takes what's left.
-    constexpr int oscW   = sectionWidth (2);   // waveform picture/menu + Width knob
-    constexpr int lfoW   = sectionWidth (3);   // shape/target menus + Rate + Depth
-    constexpr int delayW = sectionWidth (5);   // mode menu + Time, Feedback, Tone, Mix
-    constexpr int voiceW = sectionWidth (2);   // mode menu + Glide
+    constexpr int oscW    = sectionWidth (2);   // waveform picture/menu + Width knob
+    constexpr int filterW = sectionWidth (6);   // type menu + Cutoff, Resonance, Env Amount, Drive, Velocity
+    constexpr int lfoW    = sectionWidth (3);   // shape/target menus + Rate + Depth
+    constexpr int delayW  = sectionWidth (5);   // mode menu + Time, Feedback, Tone, Mix
+    constexpr int voiceW  = sectionWidth (2);   // mode menu + Glide
     constexpr int topRowW    = oscW + sectionWidth (6) + sectionWidth (4) + voiceW + 3 * gap;
-    constexpr int middleRowW = sectionWidth (3) + sectionWidth (4) + lfoW + sectionWidth (2) + 3 * gap;
-    constexpr int bottomRowW = sectionWidth (3) + delayW + sectionWidth (3) + sectionWidth (1) + 3 * gap;
+    constexpr int middleRowW = filterW + sectionWidth (4) + lfoW + 2 * gap;
+    constexpr int bottomRowW = sectionWidth (2) + sectionWidth (3) + delayW + sectionWidth (3) + sectionWidth (1) + 4 * gap;
     constexpr int rowW = juce::jmax (topRowW, middleRowW, bottomRowW);
 
     constexpr int editorW = 2 * margin + rowW;
@@ -55,6 +57,8 @@ NorthlightEditor::NorthlightEditor (NorthlightProcessor& p)
       cutoff    (p.apvts, ParamID::cutoff,    "Cutoff"),
       resonance (p.apvts, ParamID::resonance, "Resonance"),
       filterEnvAmount (p.apvts, ParamID::filterEnvAmount, "Env Amount"),
+      filterDrive     (p.apvts, ParamID::filterDrive,     "Drive"),
+      filterVelocity  (p.apvts, ParamID::filterVelocity,  "Velocity"),
       filterAttack    (p.apvts, ParamID::filterAttack,    "Attack"),
       filterDecay     (p.apvts, ParamID::filterDecay,     "Decay"),
       filterSustain   (p.apvts, ParamID::filterSustain,   "Sustain"),
@@ -104,8 +108,9 @@ NorthlightEditor::NorthlightEditor (NorthlightProcessor& p)
     addAndMakeVisible (osc2PulseWidthKnob);
     updateWaveControls();
 
-    // LFO, Delay and Voice menus: choices come from the parameters
-    for (auto [box, paramID] : { std::pair { &lfoShapeBox, ParamID::lfoShape }, std::pair { &lfoTargetBox, ParamID::lfoTarget },
+    // Filter, LFO, Delay and Voice menus: choices come from the parameters
+    for (auto [box, paramID] : { std::pair { &filterTypeBox, ParamID::filterType },
+                                 std::pair { &lfoShapeBox, ParamID::lfoShape }, std::pair { &lfoTargetBox, ParamID::lfoTarget },
                                  std::pair { &delayModeBox, ParamID::delayMode }, std::pair { &voiceModeBox, ParamID::voiceMode } })
     {
         if (auto* choice = dynamic_cast<juce::AudioParameterChoice*> (p.apvts.getParameter (paramID)))
@@ -115,6 +120,10 @@ NorthlightEditor::NorthlightEditor (NorthlightProcessor& p)
         addAndMakeVisible (box);
     }
 
+    filterTypeAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (p.apvts, ParamID::filterType, filterTypeBox);
+    filterDrive.setTooltip ("Saturation before the filter. Harder notes drive harder.");
+    filterVelocity.setTooltip ("How much softer notes close the filter. The Cutoff knob is where the hardest notes play.");
+
     lfoShapeAttachment  = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (p.apvts, ParamID::lfoShape,  lfoShapeBox);
     lfoTargetAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (p.apvts, ParamID::lfoTarget, lfoTargetBox);
     delayModeAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (p.apvts, ParamID::delayMode, delayModeBox);
@@ -122,7 +131,7 @@ NorthlightEditor::NorthlightEditor (NorthlightProcessor& p)
     voiceModeBox.setTooltip ("Poly: chords. Mono: one note at a time. Legato: one note, and notes played "
                              "while another key is held slide without a new attack");
 
-    for (auto* knob : { &lfoRateKnob, &lfoDepthKnob, &osc2Octave, &osc2Semi, &osc2Detune, &osc2Mix, &attack, &decay, &sustain, &release, &cutoff, &resonance, &filterEnvAmount,
+    for (auto* knob : { &lfoRateKnob, &lfoDepthKnob, &osc2Octave, &osc2Semi, &osc2Detune, &osc2Mix, &attack, &decay, &sustain, &release, &cutoff, &resonance, &filterEnvAmount, &filterDrive, &filterVelocity,
                         &filterAttack, &filterDecay, &filterSustain, &filterRelease, &bendRange, &vibRate, &chorusRate, &chorusDepth, &chorusMix,
                         &delayTime, &delayFeedback, &delayTone, &delayMix, &reverbSize, &reverbDamping, &reverbMix, &gain, &glide })
         addAndMakeVisible (knob);
@@ -260,6 +269,7 @@ void NorthlightEditor::paint (juce::Graphics& g)
     g.drawText ("Target", lfoTargetLabel, juce::Justification::centred);
     g.drawText ("Mode",   delayModeLabel, juce::Justification::centred);
     g.drawText ("Mode",   voiceModeLabel, juce::Justification::centred);
+    g.drawText ("Type",   filterTypeLabel, juce::Justification::centred);
 
     drawWaveform (g, waveDisplay, waveBox.getSelectedItemIndex(),     pulseWidthParam->load());
     drawWaveform (g, osc2Display, osc2WaveBox.getSelectedItemIndex(), osc2PulseWidthParam->load());
@@ -358,13 +368,13 @@ void NorthlightEditor::resized()
 
     area.removeFromTop (gap);
     row = area.removeFromTop (sectionH);
-    filterArea    = row.removeFromLeft (sectionWidth (3)); row.removeFromLeft (gap);
+    filterArea    = row.removeFromLeft (filterW);          row.removeFromLeft (gap);
     filterEnvArea = row.removeFromLeft (sectionWidth (4)); row.removeFromLeft (gap);
-    lfoArea       = row.removeFromLeft (lfoW);             row.removeFromLeft (gap);
-    wheelsArea    = row;
+    lfoArea       = row;
 
     area.removeFromTop (gap);
     row = area.removeFromTop (sectionH);
+    wheelsArea = row.removeFromLeft (sectionWidth (2)); row.removeFromLeft (gap);
     chorusArea = row.removeFromLeft (sectionWidth (3)); row.removeFromLeft (gap);
     delayArea  = row.removeFromLeft (delayW);           row.removeFromLeft (gap);
     reverbArea = row.removeFromLeft (sectionWidth (3)); row.removeFromLeft (gap);
@@ -420,11 +430,15 @@ void NorthlightEditor::resized()
     voice = voice.withSizeKeepingCentre (2 * knobW, voice.getHeight());
     layoutMenus (voice.removeFromLeft (knobW), { { &voiceModeLabel, &voiceModeBox } });
     layoutKnobs (voice, { &glide });
-    layoutKnobs (content (filterArea),    { &cutoff, &resonance, &filterEnvAmount });
+    // Filter: Type menu on the left, then the knobs
+    auto filterContent = content (filterArea);
+    layoutMenus (filterContent.removeFromLeft (knobW), { { &filterTypeLabel, &filterTypeBox } });
+    layoutKnobs (filterContent, { &cutoff, &resonance, &filterEnvAmount, &filterDrive, &filterVelocity });
     layoutKnobs (content (filterEnvArea), { &filterAttack, &filterDecay, &filterSustain, &filterRelease });
 
-    // LFO: Shape and Target menus on the left, then Rate and Depth
+    // LFO: Shape and Target menus on the left, then Rate and Depth (centred: it's the row's last, wider section)
     auto lfo = content (lfoArea);
+    lfo = lfo.withSizeKeepingCentre (3 * knobW, lfo.getHeight());
     layoutMenus (lfo.removeFromLeft (knobW), { { &lfoShapeLabel, &lfoShapeBox }, { &lfoTargetLabel, &lfoTargetBox } });
     layoutKnobs (lfo, { &lfoRateKnob, &lfoDepthKnob });
 

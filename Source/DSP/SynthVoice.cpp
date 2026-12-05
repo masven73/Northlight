@@ -26,6 +26,9 @@ SynthVoice::SynthVoice (juce::AudioProcessorValueTreeState& state, const float& 
     cutoff          = get (ParamID::cutoff);
     resonance       = get (ParamID::resonance);
     filterEnvAmount = get (ParamID::filterEnvAmount);
+    filterType      = get (ParamID::filterType);
+    filterDrive     = get (ParamID::filterDrive);
+    filterVelocity  = get (ParamID::filterVelocity);
     filterAttack    = get (ParamID::filterAttack);
     filterDecay     = get (ParamID::filterDecay);
     filterSustain   = get (ParamID::filterSustain);
@@ -46,10 +49,11 @@ void SynthVoice::prepare (double sampleRate, int maxBlockSize)
     smoothedCutoff.reset (sampleRate, 0.02);   // avoids zipper noise when the Cutoff knob is turned
     smoothedMix.reset (sampleRate, 0.02);      // same for the Osc 2 Mix knob
     smoothedLevel.reset (sampleRate, 0.005);   // a Mono note with a new velocity changes level without a click
+    smoothedDrive.reset (sampleRate, 0.02);
 
     juce::dsp::ProcessSpec spec { sampleRate, (juce::uint32) maxBlockSize, 1 };
     filter.prepare (spec);
-    filter.setType (juce::dsp::StateVariableTPTFilterType::lowpass);
+    activeFilterType = -1;   // updateParameters() sets the type
 
     voiceBuffer.setSize (1, maxBlockSize);
 
@@ -69,6 +73,9 @@ void SynthVoice::startNote (int midiNote, float velocity, juce::SynthesiserSound
     startGlide (midiNote, start.glide);
     pitchWheelMoved (currentPitchWheelPosition);   // start at the wheel's current position
 
+    if (retrigger)
+        noteVelocity = velocity;   // before updateParameters(): the cutoff depends on it
+
     if (! continuing)
     {
         smoothedLevel.setCurrentAndTargetValue (velocity);
@@ -78,8 +85,9 @@ void SynthVoice::startNote (int midiNote, float velocity, juce::SynthesiserSound
         vibratoDepth.setCurrentAndTargetValue (modWheel * maxVibratoSemitones);
         filter.reset();
         updateParameters();
-        smoothedCutoff.setCurrentAndTargetValue (cutoff->load());   // no slide from the previous note's knob value
+        smoothedCutoff.setCurrentAndTargetValue (getCutoffTarget());   // no slide from the previous note's cutoff
         smoothedMix.setCurrentAndTargetValue (osc2Mix->load());
+        smoothedDrive.setCurrentAndTargetValue (filterDrive->load());
     }
     else if (retrigger)
     {
@@ -195,12 +203,17 @@ void SynthVoice::renderNextBlock (juce::AudioBuffer<float>& output, int startSam
 
         sample *= smoothedLevel.getNextValue();
 
-        // 2. Filter: cutoff = knob value, moved up/down by the filter envelope and LFO (in octaves)
+        // 2. Drive, after velocity: harder notes drive harder
+        const float drive = smoothedDrive.getNextValue();
+        if (drive > 0.0f)
+            sample = saturate (sample, drive);
+
+        // 3. Filter: cutoff = knob value (lowered for softer notes by Velocity), moved by the filter envelope and LFO (in octaves)
         const float cutoffHz = smoothedCutoff.getNextValue() * std::exp2 (filterEnv.getNextSample() * envOctaves + (float) lfoOctaves);
         filter.setCutoffFrequency (juce::jlimit (20.0f, maxCutoff, cutoffHz));
         sample = filter.processSample (0, sample);
 
-        // 3. Amp envelope (and LFO tremolo)
+        // 4. Amp envelope (and LFO tremolo)
         data[i] = sample * adsr.getNextSample() * (float) lfoGain;
 
         osc1.advance (increment);
@@ -211,7 +224,7 @@ void SynthVoice::renderNextBlock (juce::AudioBuffer<float>& output, int startSam
             vibratoPhase -= 1.0;
     }
 
-    // 4. Mix into the output buffer (all channels)
+    // 5. Mix into the output buffer (all channels)
     for (int ch = 0; ch < output.getNumChannels(); ++ch)
         output.addFrom (ch, startSample, voiceBuffer, 0, 0, numSamples);
 
@@ -224,8 +237,18 @@ void SynthVoice::updateParameters()
     updateEnvelope (adsr,      { attack->load(),       decay->load(),       sustain->load(),       release->load() });
     updateEnvelope (filterEnv, { filterAttack->load(), filterDecay->load(), filterSustain->load(), filterRelease->load() });
 
-    smoothedCutoff.setTargetValue (cutoff->load());
+    smoothedCutoff.setTargetValue (getCutoffTarget());
     filter.setResonance (resonance->load());
+    smoothedDrive.setTargetValue (filterDrive->load());
+
+    // Switching type keeps the filter's state: the output just comes from a different tap
+    const int type = (int) filterType->load();
+    if (type != activeFilterType)
+    {
+        using T = juce::dsp::StateVariableTPTFilterType;
+        filter.setType (type == FilterType::highPass ? T::highpass : type == FilterType::bandPass ? T::bandpass : T::lowpass);
+        activeFilterType = type;
+    }
 
     waveform1 = (int) wave->load();
     width1    = pulseWidth->load();
@@ -236,6 +259,13 @@ void SynthVoice::updateParameters()
     smoothedMix.setTargetValue (osc2Mix->load());
 
     lfo.setShape ((int) lfoShape->load());
+}
+
+// Cutoff knob, lowered for softer notes: at Velocity 100 % the hardest note plays at the knob's value
+// and the softest 4 octaves below it. At Velocity 0 every note plays at the knob's value.
+float SynthVoice::getCutoffTarget() const
+{
+    return cutoff->load() * std::exp2 (filterVelocity->load() * maxVelocityOctaves * (noteVelocity - 1.0f));
 }
 
 // juce::ADSR::setParameters recalculates the release speed from the sustain level, replacing

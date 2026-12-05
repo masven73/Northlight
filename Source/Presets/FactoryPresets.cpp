@@ -14,19 +14,22 @@ const std::vector<FactoryPreset>& getFactoryPresets()
     {
         { "Init", {} },
 
-        // Second saw slightly detuned: thicker pluck
+        // Second saw slightly detuned: thicker pluck. Velocity on the filter: play harder for more snap.
         { "Plucky Bass", { { wave, Waveform::saw }, { osc2Wave, Waveform::saw }, { osc2Detune, 6.0f }, { osc2Mix, 0.35f },
                            { attack, 0.002f }, { decay, 0.4f }, { sustain, 0.6f }, { release, 0.08f },
                            { cutoff, 250.0f }, { resonance, 1.8f }, { filterEnvAmount, 4.0f },
                            { filterAttack, 0.001f }, { filterDecay, 0.18f }, { filterSustain, 0.0f }, { filterRelease, 0.1f },
+                           { filterVelocity, 0.5f },
                            { gain, -14.0f } } },
 
         // Deliberately one saw, like the classic acid bass line synth. Legato with a short glide:
         // overlapping notes slide without a new filter sweep, separate notes pluck.
+        // Some drive for the squelch, and velocity on the filter as an accent: hard notes bite.
         { "Acid Bass",   { { wave, Waveform::saw },
                            { attack, 0.002f }, { decay, 0.3f }, { sustain, 0.7f }, { release, 0.06f },
                            { cutoff, 180.0f }, { resonance, 3.8f }, { filterEnvAmount, 4.5f },
                            { filterAttack, 0.001f }, { filterDecay, 0.3f }, { filterSustain, 0.0f }, { filterRelease, 0.1f },
+                           { filterDrive, 0.35f }, { filterVelocity, 0.4f },
                            { voiceMode, VoiceMode::legato }, { glide, 0.06f },
                            { gain, -18.0f } } },   // high resonance peaks loud
 
@@ -46,13 +49,14 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                            { vibRate, 4.5f }, { gain, -15.0f } } },
 
         // Square with a quiet saw an octave up for extra bite; a dotted-eighth ping-pong echo (375 ms = 120 BPM).
-        // Mono with a quick glide between every note, like a classic monosynth lead.
+        // Mono with a quick glide between every note, like a classic monosynth lead. A little drive for grit.
         { "Bright Lead", { { wave, Waveform::square }, { osc2Wave, Waveform::saw }, { osc2Octave, 1.0f }, { osc2Detune, 3.0f }, { osc2Mix, 0.25f },
                            { attack, 0.005f }, { decay, 0.2f }, { sustain, 0.9f }, { release, 0.2f },
                            { cutoff, 2500.0f }, { resonance, 1.2f }, { filterEnvAmount, 1.5f },
                            { filterAttack, 0.001f }, { filterDecay, 0.4f }, { filterSustain, 0.4f }, { filterRelease, 0.2f },
                            { delayMode, DelayMode::pingPong }, { delayTime, 375.0f }, { delayFeedback, 0.35f }, { delayTone, 4000.0f }, { delayMix, 0.25f },
                            { reverbSize, 0.5f }, { reverbDamping, 0.5f }, { reverbMix, 0.15f },
+                           { filterDrive, 0.25f },
                            { voiceMode, VoiceMode::mono }, { glide, 0.04f },
                            { vibRate, 5.5f }, { gain, -14.0f } } },
 
@@ -113,10 +117,12 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                               { vibRate, 5.5f }, { gain, -15.0f } } },
 
         // Square an octave below the saw adds weight underneath. Mono: a bass line never muddies into chords.
+        // Velocity on the filter: soft notes round, hard notes punchy.
         { "Fat Bass",       { { wave, Waveform::saw }, { osc2Wave, Waveform::square }, { osc2Octave, -1.0f }, { osc2Detune, 5.0f }, { osc2Mix, 0.45f },
                               { attack, 0.002f }, { decay, 0.3f }, { sustain, 0.8f }, { release, 0.08f },
                               { cutoff, 300.0f }, { resonance, 1.5f }, { filterEnvAmount, 3.5f },
                               { filterAttack, 0.001f }, { filterDecay, 0.25f }, { filterSustain, 0.1f }, { filterRelease, 0.1f },
+                              { filterVelocity, 0.4f },
                               { voiceMode, VoiceMode::mono } } },
 
         // Osc 2 a fifth up (7 semitones): every key plays a power chord. Slow LFO breathes the filter,
@@ -159,10 +165,10 @@ const std::vector<FactoryPreset>& getFactoryPresets()
         // ---- LFO ----
 
         // LFO opens and closes a resonant filter: the classic wobble. Legato: overlapping notes glide
-        // and the wobble keeps going, separate notes restart it.
+        // and the wobble keeps going, separate notes restart it. Drive makes the wobble growl.
         { "Wobble Bass",    { { wave, Waveform::saw }, { osc2Wave, Waveform::square }, { osc2Octave, -1.0f }, { osc2Detune, 0.0f }, { osc2Mix, 0.4f },
                               { attack, 0.002f }, { decay, 0.3f }, { sustain, 1.0f }, { release, 0.1f },
-                              { cutoff, 220.0f }, { resonance, 2.5f },
+                              { cutoff, 220.0f }, { resonance, 2.5f }, { filterDrive, 0.4f },
                               { lfoShape, LfoShape::sine }, { lfoTarget, LfoTarget::cutoff }, { lfoRate, 3.0f }, { lfoDepth, 0.8f },
                               { voiceMode, VoiceMode::legato }, { glide, 0.08f },
                               { gain, -14.0f } } },
@@ -193,6 +199,30 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                               { lfoShape, LfoShape::random }, { lfoTarget, LfoTarget::cutoff }, { lfoRate, 8.0f }, { lfoDepth, 0.6f },
                               { delayMode, DelayMode::pingPong }, { delayTime, 250.0f }, { delayFeedback, 0.45f }, { delayTone, 3000.0f }, { delayMix, 0.3f },
                               { gain, -18.0f } } },
+
+        // Added after 1.0.0 (new presets go at the end, so the DAW's program numbers stay the same)
+
+        // High-pass filter: two saws an octave apart with all the low end taken out, so it floats above
+        // a bass line. A very slow LFO breathes the cutoff; chorus and a big soft reverb add the air.
+        { "Airy Pad",       { { wave, Waveform::saw }, { osc2Wave, Waveform::saw }, { osc2Octave, 1.0f }, { osc2Detune, 6.0f }, { osc2Mix, 0.4f },
+                              { attack, 1.2f }, { decay, 1.0f }, { sustain, 0.9f }, { release, 2.0f },
+                              { filterType, FilterType::highPass }, { cutoff, 600.0f }, { resonance, 1.2f },
+                              { lfoShape, LfoShape::triangle }, { lfoTarget, LfoTarget::cutoff }, { lfoRate, 0.12f }, { lfoDepth, 0.25f },
+                              { chorusRate, 0.3f }, { chorusDepth, 0.6f }, { chorusMix, 0.5f },
+                              { reverbSize, 0.85f }, { reverbDamping, 0.3f }, { reverbMix, 0.4f },
+                              { gain, -12.0f } } },
+
+        // Band-pass filter with high resonance: a vowel-like peak, and a slow LFO moves it like a mouth
+        // opening and closing. Driven a little, velocity opens the filter, legato with a short glide.
+        { "Vocal Lead",     { { wave, Waveform::saw }, { osc2Wave, Waveform::square }, { osc2Detune, 5.0f }, { osc2Mix, 0.3f },
+                              { attack, 0.02f }, { decay, 0.3f }, { sustain, 0.9f }, { release, 0.25f },
+                              { filterType, FilterType::bandPass }, { cutoff, 900.0f }, { resonance, 3.0f },
+                              { filterDrive, 0.3f }, { filterVelocity, 0.3f },
+                              { lfoShape, LfoShape::sine }, { lfoTarget, LfoTarget::cutoff }, { lfoRate, 0.5f }, { lfoDepth, 0.25f },
+                              { delayMode, DelayMode::pingPong }, { delayTime, 375.0f }, { delayFeedback, 0.3f }, { delayTone, 4000.0f }, { delayMix, 0.2f },
+                              { reverbSize, 0.5f }, { reverbDamping, 0.5f }, { reverbMix, 0.2f },
+                              { voiceMode, VoiceMode::legato }, { glide, 0.07f },
+                              { vibRate, 5.5f }, { gain, -16.0f } } },   // the resonant band-pass peak is loud
     };
    #pragma warning (pop)
 

@@ -25,6 +25,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout NorthlightProcessor::createP
     jassert (LfoTarget::names.size() == LfoTarget::count);
     jassert (DelayMode::names.size() == DelayMode::count);
     jassert (VoiceMode::names.size() == VoiceMode::count);
+    jassert (FilterType::names.size() == FilterType::count);
 
     // Readable value text (shown in the GUI and in the DAW), plus parsing of typed-in text
     const auto percentAttributes = AudioParameterFloatAttributes()
@@ -215,6 +216,14 @@ juce::AudioProcessorValueTreeState::ParameterLayout NorthlightProcessor::createP
                                                                 const auto v = text.getFloatValue();
                                                                 return text.containsIgnoreCase ("ms") ? v / 1000.0f : v;   // "Off" reads as 0
                                                             })));
+
+    // Filter type, drive and velocity. Low-pass with Drive and Velocity at 0 by default: the 1.0.0 filter.
+    layout.add (std::make_unique<AudioParameterChoice> (ParameterID { ParamID::filterType, 2 }, "Filter Type",
+                                                         FilterType::names, FilterType::lowPass));
+    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::filterDrive, 2 }, "Filter Drive",
+                                                        NormalisableRange<float> (0.0f, 1.0f), 0.0f, percentAttributes));
+    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::filterVelocity, 2 }, "Filter Velocity",
+                                                        NormalisableRange<float> (0.0f, 1.0f), 0.0f, percentAttributes));
     return layout;
 }
 

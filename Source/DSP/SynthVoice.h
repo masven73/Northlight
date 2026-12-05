@@ -16,8 +16,8 @@ struct SynthSound : public juce::SynthesiserSound
 //==============================================================================
 // One voice = one playing note. NorthlightSynthesiser distributes notes across the voices.
 //
-// Signal path per sample: Osc 1 + Osc 2 (crossfaded by Mix) -> filter -> amp envelope.
-// The LFO, filter envelope, pitch wheel, vibrato and glide modulate along the way.
+// Signal path per sample: Osc 1 + Osc 2 (crossfaded by Mix) -> velocity -> drive -> filter -> amp envelope.
+// The LFO, filter envelope, velocity, pitch wheel, vibrato and glide modulate along the way.
 class SynthVoice : public juce::SynthesiserVoice
 {
 public:
@@ -56,6 +56,18 @@ private:
     void updateParameters();
     void updateEnvelope (juce::ADSR&, const juce::ADSR::Parameters&);
     void startGlide (int midiNote, bool allowGlide);
+    float getCutoffTarget() const;
+
+    // Drive: soft saturation, tanh (g x) / tanh (g). As g goes to 0 this becomes x itself, so the knob fades in
+    // from a clean signal; a full-level peak (x = 1) stays at 1 whatever the drive, so it thickens rather than boosts.
+    static float saturate (float x, float drive)
+    {
+        const float g = drive * maxDriveGain;
+        return g < 1.0e-3f ? x : std::tanh (g * x) / std::tanh (g);
+    }
+
+    static constexpr float maxDriveGain        = 8.0f;   // Drive at 100 %: about +18 dB into the tanh curve
+    static constexpr float maxVelocityOctaves  = 4.0f;   // Velocity at 100 %: the softest notes play 4 octaves darker
 
     // Pulse width after LFO modulation, kept inside the knob's range
     static double clampWidth (double w) { return juce::jlimit (0.05, 0.95, w); }
@@ -84,6 +96,9 @@ private:
     std::atomic<float>* cutoff          = nullptr;
     std::atomic<float>* resonance       = nullptr;
     std::atomic<float>* filterEnvAmount = nullptr;
+    std::atomic<float>* filterType      = nullptr;
+    std::atomic<float>* filterDrive     = nullptr;
+    std::atomic<float>* filterVelocity  = nullptr;
     std::atomic<float>* filterAttack    = nullptr;
     std::atomic<float>* filterDecay     = nullptr;
     std::atomic<float>* filterSustain   = nullptr;
@@ -110,6 +125,9 @@ private:
     juce::ADSR filterEnv;     // filter cutoff
     juce::SmoothedValue<float, juce::ValueSmoothingTypes::Multiplicative> smoothedCutoff { 5000.0f };
     juce::dsp::StateVariableTPTFilter<float> filter;
+    int   activeFilterType = -1;      // FilterType the filter is set to (-1: not yet)
+    float noteVelocity     = 1.0f;    // 0..1, for Velocity -> cutoff (a legato note keeps its phrase's velocity)
+    juce::SmoothedValue<float> smoothedDrive;
 
     // Modulation
     Lfo lfo;

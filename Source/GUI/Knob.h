@@ -14,6 +14,9 @@ public:
 
     void resized() override;
 
+    // Shown when hovering over the knob
+    void setTooltip (const juce::String& text) { slider.setTooltip (text); }
+
 private:
     juce::Slider slider;
     juce::Label  label;
