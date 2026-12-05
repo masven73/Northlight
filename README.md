@@ -1,30 +1,80 @@
 # Northlight (JUCE)
 
-*Formerly "Simple Synth".*
+A polyphonic synth (8 voices) for Windows, as a VST3 plugin and a standalone app (with ASIO support).
+Two oscillators, a low-pass filter with its own envelope, an LFO, presets, and a dark UI with an
+on-screen keyboard and pitch/mod wheels.
 
-Polyphonic synth (8 voices) with two oscillators: Sine/Saw/Square/Triangle/Pulse (anti-aliased, Pulse with adjustable width)
-and Noise; Osc 2 has octave, semitone and detune settings and a mix control. Amp ADSR, low-pass filter (cutoff/resonance)
-with its own ADSR envelope (Env Amount in octaves, negative sweeps down), an LFO (Sine/Triangle/Saw/Square/Random
-to cutoff, pitch, volume or pulse width), gain.
-Custom dark UI with an on-screen keyboard, pitch wheel and mod wheel (vibrato). The standalone app supports ASIO.
+## Controls
 
-The on-screen wheels send the same MIDI messages as a hardware controller's wheels, and follow them when
-you move the wheels on your MIDI keyboard. The Bend knob sets the pitch wheel's range (semitones),
-Vib Rate the vibrato speed. Double-click the mod wheel to reset it.
+### Osc 1
+- **Waveform** (menu with a picture of the wave): Sine, Saw, Square, Triangle, Pulse or Noise.
+  Saw, Square, Triangle and Pulse are anti-aliased.
+- **Width**: pulse width, 5–95 %. Only active when the waveform is Pulse.
+
+### Osc 2
+Mixed in with Osc 1. It is silent until you turn up Mix.
+- **Waveform**: same choices as Osc 1.
+- **Width**: Osc 2's own pulse width. Only active when Osc 2 plays Pulse.
+- **Octave**: −2 to +2 octaves.
+- **Semi**: −12 to +12 semitones (e.g. +7 for a fifth).
+- **Detune**: −50 to +50 cents. A few cents give a fat, chorus-like sound.
+- **Mix**: 0 % = only Osc 1, 100 % = only Osc 2.
+
+### Amp Envelope
+- **Attack**, **Decay**, **Sustain**, **Release**: the volume envelope of each note.
+
+### Filter
+A resonant low-pass filter.
+- **Cutoff**: 20 Hz – 20 kHz.
+- **Resonance**: emphasis around the cutoff frequency.
+- **Env Amount**: how far the filter envelope moves the cutoff, −5 to +5 octaves.
+  Negative values sweep the cutoff down instead of up.
+
+### Filter Envelope
+- **Attack**, **Decay**, **Sustain**, **Release**: the cutoff envelope of each note
+  (has no effect while Env Amount is 0).
+
+### LFO
+A low-frequency oscillator that restarts with every note.
+- **Shape**: Sine, Triangle, Saw, Square or Random (a new random value each cycle).
+- **Target**: what it modulates:
+  - Cutoff (up to ±4 octaves): wobble.
+  - Pitch (up to ±12 semitones).
+  - Volume: tremolo.
+  - Pulse Width (up to ±45 %): PWM. Affects both oscillators when they play Pulse.
+- **Rate**: 0.05–20 Hz.
+- **Depth**: 0 % turns the LFO off.
+
+### Wheels
+- **Bend**: pitch wheel range, 1–24 semitones.
+- **Vib Rate**: vibrato speed for the mod wheel, 1–12 Hz.
+
+### Output
+- **Gain**: master volume, −48 to 0 dB.
+
+### Keyboard and wheels
+- The on-screen keyboard (C2–C7) plays notes with the mouse.
+- The **pitch wheel** bends notes and springs back to the centre.
+- The **mod wheel** adds vibrato. Double-click it to reset it.
+- The on-screen wheels send the same MIDI messages as a hardware controller's wheels, and move
+  along when you use the wheels on your MIDI keyboard.
 
 ## Presets
-The menu in the header has factory presets (Init, Plucky Bass, Acid Bass, Sub Bass, Soft Pad,
-Bright Lead, Downsweep, Flute, Chip Lead, Shaker, Wind Sweep, and with two oscillators: Supersaw Lead,
-Fat Bass, Fifths Pad, Breathy Flute, Organ, Pulse Pad, and with the LFO: Wobble Bass, Tremolo Organ,
-PWM Strings, Random Bleeps) and your own. `<` / `>` step through them, Save stores the current settings
-as a user preset, Delete removes the selected user preset.
+The menu in the header lists the factory presets and your own presets. `<` / `>` step through them,
+**Save** stores the current settings as a user preset, and **Delete** removes the selected user preset.
+
+Factory presets:
+- **Basics:** Init, Plucky Bass, Acid Bass, Sub Bass, Soft Pad, Bright Lead, Downsweep, Flute,
+  Chip Lead, Shaker, Wind Sweep.
+- **Two oscillators:** Supersaw Lead, Fat Bass, Fifths Pad, Breathy Flute, Organ, Pulse Pad.
+- **LFO:** Wobble Bass, Tremolo Organ, PWM Strings, Random Bleeps.
 
 User presets are XML files in `%APPDATA%\Northlight\Presets` (shared by the app and the VST3).
 Factory presets are defined in `Source/PresetManager.cpp`; in a DAW they also appear as programs.
 
-Minimal Visual Studio 2026 solution without CMake. JUCE 9.0.6 (only the modules needed) is in `JUCE/modules`.
-
 ## Files
+A minimal Visual Studio 2026 solution without CMake. JUCE 9.0.6 (only the modules needed) is in `JUCE/modules`.
+
 - `Northlight.slnx`: the solution
 - `Northlight.vcxproj`: static library with the synth code and JUCE (compiled once)
 - `Northlight_Standalone.vcxproj`: standalone app (.exe), links Northlight
@@ -32,8 +82,11 @@ Minimal Visual Studio 2026 solution without CMake. JUCE 9.0.6 (only the modules 
 - `Northlight.props`: settings shared by all three (plugin name, codes, JUCE flags)
 - `Source/`: the synth code
 
+Add new source files to `Northlight.vcxproj` (ItemGroup "Project source"), or via Add > Existing Item
+on that project in Visual Studio.
+
 ## Building
-1. Visual Studio 2026 with "Desktop development with C++".
+1. Install Visual Studio 2026 with "Desktop development with C++".
 2. Open `Northlight.slnx`, choose Debug/Release x64 and build.
    Set `Northlight_Standalone` as the startup project to test directly.
 
@@ -47,5 +100,3 @@ From the command line (Developer PowerShell for VS 2026):
 
 ## ASIO (standalone)
 Options > Audio/MIDI Settings > Audio device type: ASIO, then pick your driver (e.g. Yamaha Steinberg USB ASIO).
-
-Add new source files to `Northlight.vcxproj` (ItemGroup "Project source"), or via Add > Existing Item on that project in Visual Studio.
