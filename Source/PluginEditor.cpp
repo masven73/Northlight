@@ -20,11 +20,13 @@ namespace
     constexpr int sectionWidth (int numKnobs) { return numKnobs * knobW + 2 * pad; }
 
     // Two rows of sections:
-    //   Oscillator | Amp Envelope (4)    | Wheels (2)
-    //   Filter (3) | Filter Envelope (4) | Output (1)
-    // The oscillator section takes whatever width makes both rows equally long.
-    constexpr int rowW = sectionWidth (3) + sectionWidth (4) + sectionWidth (1) + 2 * gap;
-    constexpr int oscW = rowW - sectionWidth (4) - sectionWidth (2) - 2 * gap;
+    //   Osc 1 (picture + Width) | Osc 2 (picture + Width + 4) | Amp Envelope (4)
+    //   Filter (3)              | Filter Envelope (4)         | Wheels (2) | Output (1)
+    // The top row sets the width; Output takes what's left of the bottom row.
+    constexpr int oscW = sectionWidth (2);   // waveform picture/menu + Width knob
+    constexpr int rowW = oscW + sectionWidth (6) + sectionWidth (4) + 2 * gap;
+    static_assert (rowW >= sectionWidth (3) + sectionWidth (4) + sectionWidth (2) + sectionWidth (1) + 3 * gap,
+                   "bottom row must fit");
 
     constexpr int editorW = 2 * margin + rowW;
     constexpr int editorH = headerH + margin + 2 * sectionH + 2 * gap + keyboardH + margin;
@@ -121,6 +123,11 @@ SimpleSynthEditor::SimpleSynthEditor (SimpleSynthProcessor& p)
     : AudioProcessorEditor (p),
       synthProcessor (p),
       pulseWidthKnob (p.apvts, "pulseWidth", "Width"),
+      osc2PulseWidthKnob (p.apvts, "osc2PulseWidth", "Width"),
+      osc2Octave (p.apvts, "osc2Octave", "Octave"),
+      osc2Semi   (p.apvts, "osc2Semi",   "Semi"),
+      osc2Detune (p.apvts, "osc2Detune", "Detune"),
+      osc2Mix    (p.apvts, "osc2Mix",    "Mix"),
       attack   (p.apvts, "attack",    "Attack"),
       decay     (p.apvts, "decay",     "Decay"),
       sustain   (p.apvts, "sustain",   "Sustain"),
@@ -179,11 +186,21 @@ SimpleSynthEditor::SimpleSynthEditor (SimpleSynthProcessor& p)
     waveAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (p.apvts, "wave", waveBox);
     addAndMakeVisible (waveBox);
 
-    pulseWidthParam = p.apvts.getRawParameterValue ("pulseWidth");
+    if (auto* wave2 = dynamic_cast<juce::AudioParameterChoice*> (p.apvts.getParameter ("osc2Wave")))
+        osc2WaveBox.addItemList (wave2->choices, 1);
+
+    osc2WaveBox.setJustificationType (juce::Justification::centred);
+    osc2WaveBox.onChange = [this] { updateWaveControls(); repaint (osc2Display); };
+    osc2WaveAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (p.apvts, "osc2Wave", osc2WaveBox);
+    addAndMakeVisible (osc2WaveBox);
+
+    pulseWidthParam     = p.apvts.getRawParameterValue ("pulseWidth");
+    osc2PulseWidthParam = p.apvts.getRawParameterValue ("osc2PulseWidth");
     addAndMakeVisible (pulseWidthKnob);
+    addAndMakeVisible (osc2PulseWidthKnob);
     updateWaveControls();
 
-    for (auto* knob : { &attack, &decay, &sustain, &release, &cutoff, &resonance, &filterEnvAmount,
+    for (auto* knob : { &osc2Octave, &osc2Semi, &osc2Detune, &osc2Mix, &attack, &decay, &sustain, &release, &cutoff, &resonance, &filterEnvAmount,
                         &filterAttack, &filterDecay, &filterSustain, &filterRelease, &bendRange, &vibRate, &gain })
         addAndMakeVisible (knob);
 
@@ -235,10 +252,16 @@ void SimpleSynthEditor::timerCallback()
 
     // Waveform or pulse width changed (also from the host or a preset): update the picture
     updateWaveControls();
-    if (waveBox.getSelectedItemIndex() == pulseWaveIndex && pulseWidthParam->load() != shownPulseWidth)
+    if (pulseWidthKnob.isEnabled() && pulseWidthParam->load() != shownPulseWidth)
     {
         shownPulseWidth = pulseWidthParam->load();
         repaint (waveDisplay);
+    }
+
+    if (osc2PulseWidthKnob.isEnabled() && osc2PulseWidthParam->load() != shownOsc2PulseWidth)
+    {
+        shownOsc2PulseWidth = osc2PulseWidthParam->load();
+        repaint (osc2Display);
     }
 
     // The host can change the preset too (program change, loading a project)
@@ -388,15 +411,20 @@ void SimpleSynthEditor::deletePresetClicked()
                                                      });
 }
 
-// The Width knob only does something for the Pulse waveform: dim it otherwise
+// Each Width knob only does something when its oscillator plays Pulse: dim it otherwise
 void SimpleSynthEditor::updateWaveControls()
 {
-    const bool isPulse = waveBox.getSelectedItemIndex() == pulseWaveIndex;
-    if (pulseWidthKnob.isEnabled() != isPulse)
+    auto update = [] (Knob& knob, bool isPulse)
     {
-        pulseWidthKnob.setEnabled (isPulse);
-        pulseWidthKnob.setAlpha (isPulse ? 1.0f : 0.35f);
-    }
+        if (knob.isEnabled() != isPulse)
+        {
+            knob.setEnabled (isPulse);
+            knob.setAlpha (isPulse ? 1.0f : 0.35f);
+        }
+    };
+
+    update (pulseWidthKnob,     waveBox.getSelectedItemIndex()     == pulseWaveIndex);
+    update (osc2PulseWidthKnob, osc2WaveBox.getSelectedItemIndex() == pulseWaveIndex);
 }
 
 void SimpleSynthEditor::restoreKeyboardFocus()
@@ -425,14 +453,16 @@ void SimpleSynthEditor::paint (juce::Graphics& g)
     g.setFont (juce::Font (juce::FontOptions (12.0f)));
     g.drawText ("v" JucePlugin_VersionString, titleArea, juce::Justification::centredRight);
 
-    drawSection (g, oscArea,       "Oscillator");
+    drawSection (g, oscArea,       "Osc 1");
+    drawSection (g, osc2Area,      "Osc 2");
     drawSection (g, envArea,       "Amp Envelope");
-    drawSection (g, wheelsArea,    "Wheels");
     drawSection (g, filterArea,    "Filter");
     drawSection (g, filterEnvArea, "Filter Envelope");
+    drawSection (g, wheelsArea,    "Wheels");
     drawSection (g, outArea,       "Output");
 
-    drawWaveform (g);
+    drawWaveform (g, waveDisplay, waveBox.getSelectedItemIndex(),     pulseWidthParam->load());
+    drawWaveform (g, osc2Display, osc2WaveBox.getSelectedItemIndex(), osc2PulseWidthParam->load());
 
     // Wheel labels
     g.setColour (Theme::dimText);
@@ -459,15 +489,13 @@ void SimpleSynthEditor::drawSection (juce::Graphics& g, juce::Rectangle<int> are
     g.drawText (title.toUpperCase(), titleArea, juce::Justification::centredLeft);
 }
 
-void SimpleSynthEditor::drawWaveform (juce::Graphics& g) const
+void SimpleSynthEditor::drawWaveform (juce::Graphics& g, juce::Rectangle<int> area, int waveform, float width) const
 {
-    const auto r = waveDisplay.toFloat();
+    const auto r = area.toFloat();
     g.setColour (Theme::background);
     g.fillRoundedRectangle (r, 6.0f);
 
-    // Two cycles of the selected waveform (same order as the "wave" parameter)
-    const int waveform  = waveBox.getSelectedItemIndex();
-    const auto width    = pulseWidthParam->load();
+    // Two cycles of the given waveform (same order as the "wave" parameter)
     const int numPoints = 200;
     const auto midY = r.getCentreY();
     const auto amp  = r.getHeight() * 0.35f;
@@ -532,35 +560,48 @@ void SimpleSynthEditor::resized()
 
     // Sections, two rows from left to right
     auto row = area.removeFromTop (sectionH);
-    oscArea    = row.removeFromLeft (oscW);             row.removeFromLeft (gap);
-    envArea    = row.removeFromLeft (sectionWidth (4)); row.removeFromLeft (gap);
-    wheelsArea = row;
+    oscArea  = row.removeFromLeft (oscW);             row.removeFromLeft (gap);
+    osc2Area = row.removeFromLeft (sectionWidth (6)); row.removeFromLeft (gap);
+    envArea  = row;
 
     area.removeFromTop (gap);
     row = area.removeFromTop (sectionH);
     filterArea    = row.removeFromLeft (sectionWidth (3)); row.removeFromLeft (gap);
     filterEnvArea = row.removeFromLeft (sectionWidth (4)); row.removeFromLeft (gap);
+    wheelsArea    = row.removeFromLeft (sectionWidth (2)); row.removeFromLeft (gap);
     outArea       = row;
 
     auto content = [] (juce::Rectangle<int> section) { return section.reduced (pad).withTrimmedTop (titleH); };
 
-    auto layoutKnobs = [&] (juce::Rectangle<int> section, std::initializer_list<Knob*> knobs)
+    // Knobs side by side, centred in the section (matters for the wider Output section)
+    auto layoutKnobs = [&] (juce::Rectangle<int> r, std::initializer_list<Knob*> knobs)
     {
-        auto r = content (section);
+        r = r.withSizeKeepingCentre ((int) knobs.size() * knobW, r.getHeight());
         for (auto* knob : knobs)
             knob->setBounds (r.removeFromLeft (knobW));
     };
 
-    layoutKnobs (envArea,    { &attack, &decay, &sustain, &release });
-    layoutKnobs (wheelsArea,    { &bendRange, &vibRate });
-    layoutKnobs (filterArea,    { &cutoff, &resonance, &filterEnvAmount });
-    layoutKnobs (filterEnvArea, { &filterAttack, &filterDecay, &filterSustain, &filterRelease });
-    layoutKnobs (outArea,       { &gain });
+    // Waveform picture with its menu underneath
+    auto layoutWaveform = [] (juce::Rectangle<int> r, juce::ComboBox& box, juce::Rectangle<int>& display)
+    {
+        box.setBounds (r.removeFromBottom (28));
+        r.removeFromBottom (8);
+        display = r.withTrimmedTop (4);
+    };
 
-    // Oscillator: waveform picture + menu on the left, Width knob on the right
+    // Osc 1: picture + menu, Width knob on the right
     auto osc = content (oscArea);
     pulseWidthKnob.setBounds (osc.removeFromRight (knobW));
-    waveBox.setBounds (osc.removeFromBottom (28));
-    osc.removeFromBottom (8);
-    waveDisplay = osc.withTrimmedTop (4);
+    layoutWaveform (osc, waveBox, waveDisplay);
+
+    // Osc 2: picture + menu, its own Width knob (as in Osc 1), then pitch and mix
+    auto osc2 = content (osc2Area);
+    layoutWaveform (osc2.removeFromLeft (knobW), osc2WaveBox, osc2Display);
+    layoutKnobs (osc2, { &osc2PulseWidthKnob, &osc2Octave, &osc2Semi, &osc2Detune, &osc2Mix });
+
+    layoutKnobs (content (envArea),       { &attack, &decay, &sustain, &release });
+    layoutKnobs (content (filterArea),    { &cutoff, &resonance, &filterEnvAmount });
+    layoutKnobs (content (filterEnvArea), { &filterAttack, &filterDecay, &filterSustain, &filterRelease });
+    layoutKnobs (content (wheelsArea),    { &bendRange, &vibRate });
+    layoutKnobs (content (outArea),       { &gain });
 }

@@ -19,15 +19,19 @@ juce::AudioProcessorValueTreeState::ParameterLayout SimpleSynthProcessor::create
     AudioProcessorValueTreeState::ParameterLayout layout;
 
     // New waveforms go at the end: presets and projects store the index
-    layout.add (std::make_unique<AudioParameterChoice> (ParameterID { "wave", 1 }, "Waveform",
-                                                         StringArray { "Sine", "Saw", "Square", "Triangle", "Pulse", "Noise" }, 1));
+    const StringArray waveNames { "Sine", "Saw", "Square", "Triangle", "Pulse", "Noise" };
+
+    layout.add (std::make_unique<AudioParameterChoice> (ParameterID { "wave", 1 }, "Waveform", waveNames, 1));
 
     // Only used by the Pulse waveform. 50 % = square, smaller = thinner and more nasal.
+    // Each oscillator has its own (Osc 2's is defined further down).
+    const auto pulseWidthRange = NormalisableRange<float> (0.05f, 0.95f);
+    const auto pulseWidthAttributes = AudioParameterFloatAttributes()
+        .withStringFromValueFunction ([] (float v, int) { return String (roundToInt (v * 100.0f)) + " %"; })
+        .withValueFromStringFunction ([] (const String& text) { return text.getFloatValue() / 100.0f; });
+
     layout.add (std::make_unique<AudioParameterFloat> (ParameterID { "pulseWidth", 1 }, "Pulse Width",
-                                                        NormalisableRange<float> (0.05f, 0.95f), 0.25f,
-                                                        AudioParameterFloatAttributes()
-                                                            .withStringFromValueFunction ([] (float v, int) { return String (roundToInt (v * 100.0f)) + " %"; })
-                                                            .withValueFromStringFunction ([] (const String& text) { return text.getFloatValue() / 100.0f; })));
+                                                        pulseWidthRange, 0.25f, pulseWidthAttributes));
 
     // Readable value text (shown in the GUI and in the DAW), plus parsing of typed-in text
     const auto timeAttributes = AudioParameterFloatAttributes()
@@ -61,6 +65,34 @@ juce::AudioProcessorValueTreeState::ParameterLayout SimpleSynthProcessor::create
 
     const auto dbAttributes = AudioParameterFloatAttributes()
         .withStringFromValueFunction ([] (float v, int) { return String (v, 1) + " dB"; });
+
+    // Oscillator 2. Mix 0 by default, so older presets and projects sound unchanged.
+    // Detune defaults to +7 cents, so turning Mix up sounds wide straight away.
+    const auto signedInt = [] (const String& unit)
+    {
+        return AudioParameterIntAttributes().withStringFromValueFunction ([unit] (int v, int)
+        {
+            return (v > 0 ? "+" : "") + String (v) + " " + unit;
+        });
+    };
+
+    layout.add (std::make_unique<AudioParameterChoice> (ParameterID { "osc2Wave", 1 }, "Osc 2 Waveform", waveNames, 1));
+    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { "osc2PulseWidth", 1 }, "Osc 2 Pulse Width",
+                                                        pulseWidthRange, 0.25f, pulseWidthAttributes));
+    layout.add (std::make_unique<AudioParameterInt> (ParameterID { "osc2Octave", 1 }, "Osc 2 Octave",   -2,  2, 0, signedInt ("oct")));
+    layout.add (std::make_unique<AudioParameterInt> (ParameterID { "osc2Semi", 1 },   "Osc 2 Semitone", -12, 12, 0, signedInt ("st")));
+    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { "osc2Detune", 1 }, "Osc 2 Detune",
+                                                        NormalisableRange<float> (-50.0f, 50.0f, 0.1f), 7.0f,
+                                                        AudioParameterFloatAttributes()
+                                                            .withStringFromValueFunction ([] (float v, int)
+                                                            {
+                                                                return (v > 0.0f ? "+" : "") + String (v, 1) + " ct";
+                                                            })));
+    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { "osc2Mix", 1 }, "Osc 2 Mix",
+                                                        NormalisableRange<float> (0.0f, 1.0f), 0.0f,
+                                                        AudioParameterFloatAttributes()
+                                                            .withStringFromValueFunction ([] (float v, int) { return String (roundToInt (v * 100.0f)) + " %"; })
+                                                            .withValueFromStringFunction ([] (const String& text) { return text.getFloatValue() / 100.0f; })));
 
     // Skew 0.3 gives finer resolution at short times
     auto timeRange = NormalisableRange<float> (0.001f, 5.0f, 0.0f, 0.3f);

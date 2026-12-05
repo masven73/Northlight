@@ -44,6 +44,7 @@ public:
     {
         wave      = state.getRawParameterValue ("wave");
         pulseWidth = state.getRawParameterValue ("pulseWidth");
+        osc2PulseWidth = state.getRawParameterValue ("osc2PulseWidth");
         attack    = state.getRawParameterValue ("attack");
         decay     = state.getRawParameterValue ("decay");
         sustain   = state.getRawParameterValue ("sustain");
@@ -57,6 +58,11 @@ public:
         filterRelease   = state.getRawParameterValue ("filterRelease");
         bendRange = state.getRawParameterValue ("bendRange");
         vibRate   = state.getRawParameterValue ("vibRate");
+        osc2Wave   = state.getRawParameterValue ("osc2Wave");
+        osc2Octave = state.getRawParameterValue ("osc2Octave");
+        osc2Semi   = state.getRawParameterValue ("osc2Semi");
+        osc2Detune = state.getRawParameterValue ("osc2Detune");
+        osc2Mix    = state.getRawParameterValue ("osc2Mix");
     }
 
     void prepare (double sampleRate, int maxBlockSize)
@@ -64,6 +70,7 @@ public:
         adsr.setSampleRate (sampleRate);
         filterEnv.setSampleRate (sampleRate);
         smoothedCutoff.reset (sampleRate, 0.02);   // avoids zipper noise when the Cutoff knob is turned
+        smoothedMix.reset (sampleRate, 0.02);      // same for the Osc 2 Mix knob
 
         juce::dsp::ProcessSpec spec { sampleRate, (juce::uint32) maxBlockSize, 1 };
         filter.prepare (spec);
@@ -85,12 +92,14 @@ public:
         noteFrequency = juce::MidiMessage::getMidiNoteInHertz (midiNote);
         level         = velocity;
         phase         = 0.0;
+        phase2        = 0.0;
         vibratoPhase  = 0.0;
         pitchWheelMoved (currentPitchWheelPosition);   // start at the wheel's current position
         vibratoDepth.setCurrentAndTargetValue (modWheel * maxVibratoSemitones);
         filter.reset();
         updateParameters();
         smoothedCutoff.setCurrentAndTargetValue (cutoff->load());   // no glide from the previous note
+        smoothedMix.setCurrentAndTargetValue (osc2Mix->load());
         adsr.noteOn();
         filterEnv.noteOn();
     }
@@ -142,10 +151,17 @@ public:
         for (int i = 0; i < numSamples; ++i)
         {
             const double vibrato   = std::sin (juce::MathConstants<double>::twoPi * vibratoPhase) * vibratoDepth.getNextValue();
-            const double increment = noteFrequency * std::exp2 ((bendSemitones + vibrato) / 12.0) / sampleRate;
+            const double increment  = noteFrequency * std::exp2 ((bendSemitones + vibrato) / 12.0) / sampleRate;
+            const double increment2 = increment * osc2Ratio;   // Osc 2: shifted by octave/semi/detune
 
-            // 1. Oscillator (pitch = note + pitch bend + vibrato)
-            float sample = (float) oscillatorSample (increment) * level;
+            // 1. Oscillators (pitch = note + pitch bend + vibrato), crossfaded by Mix
+            const float mix = smoothedMix.getNextValue();
+            float sample = (float) oscillatorSample (waveform, phase, increment, width);
+
+            if (mix > 0.0f)   // skip Osc 2 entirely while it's not heard
+                sample += mix * ((float) oscillatorSample (waveform2, phase2, increment2, width2) - sample);
+
+            sample *= level;
 
             // 2. Filter: cutoff = knob value, moved up/down by the filter envelope (in octaves)
             const float cutoffHz = smoothedCutoff.getNextValue() * std::exp2 (filterEnv.getNextSample() * envOctaves);
@@ -158,6 +174,10 @@ public:
             phase += increment;
             if (phase >= 1.0)
                 phase -= 1.0;
+
+            // Keeps running even when Mix is 0, so turning Mix up mid-note doesn't click
+            phase2 += increment2;
+            phase2 -= std::floor (phase2);   // can step more than one cycle at very high pitches
 
             vibratoPhase += vibratoIncrement;
             if (vibratoPhase >= 1.0)
@@ -183,6 +203,11 @@ private:
 
         waveform = (int) wave->load();
         width    = pulseWidth->load();
+        width2   = osc2PulseWidth->load();
+
+        waveform2 = (int) osc2Wave->load();
+        osc2Ratio = std::exp2 ((osc2Octave->load() * 12.0 + osc2Semi->load() + osc2Detune->load() / 100.0) / 12.0);
+        smoothedMix.setTargetValue (osc2Mix->load());
     }
 
     // PolyBLEP: smooths the jumps in saw/square/pulse so they don't sound "digital" (aliasing)
@@ -204,21 +229,21 @@ private:
     // Waveform order must match the "wave" parameter's choices
     enum Waveform { sine, saw, square, triangle, pulse, noise };
 
-    double oscillatorSample (double dt)
+    double oscillatorSample (int shape, double p, double dt, double pw)
     {
-        switch (waveform)
+        switch (shape)
         {
             case sine:
-                return std::sin (juce::MathConstants<double>::twoPi * phase);
+                return std::sin (juce::MathConstants<double>::twoPi * p);
 
             case saw:
-                return 2.0 * phase - 1.0 - polyBlep (phase, dt);
+                return 2.0 * p - 1.0 - polyBlep (p, dt);
 
             case square:
             {
-                double v = phase < 0.5 ? 1.0 : -1.0;
-                v += polyBlep (phase, dt);
-                v -= polyBlep (std::fmod (phase + 0.5, 1.0), dt);
+                double v = p < 0.5 ? 1.0 : -1.0;
+                v += polyBlep (p, dt);
+                v -= polyBlep (std::fmod (p + 0.5, 1.0), dt);
                 return v;
             }
 
@@ -226,7 +251,7 @@ private:
             {
                 // Shifted by 3/4 cycle so it starts at 0 going up, like the sine.
                 // Peak at q = 0, valley at q = 0.5; the slope changes by 8 per cycle at each corner.
-                const double q = std::fmod (phase + 0.75, 1.0);
+                const double q = std::fmod (p + 0.75, 1.0);
                 double v = 4.0 * std::abs (q - 0.5) - 1.0;
                 v += 8.0 * dt * (polyBlamp (std::fmod (q + 0.5, 1.0), dt) - polyBlamp (q, dt));
                 return v;
@@ -234,12 +259,12 @@ private:
 
             case pulse:
             {
-                // High for the first 'width' of each cycle. Subtracting the average
+                // High for the first 'pw' (pulse width) of each cycle. Subtracting the average
                 // keeps narrow pulses centred around 0 (no DC offset).
-                double v = phase < width ? 1.0 : -1.0;
-                v += polyBlep (phase, dt);
-                v -= polyBlep (std::fmod (phase + 1.0 - width, 1.0), dt);
-                return v - (2.0 * width - 1.0);
+                double v = p < pw ? 1.0 : -1.0;
+                v += polyBlep (p, dt);
+                v -= polyBlep (std::fmod (p + 1.0 - pw, 1.0), dt);
+                return v - (2.0 * pw - 1.0);
             }
 
             default: // noise: no pitch, the filter and envelopes shape it
@@ -252,6 +277,12 @@ private:
 
     std::atomic<float>* wave      = nullptr;
     std::atomic<float>* pulseWidth = nullptr;
+    std::atomic<float>* osc2PulseWidth = nullptr;
+    std::atomic<float>* osc2Wave   = nullptr;
+    std::atomic<float>* osc2Octave = nullptr;
+    std::atomic<float>* osc2Semi   = nullptr;
+    std::atomic<float>* osc2Detune = nullptr;
+    std::atomic<float>* osc2Mix    = nullptr;
     std::atomic<float>* attack    = nullptr;
     std::atomic<float>* decay     = nullptr;
     std::atomic<float>* sustain   = nullptr;
@@ -281,6 +312,13 @@ private:
     float  pitchWheel    = 0.0f;   // -1..+1
     float  level         = 0.0f;
     int    waveform      = saw;
-    double width         = 0.5;   // pulse width, 0..1 of a cycle
+    double width         = 0.5;   // Osc 1 pulse width, 0..1 of a cycle
+    double width2        = 0.5;   // Osc 2 pulse width
+
+    // Osc 2
+    int    waveform2     = saw;
+    double phase2        = 0.0;
+    double osc2Ratio     = 1.0;   // frequency relative to Osc 1
+    juce::SmoothedValue<float> smoothedMix;
     juce::Random random;          // for the noise waveform
 };

@@ -51,7 +51,7 @@ private:
     void restoreKeyboardFocus();
     void updateWaveControls();
     void drawSection (juce::Graphics&, juce::Rectangle<int> area, const juce::String& title) const;
-    void drawWaveform (juce::Graphics&) const;
+    void drawWaveform (juce::Graphics&, juce::Rectangle<int> area, int waveform, float pulseWidth) const;
 
     DarkLookAndFeel lookAndFeel;   // first: must outlive all components
 
@@ -73,6 +73,12 @@ private:
     float shownPulseWidth = -1.0f;                   // width the waveform picture was drawn with
     static constexpr int pulseWaveIndex = 4;         // "Pulse" in the wave parameter's choices
 
+    juce::ComboBox osc2WaveBox;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> osc2WaveAttachment;
+    Knob osc2PulseWidthKnob, osc2Octave, osc2Semi, osc2Detune, osc2Mix;
+    std::atomic<float>* osc2PulseWidthParam = nullptr;
+    float shownOsc2PulseWidth = -1.0f;
+
     Knob attack, decay, sustain, release;
     Knob cutoff, resonance, filterEnvAmount;
     Knob filterAttack, filterDecay, filterSustain, filterRelease;
@@ -85,7 +91,8 @@ private:
     const bool isStandalone;
     int focusCountdown = 0;   // timer ticks until the keyboard grabs focus (standalone only)
 
-    juce::Rectangle<int> oscArea, envArea, wheelsArea, filterArea, filterEnvArea, outArea, waveDisplay;
+    juce::Rectangle<int> oscArea, osc2Area, envArea, filterArea, filterEnvArea, wheelsArea, outArea;
+    juce::Rectangle<int> waveDisplay, osc2Display;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SimpleSynthEditor)
 };

@@ -67,6 +67,47 @@ namespace
                                { "cutoff", 500.0f }, { "resonance", 3.5f }, { "filterEnvAmount", 2.5f },
                                { "filterAttack", 3.0f }, { "filterDecay", 3.0f }, { "filterSustain", 0.2f }, { "filterRelease", 2.0f },
                                { "gain", -10.0f } } },
+
+            // ---- Two oscillators ----
+
+            // Two saws a few cents apart: they drift in and out of phase, which sounds wide
+            { "Supersaw Lead",  { { "wave", 1.0f }, { "osc2Wave", 1.0f }, { "osc2Detune", 12.0f }, { "osc2Mix", 0.5f },
+                                  { "attack", 0.005f }, { "decay", 0.3f }, { "sustain", 0.85f }, { "release", 0.3f },
+                                  { "cutoff", 6000.0f }, { "resonance", 0.9f }, { "filterEnvAmount", 1.0f },
+                                  { "filterAttack", 0.001f }, { "filterDecay", 0.5f }, { "filterSustain", 0.5f }, { "filterRelease", 0.3f },
+                                  { "vibRate", 5.5f }, { "gain", -15.0f } } },
+
+            // Square an octave below the saw adds weight underneath
+            { "Fat Bass",       { { "wave", 1.0f }, { "osc2Wave", 2.0f }, { "osc2Octave", -1.0f }, { "osc2Detune", 5.0f }, { "osc2Mix", 0.45f },
+                                  { "attack", 0.002f }, { "decay", 0.3f }, { "sustain", 0.8f }, { "release", 0.08f },
+                                  { "cutoff", 300.0f }, { "resonance", 1.5f }, { "filterEnvAmount", 3.5f },
+                                  { "filterAttack", 0.001f }, { "filterDecay", 0.25f }, { "filterSustain", 0.1f }, { "filterRelease", 0.1f } } },
+
+            // Osc 2 a fifth up (7 semitones): every key plays a power chord
+            { "Fifths Pad",     { { "wave", 1.0f }, { "osc2Wave", 1.0f }, { "osc2Semi", 7.0f }, { "osc2Detune", 4.0f }, { "osc2Mix", 0.5f },
+                                  { "attack", 0.6f }, { "decay", 1.0f }, { "sustain", 0.8f }, { "release", 1.5f },
+                                  { "cutoff", 700.0f }, { "resonance", 0.9f }, { "filterEnvAmount", 2.0f },
+                                  { "filterAttack", 1.2f }, { "filterDecay", 2.0f }, { "filterSustain", 0.5f }, { "filterRelease", 1.5f },
+                                  { "gain", -15.0f } } },
+
+            // A little noise under a triangle sounds like breath
+            { "Breathy Flute",  { { "wave", 3.0f }, { "osc2Wave", 5.0f }, { "osc2Mix", 0.15f },
+                                  { "attack", 0.08f }, { "decay", 0.3f }, { "sustain", 0.85f }, { "release", 0.25f },
+                                  { "cutoff", 3500.0f }, { "resonance", 0.707f }, { "vibRate", 5.0f } } },
+
+            // Sine plus a square an octave up, no filter movement: simple organ
+            { "Organ",          { { "wave", 0.0f }, { "osc2Wave", 2.0f }, { "osc2Octave", 1.0f }, { "osc2Detune", 0.0f }, { "osc2Mix", 0.35f },
+                                  { "attack", 0.005f }, { "decay", 0.1f }, { "sustain", 1.0f }, { "release", 0.08f },
+                                  { "cutoff", 4000.0f }, { "resonance", 0.707f }, { "gain", -14.0f } } },
+
+            // Narrow pulse (thin, reedy) + wider detuned pulse (fuller): the two drift
+            // against each other, close to the shimmer of an analog pulse-width pad
+            { "Pulse Pad",      { { "wave", 4.0f }, { "pulseWidth", 0.15f },
+                                  { "osc2Wave", 4.0f }, { "osc2PulseWidth", 0.4f }, { "osc2Detune", 9.0f }, { "osc2Mix", 0.5f },
+                                  { "attack", 0.3f }, { "decay", 0.8f }, { "sustain", 0.8f }, { "release", 1.0f },
+                                  { "cutoff", 1500.0f }, { "resonance", 1.0f }, { "filterEnvAmount", 1.5f },
+                                  { "filterAttack", 0.6f }, { "filterDecay", 1.5f }, { "filterSustain", 0.4f }, { "filterRelease", 1.0f },
+                                  { "vibRate", 4.5f }, { "gain", -14.0f } } },
         };
 
         return presets;
