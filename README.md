@@ -26,6 +26,8 @@ Mixed in with Osc 1. It is silent until you turn up Mix.
 
 ### Amp Envelope
 - **Attack**, **Decay**, **Sustain**, **Release**: the volume envelope of each note.
+- **Velocity**: how much velocity sets the volume, 0–100 %. At 100 % (the default) soft notes are quiet
+  and hard notes loud; at 0 % every note plays at full level, like an organ. Takes effect from the next note.
 
 ### Voice
 How notes are played.
@@ -95,12 +97,14 @@ like a tape or analog delay.
   at 50 % both are at full level; above that the dry sound fades out, until 100 % is echoes only.
 
 ### Reverb
-A room reverb (JUCE's Freeverb).
+A room reverb (JUCE's Freeverb), with its level compensated for room size: Mix gives about the same
+amount of reverb whatever the Size (on its own, Freeverb gets about 10 dB louder from the smallest to the
+largest room). Size 50 % sounds exactly as in version 1.0.0.
 - **Size**: room size, from a small room to a long hall.
 - **Damping**: how quickly the high frequencies die away. More damping gives a darker, softer room.
 - **Mix**: works like the delay's Mix: 0 % off, 50 % full dry plus full reverb, 100 % reverb only.
 
-A big room fed a long, loud sound builds up louder than the dry sound, so lower Gain if the output clips.
+A long, loud sound still builds up in the reverb, so lower Gain if the output clips.
 
 ### Output
 - **Gain**: master volume, −48 to 0 dB. Comes after the effects.
@@ -166,7 +170,7 @@ A minimal Visual Studio 2026 solution without CMake. JUCE 9.0.6 (only the module
   - `GUI/`: the window. `PluginEditor` lays out the panels; `PresetBar`, `Knob` and `Wheel` are its parts;
     `DarkLookAndFeel.h` has the colours and knob drawing
   - `Presets/`: `PresetManager` loads and saves presets; `FactoryPresets.cpp` holds the built-in ones
-- `Tests/`: the unit tests (presets, saved state, oscillator, LFO, voice modes and glide, filter, chorus, delay and reverb)
+- `Tests/`: the unit tests (presets, saved state, oscillator, LFO, voice modes and glide, filter, amp velocity, chorus, delay and reverb)
 
 Includes are written from `Source/`, e.g. `#include "DSP/SynthVoice.h"`. Add new source files to
 `Northlight.vcxproj` (ItemGroup "Project source") and to the matching filter in `Northlight.vcxproj.filters`,
@@ -184,7 +188,7 @@ From the command line (Developer PowerShell for VS 2026):
 ## Tests
 The solution also builds `bin/<Config>/Tests/Northlight_Tests.exe`. Run it after a change: it checks every
 factory preset (values in range, renders without blowing up, clipping or hanging notes), saving and loading
-presets and plugin state, the oscillator, LFO and effects, the voice modes and glide, and the filter types, drive and velocity. "ALL TESTS PASSED" and exit code 0 means everything passed.
+presets and plugin state, the oscillator, LFO and effects, the voice modes and glide, the filter types, drive and velocity, and amp velocity. "ALL TESTS PASSED" and exit code 0 means everything passed.
 Pass a category to run only part of it: `Northlight_Tests.exe Presets` (or `State`, `DSP`).
 
 ## Output

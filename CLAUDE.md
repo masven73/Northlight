@@ -83,7 +83,9 @@ that links the same Northlight library as the plugin. Tests live in `Tests/`, on
   peak and click measurements) for tests that listen to the output.
 - `ChorusTests.cpp`: `Chorus` on its own (mix 0 untouched, delay, stereo width, tail) and in the synth.
 - `DelayTests.cpp`: `Delay` (mix 0 untouched, echo timing, feedback, ping-pong, Tone, stability, tail, smooth time changes).
-- `ReverbTests.cpp`: `Reverb` (mix 0 untouched, width, Size, no runaway, tail) and `EffectChain` (reported tail, Mix 0 changes nothing).
+- `ReverbTests.cpp`: `Reverb` (mix 0 untouched, width, Size, no runaway, tail, Size 50 % identical to 1.0.0,
+  level about constant across Size/Damping) and `EffectChain` (reported tail, Mix 0 changes nothing).
+- `AmpTests.cpp`: Amp Velocity (100 % = 1.0.0 behaviour, 0 % = full level, in between).
 
 Run them (Debug, so assertions are on) after every change; exit code 0 and "ALL TESTS PASSED" = pass:
 

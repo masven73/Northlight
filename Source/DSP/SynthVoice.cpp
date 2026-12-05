@@ -29,6 +29,7 @@ SynthVoice::SynthVoice (juce::AudioProcessorValueTreeState& state, const float& 
     filterType      = get (ParamID::filterType);
     filterDrive     = get (ParamID::filterDrive);
     filterVelocity  = get (ParamID::filterVelocity);
+    ampVelocity     = get (ParamID::ampVelocity);
     filterAttack    = get (ParamID::filterAttack);
     filterDecay     = get (ParamID::filterDecay);
     filterSustain   = get (ParamID::filterSustain);
@@ -78,7 +79,7 @@ void SynthVoice::startNote (int midiNote, float velocity, juce::SynthesiserSound
 
     if (! continuing)
     {
-        smoothedLevel.setCurrentAndTargetValue (velocity);
+        smoothedLevel.setCurrentAndTargetValue (getLevel (velocity));
         osc1.reset();
         osc2.reset();
         vibratoPhase = 0.0;
@@ -91,7 +92,7 @@ void SynthVoice::startNote (int midiNote, float velocity, juce::SynthesiserSound
     }
     else if (retrigger)
     {
-        smoothedLevel.setTargetValue (velocity);   // a legato note keeps the level its phrase started with
+        smoothedLevel.setTargetValue (getLevel (velocity));   // a legato note keeps the level its phrase started with
     }
 
     if (retrigger)
@@ -266,6 +267,15 @@ void SynthVoice::updateParameters()
 float SynthVoice::getCutoffTarget() const
 {
     return cutoff->load() * std::exp2 (filterVelocity->load() * maxVelocityOctaves * (noteVelocity - 1.0f));
+}
+
+// Note level from velocity, set when the note starts. Amp Velocity 100 %: the level is the velocity
+// (as in 1.0.0); 0 %: every note plays at full level; in between, soft notes are less quiet.
+float SynthVoice::getLevel (float velocity) const
+{
+    const float sensitivity = ampVelocity->load();
+    return sensitivity >= 1.0f ? velocity   // exactly the 1.0.0 level, no rounding difference
+                               : 1.0f - sensitivity * (1.0f - velocity);
 }
 
 // juce::ADSR::setParameters recalculates the release speed from the sustain level, replacing

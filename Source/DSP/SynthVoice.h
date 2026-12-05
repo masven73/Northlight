@@ -57,6 +57,7 @@ private:
     void updateEnvelope (juce::ADSR&, const juce::ADSR::Parameters&);
     void startGlide (int midiNote, bool allowGlide);
     float getCutoffTarget() const;
+    float getLevel (float velocity) const;
 
     // Drive: soft saturation, tanh (g x) / tanh (g). As g goes to 0 this becomes x itself, so the knob fades in
     // from a clean signal; a full-level peak (x = 1) stays at 1 whatever the drive, so it thickens rather than boosts.
@@ -99,6 +100,7 @@ private:
     std::atomic<float>* filterType      = nullptr;
     std::atomic<float>* filterDrive     = nullptr;
     std::atomic<float>* filterVelocity  = nullptr;
+    std::atomic<float>* ampVelocity     = nullptr;
     std::atomic<float>* filterAttack    = nullptr;
     std::atomic<float>* filterDecay     = nullptr;
     std::atomic<float>* filterSustain   = nullptr;

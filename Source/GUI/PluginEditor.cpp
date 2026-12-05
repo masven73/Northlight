@@ -24,7 +24,7 @@ namespace
     constexpr int menuSectionWidth (int numKnobs) { return menuW + sectionWidth (numKnobs); }
 
     // Three rows of sections: the sound sources, shaping and modulation, then effects and output.
-    //   Osc 1 (picture + Width) | Osc 2 (picture + Width + 4) | Amp Envelope (4) | Voice (menu + Glide)
+    //   Osc 1 (picture + Width) | Osc 2 (picture + Width + 4) | Amp Envelope (4 + Velocity) | Voice (menu + Glide)
     //   Filter (menu + 5) | Filter Envelope (4) | LFO (menus + 2)
     //   Wheels (2) | Chorus (3) | Delay (menu + 4) | Reverb (3) | Output (1)
     // Wheels sits above the on-screen pitch and mod wheels it sets up.
@@ -34,7 +34,7 @@ namespace
     constexpr int lfoW    = menuSectionWidth (2);   // shape/target menus + Rate + Depth
     constexpr int delayW  = menuSectionWidth (4);   // mode menu + Time, Feedback, Tone, Mix
     constexpr int voiceW  = menuSectionWidth (1);   // mode menu + Glide
-    constexpr int topRowW    = oscW + sectionWidth (6) + sectionWidth (4) + voiceW + 3 * gap;
+    constexpr int topRowW    = oscW + sectionWidth (6) + sectionWidth (5) + voiceW + 3 * gap;
     constexpr int middleRowW = filterW + sectionWidth (4) + lfoW + 2 * gap;
     constexpr int bottomRowW = sectionWidth (2) + sectionWidth (3) + delayW + sectionWidth (3) + sectionWidth (1) + 4 * gap;
     constexpr int rowW = juce::jmax (topRowW, middleRowW, bottomRowW);
@@ -58,6 +58,7 @@ NorthlightEditor::NorthlightEditor (NorthlightProcessor& p)
       decay     (p.apvts, ParamID::decay,     "Decay"),
       sustain   (p.apvts, ParamID::sustain,   "Sustain"),
       release   (p.apvts, ParamID::release,   "Release"),
+      ampVelocity (p.apvts, ParamID::ampVelocity, "Velocity"),
       cutoff    (p.apvts, ParamID::cutoff,    "Cutoff"),
       resonance (p.apvts, ParamID::resonance, "Resonance"),
       filterEnvAmount (p.apvts, ParamID::filterEnvAmount, "Env Amount"),
@@ -126,6 +127,7 @@ NorthlightEditor::NorthlightEditor (NorthlightProcessor& p)
 
     filterTypeAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (p.apvts, ParamID::filterType, filterTypeBox);
     filterDrive.setTooltip ("Saturation before the filter. Harder notes drive harder.");
+    ampVelocity.setTooltip ("How much velocity sets the volume. At 0 % every note plays at full level.");
     filterVelocity.setTooltip ("How much softer notes close the filter. The Cutoff knob is where the hardest notes play.");
 
     lfoShapeAttachment  = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (p.apvts, ParamID::lfoShape,  lfoShapeBox);
@@ -135,7 +137,7 @@ NorthlightEditor::NorthlightEditor (NorthlightProcessor& p)
     voiceModeBox.setTooltip ("Poly: chords. Mono: one note at a time. Legato: one note, and notes played "
                              "while another key is held slide without a new attack");
 
-    for (auto* knob : { &lfoRateKnob, &lfoDepthKnob, &osc2Octave, &osc2Semi, &osc2Detune, &osc2Mix, &attack, &decay, &sustain, &release, &cutoff, &resonance, &filterEnvAmount, &filterDrive, &filterVelocity,
+    for (auto* knob : { &lfoRateKnob, &lfoDepthKnob, &osc2Octave, &osc2Semi, &osc2Detune, &osc2Mix, &attack, &decay, &sustain, &release, &ampVelocity, &cutoff, &resonance, &filterEnvAmount, &filterDrive, &filterVelocity,
                         &filterAttack, &filterDecay, &filterSustain, &filterRelease, &bendRange, &vibRate, &chorusRate, &chorusDepth, &chorusMix,
                         &delayTime, &delayFeedback, &delayTone, &delayMix, &reverbSize, &reverbDamping, &reverbMix, &gain, &glide })
         addAndMakeVisible (knob);
@@ -367,7 +369,7 @@ void NorthlightEditor::resized()
     auto row = area.removeFromTop (sectionH);
     oscArea  = row.removeFromLeft (oscW);             row.removeFromLeft (gap);
     osc2Area = row.removeFromLeft (sectionWidth (6)); row.removeFromLeft (gap);
-    envArea  = row.removeFromLeft (sectionWidth (4)); row.removeFromLeft (gap);
+    envArea  = row.removeFromLeft (sectionWidth (5)); row.removeFromLeft (gap);
     voiceArea = row;
 
     area.removeFromTop (gap);
@@ -427,7 +429,7 @@ void NorthlightEditor::resized()
         }
     };
 
-    layoutKnobs (content (envArea),       { &attack, &decay, &sustain, &release });
+    layoutKnobs (content (envArea),       { &attack, &decay, &sustain, &release, &ampVelocity });
 
     // Voice: Mode menu, then Glide
     auto voice = content (voiceArea);

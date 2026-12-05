@@ -53,6 +53,7 @@
     <ClCompile Include="Tests\ReverbTests.cpp" />
     <ClCompile Include="Tests\VoiceModeTests.cpp" />
     <ClCompile Include="Tests\FilterTests.cpp" />
+    <ClCompile Include="Tests\AmpTests.cpp" />
     <ClCompile Include="Tests\PresetTests.cpp" />
     <ClCompile Include="Tests\StateTests.cpp" />
     <ClInclude Include="Tests\TestHelpers.h" />

@@ -134,6 +134,88 @@ public:
                         + " dBFS, from full-scale noise at " + juce::String (juce::Decibels::gainToDecibels (0.577f), 1) + " dBFS RMS");
         }
 
+        beginTest ("Size 50 % (the default) sounds exactly as in 1.0.0 (no level compensation there)");
+        {
+            Reverb reverb;
+            reverb.setParameters (0.5f, 0.3f, 0.4f);
+            reverb.prepare (testSampleRate);
+
+            // 1.0.0: juce::Reverb with the mix law's levels and nothing else
+            juce::Reverb original;
+            juce::Reverb::Parameters p;
+            p.roomSize = 0.5f; p.damping = 0.3f; p.width = 1.0f;
+            p.dryLevel = 0.5f; p.wetLevel = 0.33f * 0.8f;
+            original.setParameters (p);
+            original.setSampleRate (testSampleRate);
+            original.reset();
+
+            juce::Random random (6);
+            int different = 0;
+            for (int b = 0; b < 100; ++b)
+            {
+                juce::AudioBuffer<float> block (2, testBlockSize), expected (2, testBlockSize);
+                for (int i = 0; i < testBlockSize; ++i)
+                {
+                    const float v = i < 200 && b % 10 == 0 ? random.nextFloat() * 2.0f - 1.0f : 0.0f;
+                    block.setSample (0, i, v);
+                    block.setSample (1, i, v);
+                }
+                expected.makeCopyOf (block);
+
+                reverb.process (block);
+                original.processStereo (expected.getWritePointer (0), expected.getWritePointer (1), testBlockSize);
+
+                for (int ch = 0; ch < 2; ++ch)
+                    for (int i = 0; i < testBlockSize; ++i)
+                        different += block.getSample (ch, i) != expected.getSample (ch, i) ? 1 : 0;
+            }
+            expectEquals (different, 0, "samples differ from 1.0.0");
+        }
+
+        // Freeverb alone gets about 10 dB louder from the smallest to the largest room (with a synth-like
+        // sound). With the compensation, Mix gives about the same amount of reverb at any Size and Damping.
+        beginTest ("The reverb's level hardly changes with Size and Damping");
+        {
+            auto heldChordLevel = [] (float size, float damping)
+            {
+                Reverb reverb;
+                reverb.setParameters (size, damping, 1.0f);   // reverb only
+                reverb.prepare (testSampleRate);
+
+                double sum = 0.0;
+                int count = 0;
+                for (int start = 0; start < seconds (8.0); start += testBlockSize)
+                {
+                    juce::AudioBuffer<float> block (2, testBlockSize);
+                    for (int i = 0; i < testBlockSize; ++i)
+                    {
+                        double v = 0.0;
+                        for (const double hz : { 110.0, 138.6, 164.8, 220.0 })   // a held chord of saws
+                            v += 0.25 * (2.0 * std::fmod (hz * (start + i) / testSampleRate, 1.0) - 1.0);
+                        block.setSample (0, i, (float) v);
+                        block.setSample (1, i, (float) v);
+                    }
+
+                    reverb.process (block);
+
+                    if (start >= seconds (6.0))   // built up to its steady level
+                        for (int ch = 0; ch < 2; ++ch, count += testBlockSize)
+                            for (int i = 0; i < testBlockSize; ++i)
+                                sum += (double) block.getSample (ch, i) * block.getSample (ch, i);
+                }
+                return 10.0 * std::log10 (sum / count);
+            };
+
+            const double reference = heldChordLevel (0.5f, 0.5f);
+            for (const float damping : { 0.0f, 0.5f, 1.0f })
+                for (const float size : { 0.0f, 0.2f, 0.4f, 0.6f, 0.8f, 1.0f })
+                {
+                    const double difference = heldChordLevel (size, damping) - reference;
+                    expect (std::abs (difference) < 1.5, "size " + juce::String (size, 1) + ", damping " + juce::String (damping, 1)
+                                                            + ": " + juce::String (difference, 1) + " dB from size 0.5");
+                }
+        }
+
         beginTest ("The reverb fades below -60 dB within the reported tail");
         for (const float size : { 0.2f, 0.6f, 1.0f })
         {

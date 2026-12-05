@@ -43,7 +43,7 @@ private:
     std::atomic<float>* osc2PulseWidthParam = nullptr;
     float shownOsc2PulseWidth = -1.0f;
 
-    Knob attack, decay, sustain, release;
+    Knob attack, decay, sustain, release, ampVelocity;
     juce::ComboBox filterTypeBox;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> filterTypeAttachment;
     Knob cutoff, resonance, filterEnvAmount, filterDrive, filterVelocity;

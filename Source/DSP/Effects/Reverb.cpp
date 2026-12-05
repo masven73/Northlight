@@ -11,6 +11,21 @@ namespace
     constexpr double combFeedbackScale  = 0.28;
     constexpr double combFeedbackOffset = 0.7;
     constexpr double longestCombSeconds = (1617.0 + 23.0) / 44100.0;
+
+    // How much louder juce::Reverb's output gets with room size, in dB relative to Size 50 %, for Size
+    // 0, 0.1, ... 1. Measured with a held chord of saws (a synth-like spectrum); Damping changes it by
+    // less than 1 dB, so it isn't taken into account.
+    constexpr float sizeLoudnessDb[] = { -3.0f, -2.6f, -2.0f, -1.5f, -0.8f, 0.0f, 0.9f, 1.9f, 3.2f, 4.7f, 6.6f };
+
+    // Level compensation: bigger rooms don't come out louder, smaller ones not quieter.
+    // Exactly 1 at Size 50 % (the default), so that sounds the same as in 1.0.0.
+    float sizeCompensation (float size)
+    {
+        const float position = juce::jlimit (0.0f, 1.0f, size) * 10.0f;
+        const int   index    = juce::jmin (9, (int) position);
+        const float db       = juce::jmap (position - (float) index, sizeLoudnessDb[index], sizeLoudnessDb[index + 1]);
+        return db == 0.0f ? 1.0f : juce::Decibels::decibelsToGain (-db);
+    }
 }
 
 juce::Reverb::Parameters Reverb::makeParameters (float size, float damping, float mix)
@@ -23,7 +38,7 @@ juce::Reverb::Parameters Reverb::makeParameters (float size, float damping, floa
 
     // Same mix law as the delay: dry stays full up to 50 %, the reverb reaches full level at 50 %
     p.dryLevel = fullDryLevel * juce::jmin (1.0f, 2.0f * (1.0f - mix));
-    p.wetLevel = fullWetLevel * juce::jmin (1.0f, 2.0f * mix);
+    p.wetLevel = fullWetLevel * juce::jmin (1.0f, 2.0f * mix) * sizeCompensation (p.roomSize);
     return p;
 }
 

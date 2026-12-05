@@ -5,6 +5,8 @@
 //==============================================================================
 // Stereo reverb, built on juce::Reverb (the classic Freeverb design: parallel comb filters
 // into all-pass filters, with slightly different lengths left and right for width).
+// The reverb's level is compensated for room size, so Mix gives about the same amount of reverb
+// whatever the Size (Freeverb on its own gets about 10 dB louder from the smallest to the largest room).
 //
 // Call prepare() before use; process() is real-time safe (no allocation).
 class Reverb

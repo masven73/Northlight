@@ -224,6 +224,10 @@ juce::AudioProcessorValueTreeState::ParameterLayout NorthlightProcessor::createP
                                                         NormalisableRange<float> (0.0f, 1.0f), 0.0f, percentAttributes));
     layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::filterVelocity, 2 }, "Filter Velocity",
                                                         NormalisableRange<float> (0.0f, 1.0f), 0.0f, percentAttributes));
+
+    // How much velocity sets the volume. 100 % by default: in 1.0.0 velocity always set the volume fully.
+    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::ampVelocity, 2 }, "Amp Velocity",
+                                                        NormalisableRange<float> (0.0f, 1.0f), 1.0f, percentAttributes));
     return layout;
 }
 

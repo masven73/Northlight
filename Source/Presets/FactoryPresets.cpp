@@ -45,7 +45,7 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                            { filterAttack, 1.5f }, { filterDecay, 2.0f }, { filterSustain, 0.5f }, { filterRelease, 1.5f },
                            { lfoShape, LfoShape::sine }, { lfoTarget, LfoTarget::cutoff }, { lfoRate, 0.25f }, { lfoDepth, 0.15f },
                            { chorusRate, 0.4f }, { chorusDepth, 0.7f }, { chorusMix, 0.5f },
-                           { reverbSize, 0.8f }, { reverbDamping, 0.5f }, { reverbMix, 0.3f },
+                           { reverbSize, 0.8f }, { reverbDamping, 0.5f }, { reverbMix, 0.43f },
                            { vibRate, 4.5f }, { gain, -15.0f } } },
 
         // Square with a quiet saw an octave up for extra bite; a dotted-eighth ping-pong echo (375 ms = 120 BPM).
@@ -72,7 +72,7 @@ const std::vector<FactoryPreset>& getFactoryPresets()
         { "Flute",       { { wave, Waveform::triangle },
                            { attack, 0.08f }, { decay, 0.3f }, { sustain, 0.85f }, { release, 0.25f },
                            { cutoff, 3000.0f }, { resonance, 0.707f }, { vibRate, 5.0f },
-                           { reverbSize, 0.6f }, { reverbDamping, 0.6f }, { reverbMix, 0.25f },
+                           { reverbSize, 0.6f }, { reverbDamping, 0.6f }, { reverbMix, 0.28f },
                            { voiceMode, VoiceMode::legato } } },
 
         // Narrow pulse: thin, nasal, 8-bit style. A slow LFO nudges the width for a little movement.
@@ -97,7 +97,7 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                            { cutoff, 500.0f }, { resonance, 3.5f }, { filterEnvAmount, 2.5f },
                            { filterAttack, 3.0f }, { filterDecay, 3.0f }, { filterSustain, 0.2f }, { filterRelease, 2.0f },
                            { lfoShape, LfoShape::sine }, { lfoTarget, LfoTarget::cutoff }, { lfoRate, 0.2f }, { lfoDepth, 0.3f },
-                           { reverbSize, 0.9f }, { reverbDamping, 0.7f }, { reverbMix, 0.35f },
+                           { reverbSize, 0.9f }, { reverbDamping, 0.7f }, { reverbMix, 0.5f },
                            { gain, -12.0f } } },   // the reverb adds to the noise peaks
 
         // ---- Two oscillators ----
@@ -112,7 +112,7 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                               { filterAttack, 0.001f }, { filterDecay, 0.5f }, { filterSustain, 0.5f }, { filterRelease, 0.3f },
                               { chorusRate, 0.8f }, { chorusDepth, 0.35f }, { chorusMix, 0.35f },
                               { delayMode, DelayMode::pingPong }, { delayTime, 250.0f }, { delayFeedback, 0.3f }, { delayTone, 5000.0f }, { delayMix, 0.2f },
-                              { reverbSize, 0.6f }, { reverbDamping, 0.4f }, { reverbMix, 0.2f },
+                              { reverbSize, 0.6f }, { reverbDamping, 0.4f }, { reverbMix, 0.22f },
                               { voiceMode, VoiceMode::legato }, { glide, 0.1f },
                               { vibRate, 5.5f }, { gain, -15.0f } } },
 
@@ -133,7 +133,7 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                               { filterAttack, 1.2f }, { filterDecay, 2.0f }, { filterSustain, 0.5f }, { filterRelease, 1.5f },
                               { lfoShape, LfoShape::triangle }, { lfoTarget, LfoTarget::cutoff }, { lfoRate, 0.15f }, { lfoDepth, 0.2f },
                               { chorusRate, 0.5f }, { chorusDepth, 0.5f }, { chorusMix, 0.4f },
-                              { reverbSize, 0.85f }, { reverbDamping, 0.4f }, { reverbMix, 0.3f },
+                              { reverbSize, 0.85f }, { reverbDamping, 0.4f }, { reverbMix, 0.47f },
                               { gain, -15.0f } } },
 
         // A little noise under a triangle sounds like breath; a slightly bigger room than Flute.
@@ -141,7 +141,7 @@ const std::vector<FactoryPreset>& getFactoryPresets()
         { "Breathy Flute",  { { wave, Waveform::triangle }, { osc2Wave, Waveform::noise }, { osc2Mix, 0.15f },
                               { attack, 0.08f }, { decay, 0.3f }, { sustain, 0.85f }, { release, 0.25f },
                               { cutoff, 3500.0f }, { resonance, 0.707f }, { vibRate, 5.0f },
-                              { reverbSize, 0.7f }, { reverbDamping, 0.6f }, { reverbMix, 0.3f },
+                              { reverbSize, 0.7f }, { reverbDamping, 0.6f }, { reverbMix, 0.37f },
                               { voiceMode, VoiceMode::legato }, { glide, 0.04f } } },
 
         // Sine plus a square an octave up, no filter movement: simple organ
@@ -159,7 +159,7 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                               { cutoff, 1500.0f }, { resonance, 1.0f }, { filterEnvAmount, 1.5f },
                               { filterAttack, 0.6f }, { filterDecay, 1.5f }, { filterSustain, 0.4f }, { filterRelease, 1.0f },
                               { chorusRate, 0.6f }, { chorusDepth, 0.6f }, { chorusMix, 0.5f },
-                              { reverbSize, 0.75f }, { reverbDamping, 0.5f }, { reverbMix, 0.25f },
+                              { reverbSize, 0.75f }, { reverbDamping, 0.5f }, { reverbMix, 0.34f },
                               { vibRate, 4.5f }, { gain, -16.0f } } },
 
         // ---- LFO ----
@@ -188,7 +188,7 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                               { cutoff, 2500.0f }, { resonance, 0.8f },
                               { lfoShape, LfoShape::triangle }, { lfoTarget, LfoTarget::pulseWidth }, { lfoRate, 0.6f }, { lfoDepth, 0.8f },
                               { chorusRate, 0.45f }, { chorusDepth, 0.5f }, { chorusMix, 0.45f },
-                              { reverbSize, 0.7f }, { reverbDamping, 0.5f }, { reverbMix, 0.25f },
+                              { reverbSize, 0.7f }, { reverbDamping, 0.5f }, { reverbMix, 0.31f },
                               { gain, -14.0f } } },
 
         // Random LFO on a resonant filter: a new filter step every cycle (sample & hold).
@@ -209,7 +209,7 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                               { filterType, FilterType::highPass }, { cutoff, 600.0f }, { resonance, 1.2f },
                               { lfoShape, LfoShape::triangle }, { lfoTarget, LfoTarget::cutoff }, { lfoRate, 0.12f }, { lfoDepth, 0.25f },
                               { chorusRate, 0.3f }, { chorusDepth, 0.6f }, { chorusMix, 0.5f },
-                              { reverbSize, 0.85f }, { reverbDamping, 0.3f }, { reverbMix, 0.4f },
+                              { reverbSize, 0.85f }, { reverbDamping, 0.3f }, { reverbMix, 0.5f },
                               { gain, -12.0f } } },
 
         // Band-pass filter with high resonance: a vowel-like peak, and a slow LFO moves it like a mouth

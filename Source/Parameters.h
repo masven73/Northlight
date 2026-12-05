@@ -72,6 +72,9 @@ namespace ParamID
     inline constexpr const char* filterType     = "filterType";
     inline constexpr const char* filterDrive    = "filterDrive";
     inline constexpr const char* filterVelocity = "filterVelocity";
+
+    // Amp envelope extra (added after 1.0.0)
+    inline constexpr const char* ampVelocity    = "ampVelocity";
 }
 
 //==============================================================================
