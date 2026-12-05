@@ -1,0 +1,14 @@
+# Text files are stored and checked out with LF line endings, whatever core.autocrlf says
+# (Visual Studio 2026 reads and keeps LF files fine).
+* text=auto eol=lf
+
+# Windows batch files need CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Binary files: never touch
+*.ico binary
+*.png binary
+*.jpg binary
+*.pdf binary
+*.wav binary
