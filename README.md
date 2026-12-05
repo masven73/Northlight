@@ -222,3 +222,16 @@ Windows PC without the Visual C++ Redistributable. Debug builds still use the ru
 
 ## ASIO (standalone)
 Options > Audio/MIDI Settings > Audio device type: ASIO, then pick your driver (e.g. Yamaha Steinberg USB ASIO).
+
+## License
+Copyright (C) 2026 Mathias
+
+Northlight is free software: you can redistribute it and/or modify it under the terms of the
+GNU Affero General Public License as published by the Free Software Foundation, version 3 or (at your option)
+any later version. It is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even
+the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See [LICENSE](LICENSE) for the
+full text.
+
+Northlight is built with [JUCE](https://juce.com) (used under its AGPLv3 option; see `JUCE/LICENSE.md`)
+and the Steinberg SDKs that come with it: the VST3 SDK (MIT licence) and the ASIO SDK (used under its GPLv3
+option; see `JUCE/modules/juce_audio_devices/native/asio/LICENSE.txt`).
