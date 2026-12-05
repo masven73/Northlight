@@ -1,6 +1,6 @@
 #pragma once
 
-#include <juce_core/juce_core.h>
+#include <juce_audio_processors/juce_audio_processors.h>
 
 //==============================================================================
 // Parameter IDs, used everywhere a parameter is looked up (processor, voice, editor, presets).
@@ -75,6 +75,16 @@ namespace ParamID
 
     // Amp envelope extra (added after 1.0.0)
     inline constexpr const char* ampVelocity    = "ampVelocity";
+}
+
+//==============================================================================
+// A parameter's current value, for reading on the audio thread (fetch it once, in a constructor).
+// Every ID above must be in the processor's parameter layout.
+inline std::atomic<float>* getRawParameter (juce::AudioProcessorValueTreeState& state, const char* id)
+{
+    auto* value = state.getRawParameterValue (id);
+    jassert (value != nullptr);   // an ID missing from createParameterLayout()
+    return value;
 }
 
 //==============================================================================

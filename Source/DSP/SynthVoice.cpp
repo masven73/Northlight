@@ -4,43 +4,36 @@
 SynthVoice::SynthVoice (juce::AudioProcessorValueTreeState& state, const float& modWheelSource)
     : modWheel (modWheelSource)
 {
-    auto get = [&state] (const char* id)
-    {
-        auto* p = state.getRawParameterValue (id);
-        jassert (p != nullptr);   // every ID in Parameters.h must be in the parameter layout
-        return p;
-    };
-
-    wave            = get (ParamID::wave);
-    pulseWidth      = get (ParamID::pulseWidth);
-    osc2Wave        = get (ParamID::osc2Wave);
-    osc2PulseWidth  = get (ParamID::osc2PulseWidth);
-    osc2Octave      = get (ParamID::osc2Octave);
-    osc2Semi        = get (ParamID::osc2Semi);
-    osc2Detune      = get (ParamID::osc2Detune);
-    osc2Mix         = get (ParamID::osc2Mix);
-    attack          = get (ParamID::attack);
-    decay           = get (ParamID::decay);
-    sustain         = get (ParamID::sustain);
-    release         = get (ParamID::release);
-    cutoff          = get (ParamID::cutoff);
-    resonance       = get (ParamID::resonance);
-    filterEnvAmount = get (ParamID::filterEnvAmount);
-    filterType      = get (ParamID::filterType);
-    filterDrive     = get (ParamID::filterDrive);
-    filterVelocity  = get (ParamID::filterVelocity);
-    ampVelocity     = get (ParamID::ampVelocity);
-    filterAttack    = get (ParamID::filterAttack);
-    filterDecay     = get (ParamID::filterDecay);
-    filterSustain   = get (ParamID::filterSustain);
-    filterRelease   = get (ParamID::filterRelease);
-    lfoShape        = get (ParamID::lfoShape);
-    lfoTarget       = get (ParamID::lfoTarget);
-    lfoRate         = get (ParamID::lfoRate);
-    lfoDepth        = get (ParamID::lfoDepth);
-    bendRange       = get (ParamID::bendRange);
-    vibRate         = get (ParamID::vibRate);
-    glideTime       = get (ParamID::glide);
+    wave            = getRawParameter (state, ParamID::wave);
+    pulseWidth      = getRawParameter (state, ParamID::pulseWidth);
+    osc2Wave        = getRawParameter (state, ParamID::osc2Wave);
+    osc2PulseWidth  = getRawParameter (state, ParamID::osc2PulseWidth);
+    osc2Octave      = getRawParameter (state, ParamID::osc2Octave);
+    osc2Semi        = getRawParameter (state, ParamID::osc2Semi);
+    osc2Detune      = getRawParameter (state, ParamID::osc2Detune);
+    osc2Mix         = getRawParameter (state, ParamID::osc2Mix);
+    attack          = getRawParameter (state, ParamID::attack);
+    decay           = getRawParameter (state, ParamID::decay);
+    sustain         = getRawParameter (state, ParamID::sustain);
+    release         = getRawParameter (state, ParamID::release);
+    cutoff          = getRawParameter (state, ParamID::cutoff);
+    resonance       = getRawParameter (state, ParamID::resonance);
+    filterEnvAmount = getRawParameter (state, ParamID::filterEnvAmount);
+    filterType      = getRawParameter (state, ParamID::filterType);
+    filterDrive     = getRawParameter (state, ParamID::filterDrive);
+    filterVelocity  = getRawParameter (state, ParamID::filterVelocity);
+    ampVelocity     = getRawParameter (state, ParamID::ampVelocity);
+    filterAttack    = getRawParameter (state, ParamID::filterAttack);
+    filterDecay     = getRawParameter (state, ParamID::filterDecay);
+    filterSustain   = getRawParameter (state, ParamID::filterSustain);
+    filterRelease   = getRawParameter (state, ParamID::filterRelease);
+    lfoShape        = getRawParameter (state, ParamID::lfoShape);
+    lfoTarget       = getRawParameter (state, ParamID::lfoTarget);
+    lfoRate         = getRawParameter (state, ParamID::lfoRate);
+    lfoDepth        = getRawParameter (state, ParamID::lfoDepth);
+    bendRange       = getRawParameter (state, ParamID::bendRange);
+    vibRate         = getRawParameter (state, ParamID::vibRate);
+    glideTime       = getRawParameter (state, ParamID::glide);
 }
 
 void SynthVoice::prepare (double sampleRate, int maxBlockSize)

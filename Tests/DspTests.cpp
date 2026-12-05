@@ -3,7 +3,7 @@
 
 namespace
 {
-    constexpr double sampleRate = 48000.0;
+    constexpr double testSampleRate = 48000.0;
 
     // Upward zero crossings: one per cycle for every waveform here
     int countUpwardCrossings (const std::vector<double>& samples)
@@ -26,7 +26,7 @@ namespace
     std::vector<double> renderOscillator (int shape, double frequency, int numSamples, double pulseWidth = 0.5)
     {
         Oscillator osc;
-        const double increment = frequency / sampleRate;
+        const double increment = frequency / testSampleRate;
         std::vector<double> out;
         out.reserve ((size_t) numSamples);
 
@@ -48,7 +48,7 @@ public:
 
     void runTest() override
     {
-        const int oneSecond = (int) sampleRate;
+        const int oneSecond = (int) testSampleRate;
 
         beginTest ("Every waveform stays in range, also at very high notes");
         for (int shape = 0; shape < Waveform::count; ++shape)
@@ -159,7 +159,7 @@ public:
             const auto out = render (LfoShape::random, 10.0, 1.0);
             juce::SortedSet<int> steps;   // values at the middle of each cycle, rounded
             for (int cycle = 0; cycle < 10; ++cycle)
-                steps.add (juce::roundToInt (out[(size_t) ((cycle + 0.5) * sampleRate / 10.0)] * 1000.0));
+                steps.add (juce::roundToInt (out[(size_t) ((cycle + 0.5) * testSampleRate / 10.0)] * 1000.0));
 
             expect (steps.size() >= 8, juce::String (steps.size()) + " different values in 10 cycles");
         }
@@ -169,13 +169,13 @@ private:
     static std::vector<double> render (int shape, double rate, double seconds)
     {
         Lfo lfo;
-        lfo.prepare (sampleRate);
+        lfo.prepare (testSampleRate);
         lfo.setShape (shape);
         lfo.reset();
 
         std::vector<double> out;
-        for (int i = 0; i < (int) (seconds * sampleRate); ++i)
-            out.push_back (lfo.getNextSample (rate / sampleRate));
+        for (int i = 0; i < (int) (seconds * testSampleRate); ++i)
+            out.push_back (lfo.getNextSample (rate / testSampleRate));
 
         return out;
     }

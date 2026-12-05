@@ -4,6 +4,7 @@
 #include "GUI/DarkLookAndFeel.h"
 #include "GUI/PresetBar.h"
 #include "GUI/Knob.h"
+#include "GUI/Menu.h"
 #include "GUI/Wheel.h"
 
 //==============================================================================
@@ -31,39 +32,33 @@ private:
 
     PresetBar presetBar;   // in the header
 
-    juce::ComboBox waveBox;
-    std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> waveAttachment;
+    // Controls, panel by panel
+    Menu waveMenu;
     Knob pulseWidthKnob;
     std::atomic<float>* pulseWidthParam = nullptr;
     float shownPulseWidth = -1.0f;                   // width the waveform picture was drawn with
 
-    juce::ComboBox osc2WaveBox;
-    std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> osc2WaveAttachment;
+    Menu osc2WaveMenu;
     Knob osc2PulseWidthKnob, osc2Octave, osc2Semi, osc2Detune, osc2Mix;
     std::atomic<float>* osc2PulseWidthParam = nullptr;
     float shownOsc2PulseWidth = -1.0f;
 
     Knob attack, decay, sustain, release, ampVelocity;
-    juce::ComboBox filterTypeBox;
-    std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> filterTypeAttachment;
+    Menu voiceModeMenu;
+    Knob glide;
+
+    Menu filterTypeMenu;
     Knob cutoff, resonance, filterEnvAmount, filterDrive, filterVelocity;
     Knob filterAttack, filterDecay, filterSustain, filterRelease;
-
-    juce::ComboBox lfoShapeBox, lfoTargetBox;
-    std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> lfoShapeAttachment, lfoTargetAttachment;
+    Menu lfoShapeMenu, lfoTargetMenu;
     Knob lfoRateKnob, lfoDepthKnob;
+
     Knob bendRange, vibRate;
     Knob chorusRate, chorusDepth, chorusMix;
-
-    juce::ComboBox delayModeBox;
-    std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> delayModeAttachment;
+    Menu delayModeMenu;
     Knob delayTime, delayFeedback, delayTone, delayMix;
     Knob reverbSize, reverbDamping, reverbMix;
     Knob gain;
-
-    juce::ComboBox voiceModeBox;
-    std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> voiceModeAttachment;
-    Knob glide;
 
     Wheel pitchWheel { true }, modWheel { false };
     juce::MidiKeyboardComponent keyboard;
@@ -72,9 +67,8 @@ private:
     int focusCountdown = 0;   // timer ticks until the keyboard grabs focus (standalone only)
 
     juce::Rectangle<int> oscArea, osc2Area, envArea, voiceArea;
-    juce::Rectangle<int> filterArea, filterEnvArea, lfoArea, wheelsArea;
-    juce::Rectangle<int> chorusArea, delayArea, reverbArea, outArea;
-    juce::Rectangle<int> lfoShapeLabel, lfoTargetLabel, delayModeLabel, voiceModeLabel, filterTypeLabel;
+    juce::Rectangle<int> filterArea, filterEnvArea, lfoArea;
+    juce::Rectangle<int> wheelsArea, chorusArea, delayArea, reverbArea, outArea;
     juce::Rectangle<int> waveDisplay, osc2Display;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (NorthlightEditor)

@@ -14,7 +14,7 @@ README.md has the user-facing guide and the file overview.
   before `startVoice()`. Glide lives in the voice. Effects go in `DSP/Effects/` (`Chorus`, `Delay`, `Reverb`).
   `EffectChain` owns them, reads their parameters, runs them in order (chorus → delay → reverb) from `processBlock`
   after the synth and before Gain, and sums their tails for `getTailLengthSeconds()`. A new effect is added there.
-- `Source/GUI/`: the editor and its components (`PresetBar`, `Knob`, `Wheel`, `DarkLookAndFeel`).
+- `Source/GUI/`: the editor and its components (`PresetBar`, `Knob`, `Menu`, `Wheel`, `DarkLookAndFeel`).
 - `Source/Presets/`: `PresetManager` (load/save) and `FactoryPresets.cpp` (built-in presets).
 
 Conventions:
@@ -55,7 +55,8 @@ braces on their own line, `JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR` in clas
 
 1. `ParamID` constant in `Parameters.h` (plus an enum + names if it's a menu).
 2. Add it to `createParameterLayout()` in `PluginProcessor.cpp`.
-3. Read it where it's used (e.g. `SynthVoice` constructor via `getRawParameterValue`).
+3. Read it where it's used: fetch its pointer once with `getRawParameter (state, ParamID::...)` (in `Parameters.h`),
+   e.g. in the `SynthVoice` or `EffectChain` constructor.
 4. Add its control in `GUI/PluginEditor` and update the README's section for that panel.
 
 ## Building

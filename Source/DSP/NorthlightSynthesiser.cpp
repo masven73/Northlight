@@ -2,9 +2,8 @@
 #include "Parameters.h"
 
 NorthlightSynthesiser::NorthlightSynthesiser (juce::AudioProcessorValueTreeState& state)
-    : voiceMode (state.getRawParameterValue (ParamID::voiceMode))
+    : voiceMode (getRawParameter (state, ParamID::voiceMode))
 {
-    jassert (voiceMode != nullptr);
 }
 
 void NorthlightSynthesiser::noteOn (int midiChannel, int midiNoteNumber, float velocity)

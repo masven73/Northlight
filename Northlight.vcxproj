@@ -64,6 +64,8 @@
     <ClCompile Include="Source\DSP\Effects\EffectChain.cpp" />
     <ClInclude Include="Source\DSP\Effects\EffectChain.h" />
     <!-- GUI -->
+    <ClCompile Include="Source\GUI\Menu.cpp" />
+    <ClInclude Include="Source\GUI\Menu.h" />
     <ClCompile Include="Source\GUI\PluginEditor.cpp" />
     <ClInclude Include="Source\GUI\PluginEditor.h" />
     <ClCompile Include="Source\GUI\PresetBar.cpp" />

@@ -167,7 +167,7 @@ A minimal Visual Studio 2026 solution without CMake. JUCE 9.0.6 (only the module
     `SynthVoice` is one playing note (oscillators, filter, envelopes, modulation, glide),
     built from `Oscillator.h` and `Lfo.h`; `Effects/` has the effects after the synth (`Chorus`, `Delay`,
     `Reverb`) and `EffectChain`, which runs them in order and reads their parameters
-  - `GUI/`: the window. `PluginEditor` lays out the panels; `PresetBar`, `Knob` and `Wheel` are its parts;
+  - `GUI/`: the window. `PluginEditor` lays out the panels; `PresetBar`, `Knob`, `Menu` and `Wheel` are its parts;
     `DarkLookAndFeel.h` has the colours and knob drawing
   - `Presets/`: `PresetManager` loads and saves presets; `FactoryPresets.cpp` holds the built-in ones
 - `Tests/`: the unit tests (presets, saved state, oscillator, LFO, voice modes and glide, filter, amp velocity, chorus, delay and reverb)

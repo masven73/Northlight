@@ -3,24 +3,17 @@
 
 EffectChain::EffectChain (juce::AudioProcessorValueTreeState& state)
 {
-    auto get = [&state] (const char* id)
-    {
-        auto* p = state.getRawParameterValue (id);
-        jassert (p != nullptr);   // every ID in Parameters.h must be in the parameter layout
-        return p;
-    };
-
-    chorusRate    = get (ParamID::chorusRate);
-    chorusDepth   = get (ParamID::chorusDepth);
-    chorusMix     = get (ParamID::chorusMix);
-    delayMode     = get (ParamID::delayMode);
-    delayTime     = get (ParamID::delayTime);
-    delayFeedback = get (ParamID::delayFeedback);
-    delayTone     = get (ParamID::delayTone);
-    delayMix      = get (ParamID::delayMix);
-    reverbSize    = get (ParamID::reverbSize);
-    reverbDamping = get (ParamID::reverbDamping);
-    reverbMix     = get (ParamID::reverbMix);
+    chorusRate    = getRawParameter (state, ParamID::chorusRate);
+    chorusDepth   = getRawParameter (state, ParamID::chorusDepth);
+    chorusMix     = getRawParameter (state, ParamID::chorusMix);
+    delayMode     = getRawParameter (state, ParamID::delayMode);
+    delayTime     = getRawParameter (state, ParamID::delayTime);
+    delayFeedback = getRawParameter (state, ParamID::delayFeedback);
+    delayTone     = getRawParameter (state, ParamID::delayTone);
+    delayMix      = getRawParameter (state, ParamID::delayMix);
+    reverbSize    = getRawParameter (state, ParamID::reverbSize);
+    reverbDamping = getRawParameter (state, ParamID::reverbDamping);
+    reverbMix     = getRawParameter (state, ParamID::reverbMix);
 }
 
 void EffectChain::prepare (double sampleRate, int maxBlockSize)

@@ -41,6 +41,8 @@
     <ClInclude Include="Source\DSP\Effects\Reverb.h"><Filter>DSP\Effects</Filter></ClInclude>
     <ClCompile Include="Source\DSP\Effects\EffectChain.cpp"><Filter>DSP\Effects</Filter></ClCompile>
     <ClInclude Include="Source\DSP\Effects\EffectChain.h"><Filter>DSP\Effects</Filter></ClInclude>
+    <ClCompile Include="Source\GUI\Menu.cpp"><Filter>GUI</Filter></ClCompile>
+    <ClInclude Include="Source\GUI\Menu.h"><Filter>GUI</Filter></ClInclude>
     <ClCompile Include="Source\GUI\PluginEditor.cpp"><Filter>GUI</Filter></ClCompile>
     <ClInclude Include="Source\GUI\PluginEditor.h"><Filter>GUI</Filter></ClInclude>
     <ClCompile Include="Source\GUI\PresetBar.cpp"><Filter>GUI</Filter></ClCompile>

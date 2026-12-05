@@ -6,7 +6,7 @@ NorthlightProcessor::NorthlightProcessor()
       apvts (*this, nullptr, "PARAMETERS", createParameterLayout()),
       synth (apvts)
 {
-    gain = apvts.getRawParameterValue (ParamID::gain);
+    gain = getRawParameter (apvts, ParamID::gain);
 
     for (int i = 0; i < numVoices; ++i)
         synth.addVoice (new SynthVoice (apvts, synth.getModWheel()));
@@ -31,6 +31,13 @@ juce::AudioProcessorValueTreeState::ParameterLayout NorthlightProcessor::createP
     const auto percentAttributes = AudioParameterFloatAttributes()
         .withStringFromValueFunction ([] (float v, int) { return String (roundToInt (v * 100.0f)) + " %"; })
         .withValueFromStringFunction ([] (const String& text) { return text.getFloatValue() / 100.0f; });
+
+    // Most mix, depth and amount knobs: 0..1, shown as 0..100 %
+    auto addPercent = [&] (const char* id, int versionHint, const char* name, float defaultValue)
+    {
+        layout.add (std::make_unique<AudioParameterFloat> (ParameterID { id, versionHint }, name,
+                                                            NormalisableRange<float> (0.0f, 1.0f), defaultValue, percentAttributes));
+    };
 
     layout.add (std::make_unique<AudioParameterChoice> (ParameterID { ParamID::wave, 1 }, "Waveform", Waveform::names, Waveform::saw));
 
@@ -91,16 +98,14 @@ juce::AudioProcessorValueTreeState::ParameterLayout NorthlightProcessor::createP
                                                             {
                                                                 return (v > 0.0f ? "+" : "") + String (v, 1) + " ct";
                                                             })));
-    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::osc2Mix, 1 }, "Osc 2 Mix",
-                                                        NormalisableRange<float> (0.0f, 1.0f), 0.0f, percentAttributes));
+    addPercent (ParamID::osc2Mix, 1, "Osc 2 Mix", 0.0f);
 
     // Skew 0.3 gives finer resolution at short times
     auto timeRange = NormalisableRange<float> (0.001f, 5.0f, 0.0f, 0.3f);
 
     layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::attack, 1 },  "Attack",  timeRange, 0.01f, timeAttributes));
     layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::decay, 1 },   "Decay",   timeRange, 0.2f,  timeAttributes));
-    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::sustain, 1 }, "Sustain",
-                                                        NormalisableRange<float> (0.0f, 1.0f), 0.8f, percentAttributes));
+    addPercent (ParamID::sustain, 1, "Sustain", 0.8f);
     layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::release, 1 }, "Release", timeRange, 0.3f,  timeAttributes));
 
     layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::cutoff, 1 }, "Cutoff",
@@ -122,8 +127,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout NorthlightProcessor::createP
 
     layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::filterAttack, 1 },  "Filter Attack",  timeRange, 0.01f, timeAttributes));
     layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::filterDecay, 1 },   "Filter Decay",   timeRange, 0.4f,  timeAttributes));
-    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::filterSustain, 1 }, "Filter Sustain",
-                                                        NormalisableRange<float> (0.0f, 1.0f), 0.3f, percentAttributes));
+    addPercent (ParamID::filterSustain, 1, "Filter Sustain", 0.3f);
     layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::filterRelease, 1 }, "Filter Release", timeRange, 0.3f,  timeAttributes));
 
     // Pitch wheel range in semitones (each direction)
@@ -149,18 +153,15 @@ juce::AudioProcessorValueTreeState::ParameterLayout NorthlightProcessor::createP
                                                             {
                                                                 return String (v, v < 1.0f ? 2 : 1) + " Hz";
                                                             })));
-    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::lfoDepth, 1 }, "LFO Depth",
-                                                        NormalisableRange<float> (0.0f, 1.0f), 0.0f, percentAttributes));
+    addPercent (ParamID::lfoDepth, 1, "LFO Depth", 0.0f);
 
     // Chorus. Mix 0 by default (off), so older presets and projects sound unchanged.
     layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::chorusRate, 1 }, "Chorus Rate",
                                                         NormalisableRange<float> (0.1f, 5.0f, 0.0f, 0.5f), 0.8f,
                                                         AudioParameterFloatAttributes()
                                                             .withStringFromValueFunction ([] (float v, int) { return String (v, 2) + " Hz"; })));
-    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::chorusDepth, 1 }, "Chorus Depth",
-                                                        NormalisableRange<float> (0.0f, 1.0f), 0.5f, percentAttributes));
-    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::chorusMix, 1 }, "Chorus Mix",
-                                                        NormalisableRange<float> (0.0f, 1.0f), 0.0f, percentAttributes));
+    addPercent (ParamID::chorusDepth, 1, "Chorus Depth", 0.5f);
+    addPercent (ParamID::chorusMix, 1, "Chorus Mix", 0.0f);
 
     // Delay. Mix 0 by default (off).
     layout.add (std::make_unique<AudioParameterChoice> (ParameterID { ParamID::delayMode, 1 }, "Delay Mode",
@@ -182,16 +183,12 @@ juce::AudioProcessorValueTreeState::ParameterLayout NorthlightProcessor::createP
     layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::delayTone, 1 }, "Delay Tone",
                                                         NormalisableRange<float> (500.0f, 20000.0f, 0.0f, 0.3f), 6000.0f,
                                                         cutoffAttributes));
-    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::delayMix, 1 }, "Delay Mix",
-                                                        NormalisableRange<float> (0.0f, 1.0f), 0.0f, percentAttributes));
+    addPercent (ParamID::delayMix, 1, "Delay Mix", 0.0f);
 
     // Reverb. Mix 0 by default (off).
-    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::reverbSize, 1 }, "Reverb Size",
-                                                        NormalisableRange<float> (0.0f, 1.0f), 0.5f, percentAttributes));
-    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::reverbDamping, 1 }, "Reverb Damping",
-                                                        NormalisableRange<float> (0.0f, 1.0f), 0.5f, percentAttributes));
-    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::reverbMix, 1 }, "Reverb Mix",
-                                                        NormalisableRange<float> (0.0f, 1.0f), 0.0f, percentAttributes));
+    addPercent (ParamID::reverbSize, 1, "Reverb Size", 0.5f);
+    addPercent (ParamID::reverbDamping, 1, "Reverb Damping", 0.5f);
+    addPercent (ParamID::reverbMix, 1, "Reverb Mix", 0.0f);
 
     layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::gain, 1 }, "Gain",
                                                         NormalisableRange<float> (-48.0f, 0.0f), -12.0f,
@@ -220,14 +217,11 @@ juce::AudioProcessorValueTreeState::ParameterLayout NorthlightProcessor::createP
     // Filter type, drive and velocity. Low-pass with Drive and Velocity at 0 by default: the 1.0.0 filter.
     layout.add (std::make_unique<AudioParameterChoice> (ParameterID { ParamID::filterType, 2 }, "Filter Type",
                                                          FilterType::names, FilterType::lowPass));
-    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::filterDrive, 2 }, "Filter Drive",
-                                                        NormalisableRange<float> (0.0f, 1.0f), 0.0f, percentAttributes));
-    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::filterVelocity, 2 }, "Filter Velocity",
-                                                        NormalisableRange<float> (0.0f, 1.0f), 0.0f, percentAttributes));
+    addPercent (ParamID::filterDrive, 2, "Filter Drive", 0.0f);
+    addPercent (ParamID::filterVelocity, 2, "Filter Velocity", 0.0f);
 
     // How much velocity sets the volume. 100 % by default: in 1.0.0 velocity always set the volume fully.
-    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::ampVelocity, 2 }, "Amp Velocity",
-                                                        NormalisableRange<float> (0.0f, 1.0f), 1.0f, percentAttributes));
+    addPercent (ParamID::ampVelocity, 2, "Amp Velocity", 1.0f);
     return layout;
 }
 
