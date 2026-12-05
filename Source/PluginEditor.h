@@ -82,6 +82,10 @@ private:
     Knob attack, decay, sustain, release;
     Knob cutoff, resonance, filterEnvAmount;
     Knob filterAttack, filterDecay, filterSustain, filterRelease;
+
+    juce::ComboBox lfoShapeBox, lfoTargetBox;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> lfoShapeAttachment, lfoTargetAttachment;
+    Knob lfoRateKnob, lfoDepthKnob;
     Knob bendRange, vibRate;
     Knob gain;
 
@@ -91,7 +95,8 @@ private:
     const bool isStandalone;
     int focusCountdown = 0;   // timer ticks until the keyboard grabs focus (standalone only)
 
-    juce::Rectangle<int> oscArea, osc2Area, envArea, filterArea, filterEnvArea, wheelsArea, outArea;
+    juce::Rectangle<int> oscArea, osc2Area, envArea, filterArea, filterEnvArea, lfoArea, wheelsArea, outArea;
+    juce::Rectangle<int> lfoShapeLabel, lfoTargetLabel;
     juce::Rectangle<int> waveDisplay, osc2Display;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SimpleSynthEditor)

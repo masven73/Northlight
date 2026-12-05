@@ -21,12 +21,13 @@ namespace
 
     // Two rows of sections:
     //   Osc 1 (picture + Width) | Osc 2 (picture + Width + 4) | Amp Envelope (4)
-    //   Filter (3)              | Filter Envelope (4)         | Wheels (2) | Output (1)
-    // The top row sets the width; Output takes what's left of the bottom row.
+    //   Filter (3) | Filter Envelope (4) | LFO (menus + 2) | Wheels (2) | Output (1)
+    // The longer row sets the width; the last section of each row takes what's left.
     constexpr int oscW = sectionWidth (2);   // waveform picture/menu + Width knob
-    constexpr int rowW = oscW + sectionWidth (6) + sectionWidth (4) + 2 * gap;
-    static_assert (rowW >= sectionWidth (3) + sectionWidth (4) + sectionWidth (2) + sectionWidth (1) + 3 * gap,
-                   "bottom row must fit");
+    constexpr int lfoW = sectionWidth (3);   // shape/target menus + Rate + Depth
+    constexpr int topRowW    = oscW + sectionWidth (6) + sectionWidth (4) + 2 * gap;
+    constexpr int bottomRowW = sectionWidth (3) + sectionWidth (4) + lfoW + sectionWidth (2) + sectionWidth (1) + 4 * gap;
+    constexpr int rowW = juce::jmax (topRowW, bottomRowW);
 
     constexpr int editorW = 2 * margin + rowW;
     constexpr int editorH = headerH + margin + 2 * sectionH + 2 * gap + keyboardH + margin;
@@ -139,6 +140,8 @@ SimpleSynthEditor::SimpleSynthEditor (SimpleSynthProcessor& p)
       filterDecay     (p.apvts, "filterDecay",     "Decay"),
       filterSustain   (p.apvts, "filterSustain",   "Sustain"),
       filterRelease   (p.apvts, "filterRelease",   "Release"),
+      lfoRateKnob     (p.apvts, "lfoRate",         "Rate"),
+      lfoDepthKnob    (p.apvts, "lfoDepth",        "Depth"),
       bendRange (p.apvts, "bendRange", "Bend"),
       vibRate   (p.apvts, "vibRate",   "Vib Rate"),
       gain      (p.apvts, "gain",      "Gain"),
@@ -200,7 +203,20 @@ SimpleSynthEditor::SimpleSynthEditor (SimpleSynthProcessor& p)
     addAndMakeVisible (osc2PulseWidthKnob);
     updateWaveControls();
 
-    for (auto* knob : { &osc2Octave, &osc2Semi, &osc2Detune, &osc2Mix, &attack, &decay, &sustain, &release, &cutoff, &resonance, &filterEnvAmount,
+    // LFO menus: choices come from the parameters
+    for (auto [box, paramID] : { std::pair { &lfoShapeBox, "lfoShape" }, std::pair { &lfoTargetBox, "lfoTarget" } })
+    {
+        if (auto* choice = dynamic_cast<juce::AudioParameterChoice*> (p.apvts.getParameter (paramID)))
+            box->addItemList (choice->choices, 1);
+
+        box->setJustificationType (juce::Justification::centred);
+        addAndMakeVisible (box);
+    }
+
+    lfoShapeAttachment  = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (p.apvts, "lfoShape",  lfoShapeBox);
+    lfoTargetAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (p.apvts, "lfoTarget", lfoTargetBox);
+
+    for (auto* knob : { &lfoRateKnob, &lfoDepthKnob, &osc2Octave, &osc2Semi, &osc2Detune, &osc2Mix, &attack, &decay, &sustain, &release, &cutoff, &resonance, &filterEnvAmount,
                         &filterAttack, &filterDecay, &filterSustain, &filterRelease, &bendRange, &vibRate, &gain })
         addAndMakeVisible (knob);
 
@@ -458,8 +474,15 @@ void SimpleSynthEditor::paint (juce::Graphics& g)
     drawSection (g, envArea,       "Amp Envelope");
     drawSection (g, filterArea,    "Filter");
     drawSection (g, filterEnvArea, "Filter Envelope");
+    drawSection (g, lfoArea,       "LFO");
     drawSection (g, wheelsArea,    "Wheels");
     drawSection (g, outArea,       "Output");
+
+    // Labels above the LFO menus (same style as the knob names)
+    g.setColour (Theme::dimText);
+    g.setFont (juce::Font (juce::FontOptions (13.0f)));
+    g.drawText ("Shape",  lfoShapeLabel,  juce::Justification::centred);
+    g.drawText ("Target", lfoTargetLabel, juce::Justification::centred);
 
     drawWaveform (g, waveDisplay, waveBox.getSelectedItemIndex(),     pulseWidthParam->load());
     drawWaveform (g, osc2Display, osc2WaveBox.getSelectedItemIndex(), osc2PulseWidthParam->load());
@@ -568,6 +591,7 @@ void SimpleSynthEditor::resized()
     row = area.removeFromTop (sectionH);
     filterArea    = row.removeFromLeft (sectionWidth (3)); row.removeFromLeft (gap);
     filterEnvArea = row.removeFromLeft (sectionWidth (4)); row.removeFromLeft (gap);
+    lfoArea       = row.removeFromLeft (lfoW);             row.removeFromLeft (gap);
     wheelsArea    = row.removeFromLeft (sectionWidth (2)); row.removeFromLeft (gap);
     outArea       = row;
 
@@ -602,6 +626,20 @@ void SimpleSynthEditor::resized()
     layoutKnobs (content (envArea),       { &attack, &decay, &sustain, &release });
     layoutKnobs (content (filterArea),    { &cutoff, &resonance, &filterEnvAmount });
     layoutKnobs (content (filterEnvArea), { &filterAttack, &filterDecay, &filterSustain, &filterRelease });
+    // LFO: Shape and Target menus stacked on the left, then Rate and Depth
+    auto lfo = content (lfoArea);
+    {
+        constexpr int labelH = 18, boxH = 24, spacing = 8;
+        auto menus = lfo.removeFromLeft (knobW).reduced (4, 0)
+                        .withSizeKeepingCentre (knobW - 8, 2 * (labelH + boxH) + spacing);
+        lfoShapeLabel  = menus.removeFromTop (labelH);
+        lfoShapeBox.setBounds (menus.removeFromTop (boxH));
+        menus.removeFromTop (spacing);
+        lfoTargetLabel = menus.removeFromTop (labelH);
+        lfoTargetBox.setBounds (menus.removeFromTop (boxH));
+    }
+    layoutKnobs (lfo, { &lfoRateKnob, &lfoDepthKnob });
+
     layoutKnobs (content (wheelsArea),    { &bendRange, &vibRate });
     layoutKnobs (content (outArea),       { &gain });
 }

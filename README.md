@@ -2,7 +2,8 @@
 
 Polyphonic synth (8 voices) with two oscillators: Sine/Saw/Square/Triangle/Pulse (anti-aliased, Pulse with adjustable width)
 and Noise; Osc 2 has octave, semitone and detune settings and a mix control. Amp ADSR, low-pass filter (cutoff/resonance)
-with its own ADSR envelope (Env Amount in octaves, negative sweeps down), gain.
+with its own ADSR envelope (Env Amount in octaves, negative sweeps down), an LFO (Sine/Triangle/Saw/Square/Random
+to cutoff, pitch, volume or pulse width), gain.
 Custom dark UI with an on-screen keyboard, pitch wheel and mod wheel (vibrato). The standalone app supports ASIO.
 
 The on-screen wheels send the same MIDI messages as a hardware controller's wheels, and follow them when
@@ -12,7 +13,8 @@ Vib Rate the vibrato speed. Double-click the mod wheel to reset it.
 ## Presets
 The menu in the header has factory presets (Init, Plucky Bass, Acid Bass, Sub Bass, Soft Pad,
 Bright Lead, Downsweep, Flute, Chip Lead, Shaker, Wind Sweep, and with two oscillators: Supersaw Lead,
-Fat Bass, Fifths Pad, Breathy Flute, Organ, Pulse Pad) and your own. `<` / `>` step through them, Save stores the current settings
+Fat Bass, Fifths Pad, Breathy Flute, Organ, Pulse Pad, and with the LFO: Wobble Bass, Tremolo Organ,
+PWM Strings, Random Bleeps) and your own. `<` / `>` step through them, Save stores the current settings
 as a user preset, Delete removes the selected user preset.
 
 User presets are XML files in `%APPDATA%\Simple Synth\Presets` (shared by the app and the VST3).

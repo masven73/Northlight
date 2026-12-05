@@ -15,57 +15,69 @@ namespace
         {
             { "Init", {} },
 
-            { "Plucky Bass", { { "wave", 1.0f },
+            // Second saw slightly detuned: thicker pluck
+            { "Plucky Bass", { { "wave", 1.0f }, { "osc2Wave", 1.0f }, { "osc2Detune", 6.0f }, { "osc2Mix", 0.35f },
                                { "attack", 0.002f }, { "decay", 0.4f }, { "sustain", 0.6f }, { "release", 0.08f },
                                { "cutoff", 250.0f }, { "resonance", 1.8f }, { "filterEnvAmount", 4.0f },
-                               { "filterAttack", 0.001f }, { "filterDecay", 0.18f }, { "filterSustain", 0.0f }, { "filterRelease", 0.1f } } },
+                               { "filterAttack", 0.001f }, { "filterDecay", 0.18f }, { "filterSustain", 0.0f }, { "filterRelease", 0.1f },
+                               { "gain", -14.0f } } },
 
+            // Deliberately one saw, like the classic acid bass line synth
             { "Acid Bass",   { { "wave", 1.0f },
                                { "attack", 0.002f }, { "decay", 0.3f }, { "sustain", 0.7f }, { "release", 0.06f },
                                { "cutoff", 180.0f }, { "resonance", 3.8f }, { "filterEnvAmount", 4.5f },
                                { "filterAttack", 0.001f }, { "filterDecay", 0.3f }, { "filterSustain", 0.0f }, { "filterRelease", 0.1f } } },
 
-            { "Sub Bass",    { { "wave", 0.0f },
+            // Sine + a quiet triangle an octave up, so the bass is audible on small speakers too
+            { "Sub Bass",    { { "wave", 0.0f }, { "osc2Wave", 3.0f }, { "osc2Octave", 1.0f }, { "osc2Detune", 0.0f }, { "osc2Mix", 0.2f },
                                { "attack", 0.005f }, { "decay", 0.2f }, { "sustain", 1.0f }, { "release", 0.15f },
                                { "cutoff", 2000.0f }, { "resonance", 0.707f } } },
 
-            { "Soft Pad",    { { "wave", 1.0f },
+            // Two detuned saws, and a very slow LFO that keeps the filter gently moving
+            { "Soft Pad",    { { "wave", 1.0f }, { "osc2Wave", 1.0f }, { "osc2Detune", 8.0f }, { "osc2Mix", 0.5f },
                                { "attack", 0.8f }, { "decay", 1.0f }, { "sustain", 0.8f }, { "release", 1.5f },
                                { "cutoff", 600.0f }, { "resonance", 0.9f }, { "filterEnvAmount", 2.0f },
                                { "filterAttack", 1.5f }, { "filterDecay", 2.0f }, { "filterSustain", 0.5f }, { "filterRelease", 1.5f },
-                               { "vibRate", 4.5f }, { "gain", -14.0f } } },
+                               { "lfoShape", 0.0f }, { "lfoTarget", 0.0f }, { "lfoRate", 0.25f }, { "lfoDepth", 0.15f },
+                               { "vibRate", 4.5f }, { "gain", -15.0f } } },
 
-            { "Bright Lead", { { "wave", 2.0f },
+            // Square with a quiet saw an octave up for extra bite
+            { "Bright Lead", { { "wave", 2.0f }, { "osc2Wave", 1.0f }, { "osc2Octave", 1.0f }, { "osc2Detune", 3.0f }, { "osc2Mix", 0.25f },
                                { "attack", 0.005f }, { "decay", 0.2f }, { "sustain", 0.9f }, { "release", 0.2f },
                                { "cutoff", 2500.0f }, { "resonance", 1.2f }, { "filterEnvAmount", 1.5f },
                                { "filterAttack", 0.001f }, { "filterDecay", 0.4f }, { "filterSustain", 0.4f }, { "filterRelease", 0.2f },
                                { "vibRate", 5.5f }, { "gain", -14.0f } } },
 
-            { "Downsweep",   { { "wave", 1.0f },
+            // Filter sweeps down; a square an octave below keeps body as it closes
+            { "Downsweep",   { { "wave", 1.0f }, { "osc2Wave", 2.0f }, { "osc2Octave", -1.0f }, { "osc2Detune", 0.0f }, { "osc2Mix", 0.3f },
                                { "attack", 0.005f }, { "decay", 1.5f }, { "sustain", 0.5f }, { "release", 0.4f },
                                { "cutoff", 4000.0f }, { "resonance", 2.5f }, { "filterEnvAmount", -3.0f },
                                { "filterAttack", 0.001f }, { "filterDecay", 1.5f }, { "filterSustain", 0.0f }, { "filterRelease", 0.4f } } },
 
-            // Triangle: soft and hollow. Push the mod wheel up for vibrato.
+            // Triangle on its own: soft and hollow. Push the mod wheel up for vibrato.
+            // (Breathy Flute further down is the two-oscillator version.)
             { "Flute",       { { "wave", 3.0f },
                                { "attack", 0.08f }, { "decay", 0.3f }, { "sustain", 0.85f }, { "release", 0.25f },
                                { "cutoff", 3000.0f }, { "resonance", 0.707f }, { "vibRate", 5.0f } } },
 
-            // Narrow pulse: thin, nasal, 8-bit style
+            // Narrow pulse: thin, nasal, 8-bit style. A slow LFO nudges the width for a little movement.
             { "Chip Lead",   { { "wave", 4.0f }, { "pulseWidth", 0.125f },
                                { "attack", 0.002f }, { "decay", 0.1f }, { "sustain", 0.8f }, { "release", 0.05f },
-                               { "cutoff", 12000.0f }, { "resonance", 0.707f }, { "gain", -15.0f } } },
+                               { "cutoff", 12000.0f }, { "resonance", 0.707f },
+                               { "lfoShape", 1.0f }, { "lfoTarget", 3.0f }, { "lfoRate", 0.4f }, { "lfoDepth", 0.2f },
+                               { "gain", -15.0f } } },
 
             // Noise: short burst, no pitch
             { "Shaker",      { { "wave", 5.0f },
                                { "attack", 0.001f }, { "decay", 0.09f }, { "sustain", 0.0f }, { "release", 0.07f },
                                { "cutoff", 7000.0f }, { "resonance", 0.8f } } },
 
-            // Noise through a slowly opening resonant filter
+            // Noise through a slowly opening resonant filter; a slow LFO adds gusts
             { "Wind Sweep",  { { "wave", 5.0f },
                                { "attack", 1.5f }, { "decay", 1.0f }, { "sustain", 1.0f }, { "release", 2.0f },
                                { "cutoff", 500.0f }, { "resonance", 3.5f }, { "filterEnvAmount", 2.5f },
                                { "filterAttack", 3.0f }, { "filterDecay", 3.0f }, { "filterSustain", 0.2f }, { "filterRelease", 2.0f },
+                               { "lfoShape", 0.0f }, { "lfoTarget", 0.0f }, { "lfoRate", 0.2f }, { "lfoDepth", 0.3f },
                                { "gain", -10.0f } } },
 
             // ---- Two oscillators ----
@@ -83,11 +95,12 @@ namespace
                                   { "cutoff", 300.0f }, { "resonance", 1.5f }, { "filterEnvAmount", 3.5f },
                                   { "filterAttack", 0.001f }, { "filterDecay", 0.25f }, { "filterSustain", 0.1f }, { "filterRelease", 0.1f } } },
 
-            // Osc 2 a fifth up (7 semitones): every key plays a power chord
+            // Osc 2 a fifth up (7 semitones): every key plays a power chord. Slow LFO breathes the filter.
             { "Fifths Pad",     { { "wave", 1.0f }, { "osc2Wave", 1.0f }, { "osc2Semi", 7.0f }, { "osc2Detune", 4.0f }, { "osc2Mix", 0.5f },
                                   { "attack", 0.6f }, { "decay", 1.0f }, { "sustain", 0.8f }, { "release", 1.5f },
                                   { "cutoff", 700.0f }, { "resonance", 0.9f }, { "filterEnvAmount", 2.0f },
                                   { "filterAttack", 1.2f }, { "filterDecay", 2.0f }, { "filterSustain", 0.5f }, { "filterRelease", 1.5f },
+                                  { "lfoShape", 1.0f }, { "lfoTarget", 0.0f }, { "lfoRate", 0.15f }, { "lfoDepth", 0.2f },
                                   { "gain", -15.0f } } },
 
             // A little noise under a triangle sounds like breath
@@ -96,18 +109,51 @@ namespace
                                   { "cutoff", 3500.0f }, { "resonance", 0.707f }, { "vibRate", 5.0f } } },
 
             // Sine plus a square an octave up, no filter movement: simple organ
+            // (Tremolo Organ further down adds an LFO on volume)
             { "Organ",          { { "wave", 0.0f }, { "osc2Wave", 2.0f }, { "osc2Octave", 1.0f }, { "osc2Detune", 0.0f }, { "osc2Mix", 0.35f },
                                   { "attack", 0.005f }, { "decay", 0.1f }, { "sustain", 1.0f }, { "release", 0.08f },
                                   { "cutoff", 4000.0f }, { "resonance", 0.707f }, { "gain", -14.0f } } },
 
             // Narrow pulse (thin, reedy) + wider detuned pulse (fuller): the two drift
-            // against each other, close to the shimmer of an analog pulse-width pad
+            // against each other. Fixed widths on purpose: PWM Strings is the LFO-swept version.
             { "Pulse Pad",      { { "wave", 4.0f }, { "pulseWidth", 0.15f },
                                   { "osc2Wave", 4.0f }, { "osc2PulseWidth", 0.4f }, { "osc2Detune", 9.0f }, { "osc2Mix", 0.5f },
                                   { "attack", 0.3f }, { "decay", 0.8f }, { "sustain", 0.8f }, { "release", 1.0f },
                                   { "cutoff", 1500.0f }, { "resonance", 1.0f }, { "filterEnvAmount", 1.5f },
                                   { "filterAttack", 0.6f }, { "filterDecay", 1.5f }, { "filterSustain", 0.4f }, { "filterRelease", 1.0f },
                                   { "vibRate", 4.5f }, { "gain", -14.0f } } },
+
+            // ---- LFO ----  (shape: 0 Sine, 1 Triangle, 2 Saw, 3 Square, 4 Random;
+            //                 target: 0 Cutoff, 1 Pitch, 2 Volume, 3 Pulse Width)
+
+            // LFO opens and closes a resonant filter: the classic wobble
+            { "Wobble Bass",    { { "wave", 1.0f }, { "osc2Wave", 2.0f }, { "osc2Octave", -1.0f }, { "osc2Detune", 0.0f }, { "osc2Mix", 0.4f },
+                                  { "attack", 0.002f }, { "decay", 0.3f }, { "sustain", 1.0f }, { "release", 0.1f },
+                                  { "cutoff", 220.0f }, { "resonance", 2.5f },
+                                  { "lfoShape", 0.0f }, { "lfoTarget", 0.0f }, { "lfoRate", 3.0f }, { "lfoDepth", 0.8f },
+                                  { "gain", -14.0f } } },
+
+            // LFO on volume: organ with a rotary-speaker-like tremolo
+            { "Tremolo Organ",  { { "wave", 0.0f }, { "osc2Wave", 2.0f }, { "osc2Octave", 1.0f }, { "osc2Detune", 0.0f }, { "osc2Mix", 0.35f },
+                                  { "attack", 0.005f }, { "decay", 0.1f }, { "sustain", 1.0f }, { "release", 0.08f },
+                                  { "cutoff", 4000.0f }, { "resonance", 0.707f },
+                                  { "lfoShape", 0.0f }, { "lfoTarget", 2.0f }, { "lfoRate", 6.0f }, { "lfoDepth", 0.5f },
+                                  { "gain", -14.0f } } },
+
+            // LFO sweeps both pulse widths slowly: the classic PWM string pad
+            { "PWM Strings",    { { "wave", 4.0f }, { "pulseWidth", 0.5f },
+                                  { "osc2Wave", 4.0f }, { "osc2PulseWidth", 0.5f }, { "osc2Detune", 6.0f }, { "osc2Mix", 0.5f },
+                                  { "attack", 0.5f }, { "decay", 1.0f }, { "sustain", 0.85f }, { "release", 1.2f },
+                                  { "cutoff", 2500.0f }, { "resonance", 0.8f },
+                                  { "lfoShape", 1.0f }, { "lfoTarget", 3.0f }, { "lfoRate", 0.6f }, { "lfoDepth", 0.8f },
+                                  { "gain", -14.0f } } },
+
+            // Random LFO on a resonant filter: a new filter step every cycle (sample & hold)
+            { "Random Bleeps",  { { "wave", 1.0f },
+                                  { "attack", 0.002f }, { "decay", 0.3f }, { "sustain", 0.9f }, { "release", 0.2f },
+                                  { "cutoff", 900.0f }, { "resonance", 3.0f },
+                                  { "lfoShape", 4.0f }, { "lfoTarget", 0.0f }, { "lfoRate", 8.0f }, { "lfoDepth", 0.6f },
+                                  { "gain", -15.0f } } },
         };
 
         return presets;

@@ -63,6 +63,10 @@ public:
         osc2Semi   = state.getRawParameterValue ("osc2Semi");
         osc2Detune = state.getRawParameterValue ("osc2Detune");
         osc2Mix    = state.getRawParameterValue ("osc2Mix");
+        lfoShape   = state.getRawParameterValue ("lfoShape");
+        lfoTarget  = state.getRawParameterValue ("lfoTarget");
+        lfoRate    = state.getRawParameterValue ("lfoRate");
+        lfoDepth   = state.getRawParameterValue ("lfoDepth");
     }
 
     void prepare (double sampleRate, int maxBlockSize)
@@ -80,6 +84,9 @@ public:
 
         // The wheel only has 128 steps: smooth it so vibrato depth changes don't step
         vibratoDepth.reset (sampleRate, 0.05);
+
+        // ~4 ms smoothing on the LFO: takes the click out of Square/Random jumps
+        lfoSmoothCoeff = 1.0 - std::exp (-1.0 / (0.004 * sampleRate));
     }
 
     bool canPlaySound (juce::SynthesiserSound* s) override
@@ -100,6 +107,12 @@ public:
         updateParameters();
         smoothedCutoff.setCurrentAndTargetValue (cutoff->load());   // no glide from the previous note
         smoothedMix.setCurrentAndTargetValue (osc2Mix->load());
+
+        // The LFO restarts with every note, so each note wobbles the same way
+        lfoPhase       = 0.0;
+        lfoRandomValue = random.nextFloat() * 2.0f - 1.0f;
+        lfoSmoothed    = lfoSample();
+
         adsr.noteOn();
         filterEnv.noteOn();
     }
@@ -147,29 +160,49 @@ public:
         const float maxCutoff  = (float) sampleRate * 0.45f;
         const float envOctaves = filterEnvAmount->load();
 
+        const double lfoIncrement = lfoRate->load() / sampleRate;
+        const double depth        = lfoDepth->load();
+        const int    target       = (int) lfoTarget->load();
+
         // Everything per sample, so pitch and filter sweeps are smooth
         for (int i = 0; i < numSamples; ++i)
         {
+            // 0. LFO: -depth..+depth, sent to one target
+            lfoSmoothed += (lfoSample() - lfoSmoothed) * lfoSmoothCoeff;
+            const double lfo = lfoSmoothed * depth;
+
+            const double lfoSemitones = target == lfoToPitch      ? lfo * maxLfoSemitones : 0.0;
+            const double lfoOctaves   = target == lfoToCutoff     ? lfo * maxLfoOctaves   : 0.0;
+            const double lfoWidth     = target == lfoToPulseWidth ? lfo * maxLfoWidth     : 0.0;
+            const double lfoGain      = target == lfoToVolume     ? 1.0 - depth * 0.5 * (1.0 - lfoSmoothed) : 1.0;   // dips, never boosts
+
             const double vibrato   = std::sin (juce::MathConstants<double>::twoPi * vibratoPhase) * vibratoDepth.getNextValue();
-            const double increment  = noteFrequency * std::exp2 ((bendSemitones + vibrato) / 12.0) / sampleRate;
+            const double increment  = noteFrequency * std::exp2 ((bendSemitones + vibrato + lfoSemitones) / 12.0) / sampleRate;
             const double increment2 = increment * osc2Ratio;   // Osc 2: shifted by octave/semi/detune
 
-            // 1. Oscillators (pitch = note + pitch bend + vibrato), crossfaded by Mix
+            // 1. Oscillators (pitch = note + pitch bend + vibrato + LFO), crossfaded by Mix
             const float mix = smoothedMix.getNextValue();
-            float sample = (float) oscillatorSample (waveform, phase, increment, width);
+            float sample = (float) oscillatorSample (waveform, phase, increment, juce::jlimit (0.05, 0.95, width + lfoWidth));
 
             if (mix > 0.0f)   // skip Osc 2 entirely while it's not heard
-                sample += mix * ((float) oscillatorSample (waveform2, phase2, increment2, width2) - sample);
+                sample += mix * ((float) oscillatorSample (waveform2, phase2, increment2, juce::jlimit (0.05, 0.95, width2 + lfoWidth)) - sample);
 
             sample *= level;
 
-            // 2. Filter: cutoff = knob value, moved up/down by the filter envelope (in octaves)
-            const float cutoffHz = smoothedCutoff.getNextValue() * std::exp2 (filterEnv.getNextSample() * envOctaves);
+            // 2. Filter: cutoff = knob value, moved up/down by the filter envelope and LFO (in octaves)
+            const float cutoffHz = smoothedCutoff.getNextValue() * std::exp2 (filterEnv.getNextSample() * envOctaves + (float) lfoOctaves);
             filter.setCutoffFrequency (juce::jlimit (20.0f, maxCutoff, cutoffHz));
             sample = filter.processSample (0, sample);
 
-            // 3. Amp envelope
-            data[i] = sample * adsr.getNextSample();
+            // 3. Amp envelope (and LFO tremolo)
+            data[i] = sample * adsr.getNextSample() * (float) lfoGain;
+
+            lfoPhase += lfoIncrement;
+            if (lfoPhase >= 1.0)
+            {
+                lfoPhase -= 1.0;
+                lfoRandomValue = random.nextFloat() * 2.0f - 1.0f;   // Random: new value each cycle
+            }
 
             phase += increment;
             if (phase >= 1.0)
@@ -208,6 +241,30 @@ private:
         waveform2 = (int) osc2Wave->load();
         osc2Ratio = std::exp2 ((osc2Octave->load() * 12.0 + osc2Semi->load() + osc2Detune->load() / 100.0) / 12.0);
         smoothedMix.setTargetValue (osc2Mix->load());
+
+        lfoShapeIndex = (int) lfoShape->load();
+    }
+
+    // LFO shapes and targets, in the same order as the "lfoShape" / "lfoTarget" parameter choices
+    enum LfoShape  { lfoSine, lfoTriangle, lfoSaw, lfoSquare, lfoRandom };
+    enum LfoTarget { lfoToCutoff, lfoToPitch, lfoToVolume, lfoToPulseWidth };
+
+    // How far each target moves with Depth at 100 %
+    static constexpr double maxLfoOctaves   = 4.0;    // cutoff
+    static constexpr double maxLfoSemitones = 12.0;   // pitch
+    static constexpr double maxLfoWidth     = 0.45;   // pulse width (0..1 of a cycle)
+
+    // Raw LFO value, -1..+1. Sine and triangle start at 0 going up.
+    double lfoSample() const
+    {
+        switch (lfoShapeIndex)
+        {
+            case lfoSine:     return std::sin (juce::MathConstants<double>::twoPi * lfoPhase);
+            case lfoTriangle: return 4.0 * std::abs (std::fmod (lfoPhase + 0.75, 1.0) - 0.5) - 1.0;
+            case lfoSaw:      return 2.0 * lfoPhase - 1.0;
+            case lfoSquare:   return lfoPhase < 0.5 ? 1.0 : -1.0;
+            default:          return lfoRandomValue;
+        }
     }
 
     // PolyBLEP: smooths the jumps in saw/square/pulse so they don't sound "digital" (aliasing)
@@ -283,6 +340,10 @@ private:
     std::atomic<float>* osc2Semi   = nullptr;
     std::atomic<float>* osc2Detune = nullptr;
     std::atomic<float>* osc2Mix    = nullptr;
+    std::atomic<float>* lfoShape   = nullptr;
+    std::atomic<float>* lfoTarget  = nullptr;
+    std::atomic<float>* lfoRate    = nullptr;
+    std::atomic<float>* lfoDepth   = nullptr;
     std::atomic<float>* attack    = nullptr;
     std::atomic<float>* decay     = nullptr;
     std::atomic<float>* sustain   = nullptr;
@@ -320,5 +381,12 @@ private:
     double phase2        = 0.0;
     double osc2Ratio     = 1.0;   // frequency relative to Osc 1
     juce::SmoothedValue<float> smoothedMix;
+
+    // LFO
+    int    lfoShapeIndex  = lfoSine;
+    double lfoPhase       = 0.0;
+    double lfoRandomValue = 0.0;   // current step of the Random shape
+    double lfoSmoothed    = 0.0;
+    double lfoSmoothCoeff = 1.0;
     juce::Random random;          // for the noise waveform
 };

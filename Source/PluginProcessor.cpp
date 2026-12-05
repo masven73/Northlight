@@ -137,6 +137,22 @@ juce::AudioProcessorValueTreeState::ParameterLayout SimpleSynthProcessor::create
                                                         AudioParameterFloatAttributes()
                                                             .withStringFromValueFunction ([] (float v, int) { return String (v, 1) + " Hz"; })));
 
+    // LFO. Depth 0 by default, so older presets and projects sound unchanged.
+    // Choice order must match the enums in SynthVoice.
+    layout.add (std::make_unique<AudioParameterChoice> (ParameterID { "lfoShape", 1 }, "LFO Shape",
+                                                         StringArray { "Sine", "Triangle", "Saw", "Square", "Random" }, 0));
+    layout.add (std::make_unique<AudioParameterChoice> (ParameterID { "lfoTarget", 1 }, "LFO Target",
+                                                         StringArray { "Cutoff", "Pitch", "Volume", "Pulse Width" }, 0));
+    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { "lfoRate", 1 }, "LFO Rate",
+                                                        NormalisableRange<float> (0.05f, 20.0f, 0.0f, 0.3f), 2.0f,
+                                                        AudioParameterFloatAttributes()
+                                                            .withStringFromValueFunction ([] (float v, int)
+                                                            {
+                                                                return String (v, v < 1.0f ? 2 : 1) + " Hz";
+                                                            })));
+    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { "lfoDepth", 1 }, "LFO Depth",
+                                                        NormalisableRange<float> (0.0f, 1.0f), 0.0f, percentAttributes));
+
     layout.add (std::make_unique<AudioParameterFloat> (ParameterID { "gain", 1 }, "Gain",
                                                         NormalisableRange<float> (-48.0f, 0.0f), -12.0f,
                                                         dbAttributes));
