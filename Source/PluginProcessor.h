@@ -3,6 +3,7 @@
 #include <juce_audio_utils/juce_audio_utils.h>
 #include <juce_dsp/juce_dsp.h>
 #include "SynthVoice.h"
+#include "PresetManager.h"
 
 class SimpleSynthProcessor : public juce::AudioProcessor
 {
@@ -25,16 +26,19 @@ public:
     bool isMidiEffect() const override          { return false; }
     double getTailLengthSeconds() const override { return 0.0; }
 
-    int getNumPrograms() override                               { return 1; }
-    int getCurrentProgram() override                            { return 0; }
-    void setCurrentProgram (int) override                       {}
-    const juce::String getProgramName (int) override            { return {}; }
+    // The DAW sees the factory presets as programs. (User presets come and go,
+    // and hosts expect a fixed program list, so they're only in the editor's menu.)
+    int getNumPrograms() override                               { return presetManager.getNumFactoryPresets(); }
+    int getCurrentProgram() override                            { return juce::jmax (0, presetManager.getCurrentPresetIndex()); }
+    void setCurrentProgram (int index) override                 { if (index < getNumPrograms()) presetManager.loadPreset (index); }
+    const juce::String getProgramName (int index) override      { return presetManager.getPresetName (index); }
     void changeProgramName (int, const juce::String&) override  {}
 
     void getStateInformation (juce::MemoryBlock& destData) override;
     void setStateInformation (const void* data, int sizeInBytes) override;
 
     juce::AudioProcessorValueTreeState apvts;
+    PresetManager presetManager { apvts };   // after apvts: uses it
 
     // Shared with the on-screen keyboard: clicked keys become MIDI notes
     juce::MidiKeyboardState keyboardState;

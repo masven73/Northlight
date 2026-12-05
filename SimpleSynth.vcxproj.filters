@@ -11,7 +11,9 @@
   <ItemGroup>
     <ClCompile Include="Source\PluginProcessor.cpp" />
     <ClCompile Include="Source\PluginEditor.cpp" />
+    <ClCompile Include="Source\PresetManager.cpp" />
     <ClInclude Include="Source\PluginProcessor.h" />
+    <ClInclude Include="Source\PresetManager.h" />
     <ClInclude Include="Source\PluginEditor.h" />
     <ClInclude Include="Source\DarkLookAndFeel.h" />
     <ClInclude Include="Source\SynthVoice.h" />

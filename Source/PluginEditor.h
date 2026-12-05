@@ -44,6 +44,11 @@ public:
 
 private:
     void timerCallback() override;
+    void refreshPresetBox();
+    void savePresetClicked();
+    void deletePresetClicked();
+    void savePreset (const juce::String& name);
+    void restoreKeyboardFocus();
     void drawSection (juce::Graphics&, juce::Rectangle<int> area, const juce::String& title) const;
     void drawWaveform (juce::Graphics&) const;
 
@@ -52,20 +57,30 @@ private:
     SimpleSynthProcessor& synthProcessor;
     juce::TooltipWindow tooltipWindow { this, 600 };   // shows setTooltip() texts on hover
 
+    // Preset bar in the header
+    juce::ComboBox presetBox;
+    juce::TextButton prevPresetButton { "<" }, nextPresetButton { ">" };
+    juce::TextButton savePresetButton { "Save" }, deletePresetButton { "Delete" };
+    juce::String shownPresetName;                    // to notice preset changes from the host
+    std::unique_ptr<juce::AlertWindow> nameDialog;   // "Save preset" name prompt
+    juce::ScopedMessageBox messageBox;               // confirm/info boxes, closed with the editor
+
     juce::ComboBox waveBox;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> waveAttachment;
 
     Knob attack, decay, sustain, release;
-    Knob cutoff, resonance;
+    Knob cutoff, resonance, filterEnvAmount;
+    Knob filterAttack, filterDecay, filterSustain, filterRelease;
     Knob bendRange, vibRate;
     Knob gain;
 
     Wheel pitchWheel { true }, modWheel { false };
     juce::MidiKeyboardComponent keyboard;
 
+    const bool isStandalone;
     int focusCountdown = 0;   // timer ticks until the keyboard grabs focus (standalone only)
 
-    juce::Rectangle<int> oscArea, envArea, filterArea, wheelsArea, outArea, waveDisplay;
+    juce::Rectangle<int> oscArea, envArea, wheelsArea, filterArea, filterEnvArea, outArea, waveDisplay;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SimpleSynthEditor)
 };

@@ -1,0 +1,55 @@
+#pragma once
+
+#include <juce_audio_processors/juce_audio_processors.h>
+
+//==============================================================================
+// Factory presets (built into the code) and user presets (XML files on disk).
+//
+// Index order everywhere: factory presets first, then user presets alphabetically.
+// The current preset's name is stored in the plugin state, so a DAW project
+// remembers it. All methods must be called on the message thread.
+class PresetManager
+{
+public:
+    explicit PresetManager (juce::AudioProcessorValueTreeState&);
+
+    int getNumPresets() const        { return getNumFactoryPresets() + userPresets.size(); }
+    int getNumFactoryPresets() const;
+    bool isFactoryPreset (int index) const { return index < getNumFactoryPresets(); }
+
+    juce::String getPresetName (int index) const;
+    int findPreset (const juce::String& name) const;   // -1 if not found
+
+    // Name of the last loaded/saved preset, and its index (-1 if it no longer exists)
+    juce::String getCurrentPresetName() const;
+    int getCurrentPresetIndex() const { return findPreset (getCurrentPresetName()); }
+
+    void loadPreset (int index);
+    void loadNextPreset();
+    void loadPreviousPreset();
+
+    // Saves the current settings as a user preset (overwrites one with the same name)
+    bool saveUserPreset (const juce::String& name);
+    bool deleteUserPreset (int index);
+
+    // Re-reads the user preset folder (e.g. after files were added in Explorer)
+    void refreshUserPresets();
+
+    // %APPDATA%\Simple Synth\Presets
+    static juce::File getUserPresetFolder();
+
+private:
+    using ParameterValues = std::map<juce::String, float>;   // parameter ID -> real value
+
+    // Sets every parameter: listed ones to their value, the rest to their default
+    void applyValues (const ParameterValues&);
+    void setCurrentPresetName (const juce::String&);
+
+    juce::AudioProcessorValueTreeState& apvts;
+    juce::Array<juce::File> userPresets;
+
+    static inline const juce::Identifier presetNameProperty { "presetName" };
+    static inline const juce::String fileExtension { ".xml" };
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PresetManager)
+};

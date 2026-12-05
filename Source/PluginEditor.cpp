@@ -9,7 +9,6 @@ namespace
     constexpr int titleH       = 22;
     constexpr int sectionH     = 150;
     constexpr int knobW        = 84;
-    constexpr int oscW         = 150;
     constexpr int keyboardH    = 90;
     constexpr int wheelW       = 30;
     constexpr int wheelLabelH  = 16;
@@ -20,8 +19,15 @@ namespace
 
     constexpr int sectionWidth (int numKnobs) { return numKnobs * knobW + 2 * pad; }
 
-    constexpr int editorW = 2 * margin + oscW + sectionWidth (4) + sectionWidth (2) + sectionWidth (2) + sectionWidth (1) + 4 * gap;
-    constexpr int editorH = headerH + margin + sectionH + gap + keyboardH + margin;
+    // Two rows of sections:
+    //   Oscillator | Amp Envelope (4)    | Wheels (2)
+    //   Filter (3) | Filter Envelope (4) | Output (1)
+    // The oscillator section takes whatever width makes both rows equally long.
+    constexpr int rowW = sectionWidth (3) + sectionWidth (4) + sectionWidth (1) + 2 * gap;
+    constexpr int oscW = rowW - sectionWidth (4) - sectionWidth (2) - 2 * gap;
+
+    constexpr int editorW = 2 * margin + rowW;
+    constexpr int editorH = headerH + margin + 2 * sectionH + 2 * gap + keyboardH + margin;
 }
 
 //==============================================================================
@@ -120,11 +126,49 @@ SimpleSynthEditor::SimpleSynthEditor (SimpleSynthProcessor& p)
       release   (p.apvts, "release",   "Release"),
       cutoff    (p.apvts, "cutoff",    "Cutoff"),
       resonance (p.apvts, "resonance", "Resonance"),
+      filterEnvAmount (p.apvts, "filterEnvAmount", "Env Amount"),
+      filterAttack    (p.apvts, "filterAttack",    "Attack"),
+      filterDecay     (p.apvts, "filterDecay",     "Decay"),
+      filterSustain   (p.apvts, "filterSustain",   "Sustain"),
+      filterRelease   (p.apvts, "filterRelease",   "Release"),
       bendRange (p.apvts, "bendRange", "Bend"),
       vibRate   (p.apvts, "vibRate",   "Vib Rate"),
       gain      (p.apvts, "gain",      "Gain"),
-      keyboard  (p.keyboardState, juce::MidiKeyboardComponent::horizontalKeyboard)
+      keyboard  (p.keyboardState, juce::MidiKeyboardComponent::horizontalKeyboard),
+      isStandalone (p.wrapperType == juce::AudioProcessor::wrapperType_Standalone)
 {
+    // Preset bar. None of it takes keyboard focus, so the computer keyboard keeps playing notes.
+    presetBox.setJustificationType (juce::Justification::centred);
+    presetBox.setTextWhenNothingSelected ("(no preset)");
+    presetBox.onChange = [this]
+    {
+        if (const auto id = presetBox.getSelectedId(); id > 0)
+        {
+            synthProcessor.presetManager.loadPreset (id - 1);
+            refreshPresetBox();
+        }
+    };
+
+    prevPresetButton.onClick   = [this] { synthProcessor.presetManager.loadPreviousPreset(); refreshPresetBox(); };
+    nextPresetButton.onClick   = [this] { synthProcessor.presetManager.loadNextPreset();     refreshPresetBox(); };
+    savePresetButton.onClick   = [this] { savePresetClicked(); };
+    deletePresetButton.onClick = [this] { deletePresetClicked(); };
+
+    prevPresetButton.setTooltip ("Previous preset");
+    nextPresetButton.setTooltip ("Next preset");
+    savePresetButton.setTooltip ("Save the current settings as a user preset");
+    deletePresetButton.setTooltip ("Delete the selected user preset");
+
+    for (juce::Component* c : { (juce::Component*) &presetBox, (juce::Component*) &prevPresetButton, (juce::Component*) &nextPresetButton,
+                                (juce::Component*) &savePresetButton, (juce::Component*) &deletePresetButton })
+    {
+        c->setWantsKeyboardFocus (false);
+        c->setMouseClickGrabsKeyboardFocus (false);
+        addAndMakeVisible (c);
+    }
+
+    refreshPresetBox();
+
     // Waveform: choices are taken from the parameter so they always match
     if (auto* wave = dynamic_cast<juce::AudioParameterChoice*> (p.apvts.getParameter ("wave")))
         waveBox.addItemList (wave->choices, 1);
@@ -134,7 +178,8 @@ SimpleSynthEditor::SimpleSynthEditor (SimpleSynthProcessor& p)
     waveAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (p.apvts, "wave", waveBox);
     addAndMakeVisible (waveBox);
 
-    for (auto* knob : { &attack, &decay, &sustain, &release, &cutoff, &resonance, &bendRange, &vibRate, &gain })
+    for (auto* knob : { &attack, &decay, &sustain, &release, &cutoff, &resonance, &filterEnvAmount,
+                        &filterAttack, &filterDecay, &filterSustain, &filterRelease, &bendRange, &vibRate, &gain })
         addAndMakeVisible (knob);
 
     // Pitch and mod wheels
@@ -167,7 +212,7 @@ SimpleSynthEditor::SimpleSynthEditor (SimpleSynthProcessor& p)
 
     // Standalone app: give the keyboard focus so the computer keyboard plays notes.
     // Not done in a DAW, where it would steal the host's keyboard shortcuts.
-    if (p.wrapperType == juce::AudioProcessor::wrapperType_Standalone)
+    if (isStandalone)
         focusCountdown = 12;   // ~400 ms at 30 Hz
 
     startTimerHz (30);
@@ -183,12 +228,157 @@ void SimpleSynthEditor::timerCallback()
     if (focusCountdown > 0 && --focusCountdown == 0)
         keyboard.grabKeyboardFocus();
 
+    // The host can change the preset too (program change, loading a project)
+    if (synthProcessor.presetManager.getCurrentPresetName() != shownPresetName)
+        refreshPresetBox();
+
     // Follow wheels moved on a hardware MIDI controller (but not while dragged on screen)
     if (! pitchWheel.isMouseButtonDown())
         pitchWheel.setValue (synthProcessor.getPitchWheel(), juce::dontSendNotification);
 
     if (! modWheel.isMouseButtonDown())
         modWheel.setValue (synthProcessor.getModWheel(), juce::dontSendNotification);
+}
+
+//==============================================================================
+// Presets
+
+void SimpleSynthEditor::refreshPresetBox()
+{
+    auto& presets = synthProcessor.presetManager;
+
+    presetBox.clear (juce::dontSendNotification);
+    presetBox.addSectionHeading ("Factory");
+
+    for (int i = 0; i < presets.getNumPresets(); ++i)
+    {
+        if (i == presets.getNumFactoryPresets())
+            presetBox.addSectionHeading ("User");
+
+        presetBox.addItem (presets.getPresetName (i), i + 1);   // item ID = index + 1
+    }
+
+    const auto current = presets.getCurrentPresetIndex();
+    if (current >= 0)
+        presetBox.setSelectedId (current + 1, juce::dontSendNotification);
+
+    deletePresetButton.setEnabled (current >= 0 && ! presets.isFactoryPreset (current));
+    shownPresetName = presets.getCurrentPresetName();
+}
+
+void SimpleSynthEditor::savePresetClicked()
+{
+    auto& presets = synthProcessor.presetManager;
+
+    // Suggest the current name for user presets (to overwrite), nothing for factory ones
+    const auto current = presets.getCurrentPresetIndex();
+    const auto suggestion = current >= 0 && ! presets.isFactoryPreset (current) ? presets.getCurrentPresetName() : juce::String();
+
+    nameDialog = std::make_unique<juce::AlertWindow> ("Save Preset", "Name:", juce::MessageBoxIconType::NoIcon, this);
+    nameDialog->addTextEditor ("name", suggestion);
+    nameDialog->addButton ("Save",   1, juce::KeyPress (juce::KeyPress::returnKey));
+    nameDialog->addButton ("Cancel", 0, juce::KeyPress (juce::KeyPress::escapeKey));
+
+    nameDialog->enterModalState (true, juce::ModalCallbackFunction::create (
+        [safeThis = SafePointer<SimpleSynthEditor> (this)] (int result)
+        {
+            if (safeThis == nullptr)
+                return;
+
+            const auto name = safeThis->nameDialog->getTextEditorContents ("name").trim();
+            safeThis->nameDialog.reset();
+
+            if (result == 1 && name.isNotEmpty())
+                safeThis->savePreset (name);
+            else
+                safeThis->restoreKeyboardFocus();
+        }));
+}
+
+void SimpleSynthEditor::savePreset (const juce::String& name)
+{
+    auto& presets = synthProcessor.presetManager;
+    const auto existing = presets.findPreset (juce::File::createLegalFileName (name));
+
+    auto showError = [this] (const juce::String& message)
+    {
+        messageBox = juce::AlertWindow::showScopedAsync (juce::MessageBoxOptions()
+                                                             .withIconType (juce::MessageBoxIconType::WarningIcon)
+                                                             .withTitle ("Save Preset")
+                                                             .withMessage (message)
+                                                             .withButton ("OK", 0)
+                                                             .withAssociatedComponent (this),
+                                                         [this] (int) { restoreKeyboardFocus(); });
+    };
+
+    auto save = [this, name, showError]
+    {
+        if (synthProcessor.presetManager.saveUserPreset (name))
+        {
+            refreshPresetBox();
+            restoreKeyboardFocus();
+        }
+        else
+        {
+            showError ("Could not save the preset to\n" + PresetManager::getUserPresetFolder().getFullPathName());
+        }
+    };
+
+    if (existing < 0)
+    {
+        save();
+    }
+    else if (presets.isFactoryPreset (existing))
+    {
+        showError ("\"" + name + "\" is a factory preset. Please choose another name.");
+    }
+    else
+    {
+        messageBox = juce::AlertWindow::showScopedAsync (juce::MessageBoxOptions()
+                                                             .withIconType (juce::MessageBoxIconType::QuestionIcon)
+                                                             .withTitle ("Save Preset")
+                                                             .withMessage ("\"" + name + "\" already exists. Replace it?")
+                                                             .withButton ("Replace", 1)
+                                                             .withButton ("Cancel", 0)
+                                                             .withAssociatedComponent (this),
+                                                         [this, save] (int result)
+                                                         {
+                                                             if (result == 1) save();
+                                                             else             restoreKeyboardFocus();
+                                                         });
+    }
+}
+
+void SimpleSynthEditor::deletePresetClicked()
+{
+    const auto index = synthProcessor.presetManager.getCurrentPresetIndex();
+    if (index < 0 || synthProcessor.presetManager.isFactoryPreset (index))
+        return;
+
+    const auto name = synthProcessor.presetManager.getPresetName (index);
+
+    messageBox = juce::AlertWindow::showScopedAsync (juce::MessageBoxOptions()
+                                                         .withIconType (juce::MessageBoxIconType::QuestionIcon)
+                                                         .withTitle ("Delete Preset")
+                                                         .withMessage ("Delete \"" + name + "\"? This can't be undone.")
+                                                         .withButton ("Delete", 1)
+                                                         .withButton ("Cancel", 0)
+                                                         .withAssociatedComponent (this),
+                                                     [this, index] (int result)
+                                                     {
+                                                         if (result == 1)
+                                                         {
+                                                             synthProcessor.presetManager.deleteUserPreset (index);
+                                                             refreshPresetBox();
+                                                         }
+                                                         restoreKeyboardFocus();
+                                                     });
+}
+
+void SimpleSynthEditor::restoreKeyboardFocus()
+{
+    if (isStandalone)
+        keyboard.grabKeyboardFocus();
 }
 
 //==============================================================================
@@ -211,11 +401,12 @@ void SimpleSynthEditor::paint (juce::Graphics& g)
     g.setFont (juce::Font (juce::FontOptions (12.0f)));
     g.drawText ("v" JucePlugin_VersionString, titleArea, juce::Justification::centredRight);
 
-    drawSection (g, oscArea,    "Oscillator");
-    drawSection (g, envArea,    "Envelope");
-    drawSection (g, filterArea, "Filter");
-    drawSection (g, wheelsArea, "Wheels");
-    drawSection (g, outArea,    "Output");
+    drawSection (g, oscArea,       "Oscillator");
+    drawSection (g, envArea,       "Amp Envelope");
+    drawSection (g, wheelsArea,    "Wheels");
+    drawSection (g, filterArea,    "Filter");
+    drawSection (g, filterEnvArea, "Filter Envelope");
+    drawSection (g, outArea,       "Output");
 
     drawWaveform (g);
 
@@ -284,6 +475,19 @@ void SimpleSynthEditor::drawWaveform (juce::Graphics& g) const
 //==============================================================================
 void SimpleSynthEditor::resized()
 {
+    // Preset bar, centred in the header: [<] [ preset menu ] [>]  [Save] [Delete]
+    {
+        constexpr int barH = 26, arrowW = 28, boxW = 200, buttonW = 62, spacing = 6;
+        constexpr int barW = arrowW + spacing + boxW + spacing + arrowW + 3 * spacing + buttonW + spacing + buttonW;
+
+        auto bar = juce::Rectangle<int> (barW, barH).withCentre ({ getWidth() / 2, headerH / 2 });
+        prevPresetButton.setBounds   (bar.removeFromLeft (arrowW));  bar.removeFromLeft (spacing);
+        presetBox.setBounds          (bar.removeFromLeft (boxW));    bar.removeFromLeft (spacing);
+        nextPresetButton.setBounds   (bar.removeFromLeft (arrowW));  bar.removeFromLeft (3 * spacing);
+        savePresetButton.setBounds   (bar.removeFromLeft (buttonW)); bar.removeFromLeft (spacing);
+        deletePresetButton.setBounds (bar.removeFromLeft (buttonW));
+    }
+
     auto area = getLocalBounds().withTrimmedTop (headerH).reduced (margin);
 
     // Keyboard at the bottom, with the pitch and mod wheels to its left
@@ -296,13 +500,17 @@ void SimpleSynthEditor::resized()
     keyboard.setKeyWidth ((float) kb.getWidth() / (float) numWhiteKeys);
     area.removeFromBottom (gap);
 
-    // Sections from left to right
+    // Sections, two rows from left to right
     auto row = area.removeFromTop (sectionH);
     oscArea    = row.removeFromLeft (oscW);             row.removeFromLeft (gap);
     envArea    = row.removeFromLeft (sectionWidth (4)); row.removeFromLeft (gap);
-    filterArea = row.removeFromLeft (sectionWidth (2)); row.removeFromLeft (gap);
-    wheelsArea = row.removeFromLeft (sectionWidth (2)); row.removeFromLeft (gap);
-    outArea    = row;
+    wheelsArea = row;
+
+    area.removeFromTop (gap);
+    row = area.removeFromTop (sectionH);
+    filterArea    = row.removeFromLeft (sectionWidth (3)); row.removeFromLeft (gap);
+    filterEnvArea = row.removeFromLeft (sectionWidth (4)); row.removeFromLeft (gap);
+    outArea       = row;
 
     auto content = [] (juce::Rectangle<int> section) { return section.reduced (pad).withTrimmedTop (titleH); };
 
@@ -314,9 +522,10 @@ void SimpleSynthEditor::resized()
     };
 
     layoutKnobs (envArea,    { &attack, &decay, &sustain, &release });
-    layoutKnobs (filterArea, { &cutoff, &resonance });
-    layoutKnobs (wheelsArea, { &bendRange, &vibRate });
-    layoutKnobs (outArea,    { &gain });
+    layoutKnobs (wheelsArea,    { &bendRange, &vibRate });
+    layoutKnobs (filterArea,    { &cutoff, &resonance, &filterEnvAmount });
+    layoutKnobs (filterEnvArea, { &filterAttack, &filterDecay, &filterSustain, &filterRelease });
+    layoutKnobs (outArea,       { &gain });
 
     auto osc = content (oscArea);
     waveBox.setBounds (osc.removeFromBottom (28));

@@ -1,11 +1,20 @@
 # Simple Synth (JUCE)
 
-Polyphonic synth (8 voices): Sine/Saw/Square (PolyBLEP), ADSR, low-pass filter (cutoff/resonance), gain.
+Polyphonic synth (8 voices): Sine/Saw/Square (PolyBLEP), amp ADSR, low-pass filter (cutoff/resonance)
+with its own ADSR envelope (Env Amount in octaves, negative sweeps down), gain.
 Custom dark UI with an on-screen keyboard, pitch wheel and mod wheel (vibrato). The standalone app supports ASIO.
 
 The on-screen wheels send the same MIDI messages as a hardware controller's wheels, and follow them when
 you move the wheels on your MIDI keyboard. The Bend knob sets the pitch wheel's range (semitones),
 Vib Rate the vibrato speed. Double-click the mod wheel to reset it.
+
+## Presets
+The menu in the header has factory presets (Init, Plucky Bass, Acid Bass, Sub Bass, Soft Pad,
+Bright Lead, Downsweep) and your own. `<` / `>` step through them, Save stores the current settings
+as a user preset, Delete removes the selected user preset.
+
+User presets are XML files in `%APPDATA%\Simple Synth\Presets` (shared by the app and the VST3).
+Factory presets are defined in `Source/PresetManager.cpp`; in a DAW they also appear as programs.
 
 Minimal Visual Studio 2026 solution without CMake. JUCE 9.0.6 (only the modules needed) is in `JUCE/modules`.
 

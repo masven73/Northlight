@@ -38,6 +38,11 @@ public:
         setColour (ComboBox::textColourId,                Theme::text);
         setColour (ComboBox::arrowColourId,               Theme::accent);
 
+        setColour (TextButton::buttonColourId,            Theme::background);
+        setColour (TextButton::buttonOnColourId,          Theme::accent);
+        setColour (TextButton::textColourOffId,           Theme::text);
+        setColour (TextButton::textColourOnId,            Theme::background);
+
         setColour (PopupMenu::backgroundColourId,            Theme::panel);
         setColour (PopupMenu::textColourId,                  Theme::text);
         setColour (PopupMenu::highlightedBackgroundColourId, Theme::accent.withAlpha (0.25f));

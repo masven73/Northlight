@@ -49,6 +49,11 @@ public:
         release   = state.getRawParameterValue ("release");
         cutoff    = state.getRawParameterValue ("cutoff");
         resonance = state.getRawParameterValue ("resonance");
+        filterEnvAmount = state.getRawParameterValue ("filterEnvAmount");
+        filterAttack    = state.getRawParameterValue ("filterAttack");
+        filterDecay     = state.getRawParameterValue ("filterDecay");
+        filterSustain   = state.getRawParameterValue ("filterSustain");
+        filterRelease   = state.getRawParameterValue ("filterRelease");
         bendRange = state.getRawParameterValue ("bendRange");
         vibRate   = state.getRawParameterValue ("vibRate");
     }
@@ -56,6 +61,8 @@ public:
     void prepare (double sampleRate, int maxBlockSize)
     {
         adsr.setSampleRate (sampleRate);
+        filterEnv.setSampleRate (sampleRate);
+        smoothedCutoff.reset (sampleRate, 0.02);   // avoids zipper noise when the Cutoff knob is turned
 
         juce::dsp::ProcessSpec spec { sampleRate, (juce::uint32) maxBlockSize, 1 };
         filter.prepare (spec);
@@ -82,18 +89,22 @@ public:
         vibratoDepth.setCurrentAndTargetValue (modWheel * maxVibratoSemitones);
         filter.reset();
         updateParameters();
+        smoothedCutoff.setCurrentAndTargetValue (cutoff->load());   // no glide from the previous note
         adsr.noteOn();
+        filterEnv.noteOn();
     }
 
     void stopNote (float, bool allowTailOff) override
     {
         if (allowTailOff)
         {
-            adsr.noteOff();          // let the release phase ring out
+            adsr.noteOff();
+            filterEnv.noteOff();          // let the release phase ring out
         }
         else
         {
             adsr.reset();
+            filterEnv.reset();
             clearCurrentNote();
         }
     }
@@ -123,13 +134,25 @@ public:
         const double vibratoIncrement = vibRate->load() / sampleRate;
         vibratoDepth.setTargetValue (modWheel * maxVibratoSemitones);
 
-        // 1. Oscillator (pitch = note + pitch bend + vibrato, per sample)
+        const float maxCutoff  = (float) sampleRate * 0.45f;
+        const float envOctaves = filterEnvAmount->load();
+
+        // Everything per sample, so pitch and filter sweeps are smooth
         for (int i = 0; i < numSamples; ++i)
         {
             const double vibrato   = std::sin (juce::MathConstants<double>::twoPi * vibratoPhase) * vibratoDepth.getNextValue();
             const double increment = noteFrequency * std::exp2 ((bendSemitones + vibrato) / 12.0) / sampleRate;
 
-            data[i] = (float) oscillatorSample (increment) * level;
+            // 1. Oscillator (pitch = note + pitch bend + vibrato)
+            float sample = (float) oscillatorSample (increment) * level;
+
+            // 2. Filter: cutoff = knob value, moved up/down by the filter envelope (in octaves)
+            const float cutoffHz = smoothedCutoff.getNextValue() * std::exp2 (filterEnv.getNextSample() * envOctaves);
+            filter.setCutoffFrequency (juce::jlimit (20.0f, maxCutoff, cutoffHz));
+            sample = filter.processSample (0, sample);
+
+            // 3. Amp envelope
+            data[i] = sample * adsr.getNextSample();
 
             phase += increment;
             if (phase >= 1.0)
@@ -139,13 +162,6 @@ public:
             if (vibratoPhase >= 1.0)
                 vibratoPhase -= 1.0;
         }
-
-        // 2. Filter
-        juce::dsp::AudioBlock<float> block (voiceBuffer.getArrayOfWritePointers(), 1, (size_t) numSamples);
-        filter.process (juce::dsp::ProcessContextReplacing<float> (block));
-
-        // 3. Envelope (ADSR)
-        adsr.applyEnvelopeToBuffer (voiceBuffer, 0, numSamples);
 
         // 4. Mix into the output buffer (all channels)
         for (int ch = 0; ch < output.getNumChannels(); ++ch)
@@ -159,9 +175,9 @@ private:
     void updateParameters()
     {
         adsr.setParameters ({ attack->load(), decay->load(), sustain->load(), release->load() });
+        filterEnv.setParameters ({ filterAttack->load(), filterDecay->load(), filterSustain->load(), filterRelease->load() });
 
-        const auto maxCutoff = (float) getSampleRate() * 0.45f;
-        filter.setCutoffFrequency (juce::jmin (cutoff->load(), maxCutoff));
+        smoothedCutoff.setTargetValue (cutoff->load());
         filter.setResonance (resonance->load());
 
         waveform = (int) wave->load();
@@ -205,12 +221,19 @@ private:
     std::atomic<float>* release   = nullptr;
     std::atomic<float>* cutoff    = nullptr;
     std::atomic<float>* resonance = nullptr;
+    std::atomic<float>* filterEnvAmount = nullptr;
+    std::atomic<float>* filterAttack    = nullptr;
+    std::atomic<float>* filterDecay     = nullptr;
+    std::atomic<float>* filterSustain   = nullptr;
+    std::atomic<float>* filterRelease   = nullptr;
     std::atomic<float>* bendRange = nullptr;
     std::atomic<float>* vibRate   = nullptr;
 
     const float& modWheel;   // owned by SimpleSynthesiser
 
-    juce::ADSR adsr;
+    juce::ADSR adsr;          // amplitude
+    juce::ADSR filterEnv;     // filter cutoff
+    juce::SmoothedValue<float, juce::ValueSmoothingTypes::Multiplicative> smoothedCutoff { 5000.0f };
     juce::dsp::StateVariableTPTFilter<float> filter;
     juce::AudioBuffer<float> voiceBuffer;
     juce::SmoothedValue<float> vibratoDepth;

@@ -70,6 +70,22 @@ juce::AudioProcessorValueTreeState::ParameterLayout SimpleSynthProcessor::create
                                                         NormalisableRange<float> (0.1f, 5.0f, 0.0f, 0.5f), 0.707f,
                                                         decimalAttributes));
 
+    // Filter envelope: how far it moves the cutoff, in octaves (negative = sweeps down).
+    // 0 by default, so the sound only changes once you turn it.
+    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { "filterEnvAmount", 1 }, "Filter Env Amount",
+                                                        NormalisableRange<float> (-5.0f, 5.0f, 0.01f), 0.0f,
+                                                        AudioParameterFloatAttributes()
+                                                            .withStringFromValueFunction ([] (float v, int)
+                                                            {
+                                                                return (v > 0.0f ? "+" : "") + String (v, 1) + " oct";
+                                                            })));
+
+    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { "filterAttack", 1 },  "Filter Attack",  timeRange, 0.01f, timeAttributes));
+    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { "filterDecay", 1 },   "Filter Decay",   timeRange, 0.4f,  timeAttributes));
+    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { "filterSustain", 1 }, "Filter Sustain",
+                                                        NormalisableRange<float> (0.0f, 1.0f), 0.3f, percentAttributes));
+    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { "filterRelease", 1 }, "Filter Release", timeRange, 0.3f,  timeAttributes));
+
     // Pitch wheel range in semitones (each direction)
     layout.add (std::make_unique<AudioParameterInt> (ParameterID { "bendRange", 1 }, "Bend Range", 1, 24, 2,
                                                       AudioParameterIntAttributes()
