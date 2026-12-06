@@ -53,11 +53,13 @@ How notes are played.
   In Poly each voice slides from the note it played last, so chords slide into the next chord.
 
 ### Filter
-A resonant filter (12 dB per octave), with drive in front of it.
+A resonant filter (12 or 24 dB per octave), with drive in front of it.
 - **Type**:
   - **Low-pass**: removes the highs above the cutoff. The usual synth filter: lower is darker.
   - **High-pass**: removes the lows below the cutoff. For thin, airy sounds, or to keep a pad out of the bass.
   - **Band-pass**: keeps only a band around the cutoff, for nasal, vocal or telephone-like sounds.
+- **Slope**: 12 dB per octave (soft and open, as in 1.0 and 1.1) or 24 dB (twice as steep: rounder and darker,
+  like the classic analog synths; Band-pass gets narrower). Resonance works the same at both.
 - **Cutoff**: 20 Hz – 20 kHz.
 - **Resonance**: emphasis around the cutoff frequency.
 - **Env Amount**: how far the filter envelope moves the cutoff, −5 to +5 octaves.
@@ -245,6 +247,7 @@ Windows PC without the Visual C++ Redistributable. Debug builds still use the ru
 - Pitch Envelope panel (Amount, Decay): notes can start above or below their pitch and slide to it.
 - Tempo sync: a Sync menu in the LFO and Delay panels locks the LFO speed or the echo time to a note length
   at the DAW's tempo.
+- Filter Slope: 12 or 24 dB per octave.
 - Presets sorted into categories (Bass, Lead, Pad, Keys, Pluck, Drums, FX), one submenu each in the preset menu.
 - 38 new presets: Reese Bass, Rubber Bass, Picked Bass, Jive Bass, Everything Bass, Sweet Dreams Bass,
   Freeway Bass, Screamer Lead, Whistle, Synth Brass, Popcorn Lead, Jump Brass, Africa Brass, Take On Me Lead,

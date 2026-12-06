@@ -20,6 +20,7 @@ SynthVoice::SynthVoice (juce::AudioProcessorValueTreeState& state, const float& 
     resonance       = getRawParameter (state, ParamID::resonance);
     filterEnvAmount = getRawParameter (state, ParamID::filterEnvAmount);
     filterType      = getRawParameter (state, ParamID::filterType);
+    filterSlope     = getRawParameter (state, ParamID::filterSlope);
     filterDrive     = getRawParameter (state, ParamID::filterDrive);
     filterVelocity  = getRawParameter (state, ParamID::filterVelocity);
     ampVelocity     = getRawParameter (state, ParamID::ampVelocity);
@@ -47,9 +48,12 @@ void SynthVoice::prepare (double sampleRate, int maxBlockSize)
     smoothedMix.reset (sampleRate, 0.02);      // same for the Osc 2 Mix knob
     smoothedLevel.reset (sampleRate, 0.005);   // a Mono note with a new velocity changes level without a click
     smoothedDrive.reset (sampleRate, 0.02);
+    smoothedSlope.reset (sampleRate, 0.02);
 
     juce::dsp::ProcessSpec spec { sampleRate, (juce::uint32) maxBlockSize, 1 };
     filter.prepare (spec);
+    filter2.prepare (spec);
+    filter2.setResonance (secondStageQ);
     activeFilterType = -1;   // updateParameters() sets the type
 
     voiceBuffer.setSize (1, maxBlockSize);
@@ -81,10 +85,12 @@ void SynthVoice::startNote (int midiNote, float velocity, juce::SynthesiserSound
         vibratoPhase = 0.0;
         vibratoDepth.setCurrentAndTargetValue (modWheel * maxVibratoSemitones);
         filter.reset();
+        filter2.reset();
         updateParameters();
         smoothedCutoff.setCurrentAndTargetValue (getCutoffTarget());   // no slide from the previous note's cutoff
         smoothedMix.setCurrentAndTargetValue (osc2Mix->load());
         smoothedDrive.setCurrentAndTargetValue (filterDrive->load());
+        smoothedSlope.setCurrentAndTargetValue (smoothedSlope.getTargetValue());
     }
     else if (retrigger)
     {
@@ -218,8 +224,17 @@ void SynthVoice::renderNextBlock (juce::AudioBuffer<float>& output, int startSam
 
         // 3. Filter: cutoff = knob value (lowered for softer notes by Velocity), moved by the filter envelope and LFO (in octaves)
         const float cutoffHz = smoothedCutoff.getNextValue() * std::exp2 (filterEnv.getNextSample() * envOctaves + (float) lfoOctaves);
-        filter.setCutoffFrequency (juce::jlimit (20.0f, maxCutoff, cutoffHz));
-        sample = filter.processSample (0, sample);
+        const float clampedCutoff = juce::jlimit (20.0f, maxCutoff, cutoffHz);
+        filter.setCutoffFrequency (clampedCutoff);
+        filter2.setCutoffFrequency (clampedCutoff);
+        const float stage1 = filter.processSample (0, sample);
+
+        // 24 dB: a second stage after the first. It always runs, so switching Slope crossfades without a click.
+        float stage2 = filter2.processSample (0, stage1);
+        if (activeFilterType == FilterType::bandPass)
+            stage2 *= secondStageBandGain;
+
+        sample = stage1 + smoothedSlope.getNextValue() * (stage2 - stage1);
 
         // 4. Amp envelope (and LFO tremolo)
         data[i] = sample * adsr.getNextSample() * (float) lfoGain;
@@ -248,13 +263,16 @@ void SynthVoice::updateParameters()
     smoothedCutoff.setTargetValue (getCutoffTarget());
     filter.setResonance (resonance->load());
     smoothedDrive.setTargetValue (filterDrive->load());
+    smoothedSlope.setTargetValue ((int) filterSlope->load() == FilterSlope::db24 ? 1.0f : 0.0f);
 
     // Switching type keeps the filter's state: the output just comes from a different tap
     const int type = (int) filterType->load();
     if (type != activeFilterType)
     {
         using T = juce::dsp::StateVariableTPTFilterType;
-        filter.setType (type == FilterType::highPass ? T::highpass : type == FilterType::bandPass ? T::bandpass : T::lowpass);
+        const auto svfType = type == FilterType::highPass ? T::highpass : type == FilterType::bandPass ? T::bandpass : T::lowpass;
+        filter.setType (svfType);
+        filter2.setType (svfType);
         activeFilterType = type;
     }
 

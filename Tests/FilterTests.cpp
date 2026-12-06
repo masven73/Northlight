@@ -13,6 +13,8 @@ namespace
         float drive    = 0.0f;
         float velocity = 0.0f;   // the Velocity knob
         int   wave     = Waveform::saw;
+        int   slope    = FilterSlope::db12;
+        float resonance = 0.707f;
     };
 
     // Plays one held note and returns the recording (from 0.1 s on, the attack is over)
@@ -22,7 +24,8 @@ namespace
         setValue (processor, ParamID::wave, (float) s.wave);
         setValue (processor, ParamID::filterType, (float) s.type);
         setValue (processor, ParamID::cutoff, s.cutoff);
-        setValue (processor, ParamID::resonance, 0.707f);
+        setValue (processor, ParamID::filterSlope, (float) s.slope);
+        setValue (processor, ParamID::resonance, s.resonance);
         setValue (processor, ParamID::filterDrive, s.drive);
         setValue (processor, ParamID::filterVelocity, s.velocity);
         setValue (processor, ParamID::attack, 0.002f);
@@ -126,6 +129,92 @@ public:
 
         beginTest ("Velocity: the hardest note plays at the Cutoff knob's value");
         expectWithinAbsoluteError (brightness (1.0f, 127) / brightness (0.0f, 127), 1.0, 0.01);
+
+        testSlope();
+    }
+
+private:
+    // 24 dB slope: a second filter stage. The same saw through each type at 12 and 24 dB.
+    void testSlope()
+    {
+        auto play = [] (int type, float cutoff, int slope, float resonance = 0.707f)
+        {
+            Settings s { type, cutoff };
+            s.slope     = slope;
+            s.resonance = resonance;
+            return playNote (s, a2);
+        };
+
+        beginTest ("Slope defaults to 12 dB, the filter as before");
+        {
+            NorthlightProcessor processor;
+            expectEquals ((int) getValue (processor, ParamID::filterSlope), (int) FilterSlope::db12);
+        }
+
+        beginTest ("24 dB low-pass: twice as steep above the cutoff, the lows unchanged");
+        {
+            const auto db12 = play (FilterType::lowPass, 1000.0f, FilterSlope::db12);
+            const auto db24 = play (FilterType::lowPass, 1000.0f, FilterSlope::db24);
+            // 3960 Hz is about 2 octaves above the cutoff: 12 dB further down at 12 dB, 24 dB further at 24 dB
+            const double extraCut = juce::Decibels::gainToDecibels (level (db24, 3960.0) / level (db12, 3960.0));
+            expectLessThan (extraCut, -18.0, "extra cut at 2 octaves above the cutoff (dB)");
+            expectWithinAbsoluteError (level (db24, 110.0) / level (db12, 110.0), 1.0, 0.05, "fundamental");
+        }
+
+        beginTest ("24 dB high-pass: twice as steep below the cutoff, the highs unchanged");
+        {
+            const auto db12 = play (FilterType::highPass, 2000.0f, FilterSlope::db12);
+            const auto db24 = play (FilterType::highPass, 2000.0f, FilterSlope::db24);
+            const double extraCut = juce::Decibels::gainToDecibels (level (db24, 440.0) / level (db12, 440.0));
+            expectLessThan (extraCut, -18.0, "extra cut at 2 octaves below the cutoff (dB)");
+            expectWithinAbsoluteError (level (db24, 7920.0) / level (db12, 7920.0), 1.0, 0.05, "2 octaves above the cutoff");
+        }
+
+        beginTest ("24 dB band-pass: narrower, same level at the cutoff");
+        {
+            const auto db12 = play (FilterType::bandPass, 880.0f, FilterSlope::db12);
+            const auto db24 = play (FilterType::bandPass, 880.0f, FilterSlope::db24);
+            expectWithinAbsoluteError (level (db24, 880.0) / level (db12, 880.0), 1.0, 0.1, "at the cutoff");
+            expectLessThan (level (db24, 110.0) / level (db12, 110.0), 0.5, "3 octaves below");
+            expectLessThan (level (db24, 7040.0) / level (db12, 7040.0), 0.5, "3 octaves above");
+        }
+
+        beginTest ("24 dB with full resonance: the peak stays about the same as at 12 dB, no runaway");
+        {
+            for (int type : { (int) FilterType::lowPass, (int) FilterType::highPass, (int) FilterType::bandPass })
+            {
+                const auto db12 = play (type, 1000.0f, FilterSlope::db12, 5.0f);
+                const auto db24 = play (type, 1000.0f, FilterSlope::db24, 5.0f);
+                const float peak12 = db12.peak (0, 0.0, 0.5), peak24 = db24.peak (0, 0.0, 0.5);
+                const bool finite = std::all_of (db24.samples.begin(), db24.samples.end(), [] (float v) { return std::isfinite (v); });
+                expect (finite, FilterType::names[type] + ": not finite");
+                expectLessThan (peak24, 1.2f * peak12, FilterType::names[type] + ": peak against 12 dB");
+                expectWithinAbsoluteError (db24.peak (0, 0.4, 0.5) / db24.peak (0, 0.2, 0.3), 1.0f, 0.1f,
+                                           FilterType::names[type] + ": level should hold steady");
+            }
+        }
+
+        beginTest ("Switching Slope while a note plays doesn't click");
+        {
+            NorthlightProcessor processor;
+            setValue (processor, ParamID::wave, Waveform::sine);   // a smooth wave: any jump is a click
+            setValue (processor, ParamID::cutoff, 300.0f);
+            setValue (processor, ParamID::attack, 0.002f);
+            setValue (processor, ParamID::sustain, 1.0f);
+            processor.prepareToPlay (testSampleRate, testBlockSize);
+
+            Recorder rec { processor };
+            const auto start = rec.play (0.3, noteOns ({ a3 }));
+            const float normalStep = rec.largestStep (start, 0.1, 0.3);
+
+            setValue (processor, ParamID::filterSlope, FilterSlope::db24);
+            const auto afterSwitch = rec.play (0.1);
+            setValue (processor, ParamID::filterSlope, FilterSlope::db12);
+            const auto afterSwitchBack = rec.play (0.1);
+
+            expectLessThan (rec.largestStep (afterSwitch, 0.0, 0.1),     1.5f * normalStep, "to 24 dB");
+            expectLessThan (rec.largestStep (afterSwitchBack, 0.0, 0.1), 1.5f * normalStep, "back to 12 dB");
+        }
     }
 };
 

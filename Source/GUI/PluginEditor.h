@@ -47,7 +47,7 @@ private:
     Menu voiceModeMenu;
     Knob glide;
 
-    Menu filterTypeMenu;
+    Menu filterTypeMenu, filterSlopeMenu;
     Knob cutoff, resonance, filterEnvAmount, filterDrive, filterVelocity;
     Knob filterAttack, filterDecay, filterSustain, filterRelease;
     Knob pitchEnvAmount, pitchEnvDecay;

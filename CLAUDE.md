@@ -79,8 +79,8 @@ that links the same Northlight library as the plugin. Tests live in `Tests/`, on
 - `DspTests.cpp`: `Oscillator` and `Lfo` (range, frequency, DC offset, pulse width, reset).
 - `VoiceModeTests.cpp`: Poly/Mono/Legato (note stack, retrigger, no clicks, sustain pedal, mode changes
   with notes held) and Glide (timing, legato-only glide, poly glide), measured from the processor's output.
-- `FilterTests.cpp`: filter types (which harmonics pass), Drive (harmonics, fades in from clean, no level boost)
-  and Velocity -> cutoff.
+- `FilterTests.cpp`: filter types (which harmonics pass), Slope (24 dB twice as steep, band-pass level, resonance,
+  no click when switched), Drive (harmonics, fades in from clean, no level boost) and Velocity -> cutoff.
 - `TestHelpers.h` has `Recorder` (plays notes through the processor, records) and `Recording` (pitch, tone level,
   peak and click measurements) for tests that listen to the output.
 - `ChorusTests.cpp`: `Chorus` on its own (mix 0 untouched, delay, stereo width, tail) and in the synth.

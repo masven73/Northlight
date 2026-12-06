@@ -30,7 +30,7 @@ namespace
     // Wheels sits above the on-screen pitch and mod wheels it sets up.
     // The longest row sets the width; the last section of each row takes what's left.
     constexpr int oscW    = sectionWidth (2);   // waveform picture/menu + Width knob
-    constexpr int filterW = menuSectionWidth (5);   // type menu + Cutoff, Resonance, Env Amount, Drive, Velocity
+    constexpr int filterW = menuSectionWidth (5);   // type and slope menus + Cutoff, Resonance, Env Amount, Drive, Velocity
     constexpr int lfoW    = menuSectionWidth (2) + menuW;   // shape/target menus + sync menu + Rate + Depth
     constexpr int delayW  = menuSectionWidth (4);   // mode menu + Time, Feedback, Tone, Mix
     constexpr int voiceW  = menuSectionWidth (1);   // mode menu + Glide
@@ -64,6 +64,7 @@ NorthlightEditor::NorthlightEditor (NorthlightProcessor& p)
       voiceModeMenu      (p.apvts, ParamID::voiceMode,      "Mode"),
       glide              (p.apvts, ParamID::glide,          "Glide"),
       filterTypeMenu     (p.apvts, ParamID::filterType,     "Type"),
+      filterSlopeMenu    (p.apvts, ParamID::filterSlope,    "Slope"),
       cutoff             (p.apvts, ParamID::cutoff,         "Cutoff"),
       resonance          (p.apvts, ParamID::resonance,      "Resonance"),
       filterEnvAmount    (p.apvts, ParamID::filterEnvAmount, "Env Amount"),
@@ -115,6 +116,8 @@ NorthlightEditor::NorthlightEditor (NorthlightProcessor& p)
     voiceModeMenu.setTooltip ("Poly: chords. Mono: one note at a time. Legato: one note, and notes played "
                               "while another key is held slide without a new attack");
     ampVelocity.setTooltip ("How much velocity sets the volume. At 0 % every note plays at full level.");
+    filterSlopeMenu.setTooltip ("How steeply the filter cuts: 12 dB per octave is soft and open, 24 dB is steeper and rounder, "
+                                "like the classic analog synths.");
     filterDrive.setTooltip ("Saturation before the filter. Harder notes drive harder.");
     filterVelocity.setTooltip ("How much softer notes close the filter. The Cutoff knob is where the hardest notes play.");
     pitchEnvAmount.setTooltip ("How far each note starts above (or below) its pitch, in semitones. It then slides to the note: "
@@ -125,7 +128,7 @@ NorthlightEditor::NorthlightEditor (NorthlightProcessor& p)
     delaySyncMenu.setTooltip ("Off: the Time knob sets the echo time. A note length: echoes on the beat, following the "
                               "tempo (the DAW's, or 120 BPM in the standalone app). Up to 2 s.");
 
-    for (auto* menu : { &waveMenu, &osc2WaveMenu, &voiceModeMenu, &filterTypeMenu,
+    for (auto* menu : { &waveMenu, &osc2WaveMenu, &voiceModeMenu, &filterTypeMenu, &filterSlopeMenu,
                         &lfoShapeMenu, &lfoTargetMenu, &lfoSyncMenu, &delayModeMenu, &delaySyncMenu })
         addAndMakeVisible (menu);
 
@@ -430,9 +433,9 @@ void NorthlightEditor::resized()
     voice = voice.withSizeKeepingCentre (menuW + knobW, voice.getHeight());
     layoutMenus (voice.removeFromLeft (menuW), { &voiceModeMenu });
     layoutKnobs (voice, { &glide });
-    // Filter: Type menu on the left, then the knobs
+    // Filter: Type and Slope menus on the left, then the knobs
     auto filterContent = content (filterArea);
-    layoutMenus (filterContent.removeFromLeft (menuW), { &filterTypeMenu });
+    layoutMenus (filterContent.removeFromLeft (menuW), { &filterTypeMenu, &filterSlopeMenu });
     layoutKnobs (filterContent, { &cutoff, &resonance, &filterEnvAmount, &filterDrive, &filterVelocity });
     layoutKnobs (content (filterEnvArea), { &filterAttack, &filterDecay, &filterSustain, &filterRelease });
     layoutKnobs (content (pitchEnvArea),  { &pitchEnvAmount, &pitchEnvDecay });

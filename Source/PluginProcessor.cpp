@@ -27,6 +27,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout NorthlightProcessor::createP
     jassert (DelayMode::names.size() == DelayMode::count);
     jassert (VoiceMode::names.size() == VoiceMode::count);
     jassert (FilterType::names.size() == FilterType::count);
+    jassert (FilterSlope::names.size() == FilterSlope::count);
 
     // Readable value text (shown in the GUI and in the DAW), plus parsing of typed-in text
     const auto percentAttributes = AudioParameterFloatAttributes()
@@ -244,6 +245,10 @@ juce::AudioProcessorValueTreeState::ParameterLayout NorthlightProcessor::createP
                                                          SyncDivision::names, SyncDivision::off));
     layout.add (std::make_unique<AudioParameterChoice> (ParameterID { ParamID::delaySync, 3 }, "Delay Sync",
                                                          SyncDivision::names, SyncDivision::off));
+
+    // Filter slope: 12 dB per octave by default, the filter as before. 24 dB adds a second filter stage.
+    layout.add (std::make_unique<AudioParameterChoice> (ParameterID { ParamID::filterSlope, 3 }, "Filter Slope",
+                                                         FilterSlope::names, FilterSlope::db12));
     return layout;
 }
 

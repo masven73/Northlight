@@ -83,6 +83,9 @@ namespace ParamID
     // Tempo sync (added after 1.1.0): Off, or a note length (SyncDivision)
     inline constexpr const char* lfoSync        = "lfoSync";
     inline constexpr const char* delaySync      = "delaySync";
+
+    // Filter slope (added after 1.1.0)
+    inline constexpr const char* filterSlope    = "filterSlope";
 }
 
 //==============================================================================
@@ -133,6 +136,12 @@ struct FilterType
 {
     enum Type : int { lowPass, highPass, bandPass, count };
     static inline const juce::StringArray names { "Low-pass", "High-pass", "Band-pass" };
+};
+
+struct FilterSlope
+{
+    enum Type : int { db12, db24, count };
+    static inline const juce::StringArray names { "12 dB", "24 dB" };
 };
 
 // Tempo sync for the LFO and Delay: Off (their Rate / Time knob applies), or a note length at the host's tempo.

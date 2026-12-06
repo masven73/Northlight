@@ -271,7 +271,7 @@ const std::vector<FactoryPreset>& getFactoryPresets()
         // second saw 12 cents up plus a little chorus here. Mono.
         { "Everything Bass", Cat::bass, { { wave, Waveform::saw }, { osc2Wave, Waveform::saw }, { osc2Detune, 12.0f }, { osc2Mix, 0.5f },
                                           { attack, 0.02f }, { decay, 0.2f }, { sustain, 1.0f }, { release, 0.02f },
-                                          { cutoff, 400.0f }, { resonance, 1.3f }, { filterEnvAmount, 2.0f },
+                                          { cutoff, 560.0f }, { filterSlope, FilterSlope::db24 }, { resonance, 1.3f }, { filterEnvAmount, 2.0f },
                                           { filterAttack, 0.001f }, { filterDecay, 0.35f }, { filterSustain, 0.0f }, { filterRelease, 0.05f },
                                           { chorusRate, 0.5f }, { chorusDepth, 0.4f }, { chorusMix, 0.25f },
                                           { delayMode, DelayMode::pingPong }, { delayTime, 60.0f }, { delayFeedback, 0.0f }, { delayTone, 8000.0f }, { delayMix, 0.1f },
@@ -295,7 +295,7 @@ const std::vector<FactoryPreset>& getFactoryPresets()
         // vocal "meeow". A fast chorus and a very short, quiet echo widen it. Mono.
         { "Freeway Bass",   Cat::bass,  { { wave, Waveform::saw }, { osc2Wave, Waveform::square }, { osc2Octave, -1.0f }, { osc2Detune, 0.0f }, { osc2Mix, 0.26f },
                                           { attack, 0.01f }, { decay, 0.2f }, { sustain, 1.0f }, { release, 0.05f },
-                                          { cutoff, 1500.0f }, { resonance, 1.9f }, { filterEnvAmount, 1.6f },
+                                          { cutoff, 2100.0f }, { filterSlope, FilterSlope::db24 }, { resonance, 1.9f }, { filterEnvAmount, 1.6f },
                                           { filterAttack, 0.001f }, { filterDecay, 0.35f }, { filterSustain, 0.0f }, { filterRelease, 0.001f },
                                           { chorusRate, 2.0f }, { chorusDepth, 0.4f }, { chorusMix, 0.45f },
                                           { delayMode, DelayMode::pingPong }, { delayTime, 60.0f }, { delayFeedback, 0.0f }, { delayTone, 8000.0f }, { delayMix, 0.1f },
@@ -352,7 +352,7 @@ const std::vector<FactoryPreset>& getFactoryPresets()
         // 9 cents up plus a light chorus stand in for it. Its 10 s decay is 5 s here (the longest Decay).
         { "Jump Brass",     Cat::lead,  { { wave, Waveform::saw }, { osc2Wave, Waveform::saw }, { osc2Detune, 9.0f }, { osc2Mix, 0.5f },
                                           { attack, 0.001f }, { decay, 5.0f }, { sustain, 0.0f }, { release, 0.08f },
-                                          { cutoff, 7000.0f }, { resonance, 1.2f },
+                                          { cutoff, 10000.0f }, { filterSlope, FilterSlope::db24 }, { resonance, 1.2f },
                                           { chorusRate, 0.5f }, { chorusDepth, 0.3f }, { chorusMix, 0.3f },
                                           { reverbSize, 0.5f }, { reverbDamping, 0.5f }, { reverbMix, 0.3f },
                                           { gain, -15.0f } } },
@@ -363,7 +363,7 @@ const std::vector<FactoryPreset>& getFactoryPresets()
         // release are 5 s here (the longest times).
         { "Africa Brass",   Cat::lead,  { { wave, Waveform::saw },
                                           { attack, 0.001f }, { decay, 5.0f }, { sustain, 0.0f }, { release, 0.3f },
-                                          { cutoff, 1200.0f }, { resonance, 0.707f }, { filterEnvAmount, 1.0f },
+                                          { cutoff, 1700.0f }, { filterSlope, FilterSlope::db24 }, { resonance, 0.707f }, { filterEnvAmount, 1.0f },
                                           { filterAttack, 0.08f }, { filterDecay, 5.0f }, { filterSustain, 0.2f }, { filterRelease, 5.0f },
                                           { chorusRate, 0.3f }, { chorusDepth, 0.5f }, { chorusMix, 0.4f },
                                           { reverbSize, 0.5f }, { reverbDamping, 0.5f }, { reverbMix, 0.2f },
@@ -465,7 +465,7 @@ const std::vector<FactoryPreset>& getFactoryPresets()
         // set to dip as the note swells: here the filter envelope copies the amp envelope with a negative amount.
         { "Juno Pad",       Cat::pad,   { { wave, Waveform::saw }, { osc2Wave, Waveform::square }, { osc2Octave, -1.0f }, { osc2Detune, 0.0f }, { osc2Mix, 0.35f },
                                           { attack, 0.8f }, { decay, 3.0f }, { sustain, 0.8f }, { release, 1.5f },
-                                          { cutoff, 3000.0f }, { resonance, 1.0f }, { filterEnvAmount, -1.2f },
+                                          { cutoff, 4200.0f }, { filterSlope, FilterSlope::db24 }, { resonance, 1.0f }, { filterEnvAmount, -1.2f },
                                           { filterAttack, 0.8f }, { filterDecay, 3.0f }, { filterSustain, 0.8f }, { filterRelease, 1.5f },
                                           { lfoShape, LfoShape::triangle }, { lfoTarget, LfoTarget::pitch }, { lfoRate, 0.4f }, { lfoDepth, 0.01f },
                                           { chorusRate, 0.5f }, { chorusDepth, 0.7f }, { chorusMix, 0.5f },
