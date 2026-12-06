@@ -88,11 +88,6 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                        { voiceMode, VoiceMode::mono },
                                        { gain, -18.0f } } },
 
-        // Noise: short burst, no pitch
-        { "Shaker",      Cat::drums, { { wave, Waveform::noise },
-                                       { attack, 0.001f }, { decay, 0.09f }, { sustain, 0.0f }, { release, 0.07f },
-                                       { cutoff, 7000.0f }, { resonance, 0.8f } } },
-
         // Noise through a slowly opening resonant filter; a slow LFO adds gusts; a big, dark reverb makes it a wide open space
         { "Wind Sweep",  Cat::fx,    { { wave, Waveform::noise },
                                        { attack, 1.5f }, { decay, 1.0f }, { sustain, 1.0f }, { release, 2.0f },
@@ -100,7 +95,7 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                        { filterAttack, 3.0f }, { filterDecay, 3.0f }, { filterSustain, 0.2f }, { filterRelease, 2.0f },
                                        { lfoShape, LfoShape::sine }, { lfoTarget, LfoTarget::cutoff }, { lfoRate, 0.2f }, { lfoDepth, 0.3f },
                                        { reverbSize, 0.9f }, { reverbDamping, 0.7f }, { reverbMix, 0.5f },
-                                       { gain, -12.0f } } },   // the reverb adds to the noise peaks
+                                       { gain, -14.0f } } },   // the reverb adds to the noise peaks, which vary from run to run
 
         // ---- Two oscillators ----
 
@@ -261,6 +256,52 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                           { voiceMode, VoiceMode::mono },
                                           { gain, -10.0f } } },
 
+        // The Minimoog bass of the Bee Gees' "Jive Talkin'" (after Syntorial's recipe): a saw with a square an octave
+        // below, through a very resonant low-pass that snaps shut over half a second. Dry, mono.
+        { "Jive Bass",      Cat::bass,  { { wave, Waveform::saw }, { osc2Wave, Waveform::square }, { osc2Octave, -1.0f }, { osc2Detune, 0.0f }, { osc2Mix, 0.5f },
+                                          { attack, 0.001f }, { decay, 0.2f }, { sustain, 1.0f }, { release, 0.02f },
+                                          { cutoff, 300.0f }, { resonance, 2.9f }, { filterEnvAmount, 2.5f },
+                                          { filterAttack, 0.01f }, { filterDecay, 0.5f }, { filterSustain, 0.0f }, { filterRelease, 0.05f },
+                                          { voiceMode, VoiceMode::mono },
+                                          { gain, -14.0f } } },
+
+        // The Synclavier bass of Depeche Mode's "Everything Counts" (after Syntorial's recipe): wide detuned saws
+        // through a resonant low-pass that snaps shut in 350 ms, with a slight 20 ms fade-in, and a very short,
+        // quiet echo that spreads it across the stereo field. The recipe's stereo unison (4 saws, 12 cents) is a
+        // second saw 12 cents up plus a little chorus here. Mono.
+        { "Everything Bass", Cat::bass, { { wave, Waveform::saw }, { osc2Wave, Waveform::saw }, { osc2Detune, 12.0f }, { osc2Mix, 0.5f },
+                                          { attack, 0.02f }, { decay, 0.2f }, { sustain, 1.0f }, { release, 0.02f },
+                                          { cutoff, 400.0f }, { resonance, 1.3f }, { filterEnvAmount, 2.0f },
+                                          { filterAttack, 0.001f }, { filterDecay, 0.35f }, { filterSustain, 0.0f }, { filterRelease, 0.05f },
+                                          { chorusRate, 0.5f }, { chorusDepth, 0.4f }, { chorusMix, 0.25f },
+                                          { delayMode, DelayMode::pingPong }, { delayTime, 60.0f }, { delayFeedback, 0.0f }, { delayTone, 8000.0f }, { delayMix, 0.1f },
+                                          { voiceMode, VoiceMode::mono },
+                                          { gain, -8.0f } } },
+
+        // The Juno bass of Eurythmics' "Sweet Dreams (Are Made of This)" (after Syntorial's recipe): one pulse wave
+        // whose width an LFO keeps moving (the smeared tone), fading out over half a second, with a slow chorus
+        // for the phasey swirl and a single short echo (a sixteenth at about 126 BPM). Mono.
+        { "Sweet Dreams Bass", Cat::bass, { { wave, Waveform::pulse }, { pulseWidth, 0.5f },
+                                          { attack, 0.001f }, { decay, 0.45f }, { sustain, 0.0f }, { release, 0.4f },
+                                          { cutoff, 5000.0f }, { resonance, 0.707f },
+                                          { lfoShape, LfoShape::triangle }, { lfoTarget, LfoTarget::pulseWidth }, { lfoRate, 4.2f }, { lfoDepth, 0.2f },
+                                          { chorusRate, 0.3f }, { chorusDepth, 0.5f }, { chorusMix, 0.4f },
+                                          { delayMode, DelayMode::stereo }, { delayTime, 119.0f }, { delayFeedback, 0.0f }, { delayTone, 6000.0f }, { delayMix, 0.1f },
+                                          { voiceMode, VoiceMode::mono },
+                                          { gain, -10.0f } } },
+
+        // The synth bass of Aretha Franklin's "Freeway Of Love" (after Syntorial's recipe): a saw with a quieter square
+        // an octave below, through a resonant low-pass that the envelope sweeps down in 350 ms, which gives the
+        // vocal "meeow". A fast chorus and a very short, quiet echo widen it. Mono.
+        { "Freeway Bass",   Cat::bass,  { { wave, Waveform::saw }, { osc2Wave, Waveform::square }, { osc2Octave, -1.0f }, { osc2Detune, 0.0f }, { osc2Mix, 0.26f },
+                                          { attack, 0.01f }, { decay, 0.2f }, { sustain, 1.0f }, { release, 0.05f },
+                                          { cutoff, 1500.0f }, { resonance, 1.9f }, { filterEnvAmount, 1.6f },
+                                          { filterAttack, 0.001f }, { filterDecay, 0.35f }, { filterSustain, 0.0f }, { filterRelease, 0.001f },
+                                          { chorusRate, 2.0f }, { chorusDepth, 0.4f }, { chorusMix, 0.45f },
+                                          { delayMode, DelayMode::pingPong }, { delayTime, 60.0f }, { delayFeedback, 0.0f }, { delayTone, 8000.0f }, { delayMix, 0.1f },
+                                          { voiceMode, VoiceMode::mono },
+                                          { gain, -12.0f } } },
+
         // ---- Lead ----
 
         // Heavy drive into a very resonant filter: a screaming, distorted lead. Mono with glide,
@@ -305,6 +346,65 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                           { voiceMode, VoiceMode::mono },
                                           { gain, -12.0f } } },
 
+        // The big 80s polysynth brass chords of Van Halen's "Jump" (after Syntorial's recipe): bright saws played as
+        // chords, sounding at full level at once and fading slowly while held, with a short release and a medium
+        // room. The recipe stacks 4 saws 9 cents apart (unison), which Northlight doesn't have yet: a second saw
+        // 9 cents up plus a light chorus stand in for it. Its 10 s decay is 5 s here (the longest Decay).
+        { "Jump Brass",     Cat::lead,  { { wave, Waveform::saw }, { osc2Wave, Waveform::saw }, { osc2Detune, 9.0f }, { osc2Mix, 0.5f },
+                                          { attack, 0.001f }, { decay, 5.0f }, { sustain, 0.0f }, { release, 0.08f },
+                                          { cutoff, 7000.0f }, { resonance, 1.2f },
+                                          { chorusRate, 0.5f }, { chorusDepth, 0.3f }, { chorusMix, 0.3f },
+                                          { reverbSize, 0.5f }, { reverbDamping, 0.5f }, { reverbMix, 0.3f },
+                                          { gain, -15.0f } } },
+
+        // The soft, warm polysynth brass chords of Toto's "Africa" (after Syntorial's recipe): one saw through a
+        // fairly dark low-pass filter that opens a little over 80 ms (the soft brassy swell) and then closes very
+        // slowly while the chord is held, plus a slow chorus and a medium room. The recipe's 10 s decays and
+        // release are 5 s here (the longest times).
+        { "Africa Brass",   Cat::lead,  { { wave, Waveform::saw },
+                                          { attack, 0.001f }, { decay, 5.0f }, { sustain, 0.0f }, { release, 0.3f },
+                                          { cutoff, 1200.0f }, { resonance, 0.707f }, { filterEnvAmount, 1.0f },
+                                          { filterAttack, 0.08f }, { filterDecay, 5.0f }, { filterSustain, 0.2f }, { filterRelease, 5.0f },
+                                          { chorusRate, 0.3f }, { chorusDepth, 0.5f }, { chorusMix, 0.4f },
+                                          { reverbSize, 0.5f }, { reverbDamping, 0.5f }, { reverbMix, 0.2f },
+                                          { gain, -14.0f } } },
+
+        // The Juno lead of a-ha's "Take On Me" (after Syntorial's recipe): two square waves an octave apart, the upper
+        // one a bit louder, bright and steady, with a short release. The recipe's unison (4 voices, 9 cents) is a
+        // slightly detuned Osc 2 plus a light chorus here (the Juno's chorus). Mono, a touch of room.
+        { "Take On Me Lead", Cat::lead, { { wave, Waveform::square }, { osc2Wave, Waveform::square }, { osc2Octave, 1.0f }, { osc2Detune, 5.0f }, { osc2Mix, 0.6f },
+                                          { attack, 0.001f }, { decay, 0.2f }, { sustain, 1.0f }, { release, 0.24f },
+                                          { cutoff, 7000.0f }, { resonance, 0.707f },
+                                          { chorusRate, 0.5f }, { chorusDepth, 0.3f }, { chorusMix, 0.25f },
+                                          { reverbSize, 0.5f }, { reverbDamping, 0.5f }, { reverbMix, 0.1f },
+                                          { voiceMode, VoiceMode::mono },
+                                          { gain, -11.0f } } },
+
+        // The lead of Bruce Springsteen's "Dancing In The Dark" (after Syntorial's recipe): one pulse wave with a
+        // moving width (LFO), a soft 90 ms attack, and a filter and volume that settle slowly while the note is
+        // held. Slow chorus and a medium room. Mono.
+        { "Dancing Lead",   Cat::lead,  { { wave, Waveform::pulse }, { pulseWidth, 0.5f },
+                                          { attack, 0.09f }, { decay, 3.0f }, { sustain, 0.3f }, { release, 0.45f },
+                                          { cutoff, 1000.0f }, { resonance, 1.1f }, { filterEnvAmount, 1.6f },
+                                          { filterAttack, 0.001f }, { filterDecay, 2.8f }, { filterSustain, 0.3f }, { filterRelease, 0.35f },
+                                          { lfoShape, LfoShape::triangle }, { lfoTarget, LfoTarget::pulseWidth }, { lfoRate, 4.5f }, { lfoDepth, 0.55f },
+                                          { chorusRate, 0.3f }, { chorusDepth, 0.5f }, { chorusMix, 0.25f },
+                                          { reverbSize, 0.5f }, { reverbDamping, 0.5f }, { reverbMix, 0.2f },
+                                          { voiceMode, VoiceMode::mono },
+                                          { gain, -12.0f } } },
+
+        // The ARP Odyssey lead of ABBA's "Gimme! Gimme! Gimme!" (after Syntorial's recipe): a saw with a narrow pulse
+        // an octave up (the recipe's 90 % width; 10 % sounds the same), a fast, shallow vibrato from the LFO, chorus
+        // and a medium room. Legato with no glide, so overlapping notes change pitch without a new attack.
+        { "Gimme Lead",     Cat::lead,  { { wave, Waveform::saw }, { osc2Wave, Waveform::pulse }, { osc2PulseWidth, 0.1f }, { osc2Octave, 1.0f }, { osc2Detune, 0.0f }, { osc2Mix, 0.5f },
+                                          { attack, 0.001f }, { decay, 0.2f }, { sustain, 1.0f }, { release, 0.02f },
+                                          { cutoff, 7000.0f }, { resonance, 0.9f },
+                                          { lfoShape, LfoShape::triangle }, { lfoTarget, LfoTarget::pitch }, { lfoRate, 8.0f }, { lfoDepth, 0.035f },
+                                          { chorusRate, 1.0f }, { chorusDepth, 0.4f }, { chorusMix, 0.3f },
+                                          { reverbSize, 0.5f }, { reverbDamping, 0.5f }, { reverbMix, 0.2f },
+                                          { voiceMode, VoiceMode::legato },
+                                          { gain, -10.0f } } },
+
         // ---- Pad ----
 
         // Saw over a triangle an octave down, filtered low and drowned in a large, dark reverb.
@@ -334,6 +434,42 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                           { chorusRate, 0.4f }, { chorusDepth, 0.6f }, { chorusMix, 0.4f },
                                           { reverbSize, 0.8f }, { reverbDamping, 0.5f }, { reverbMix, 0.4f },
                                           { gain, -16.0f } } },
+
+        // An Alphaville "Forever Young" style pad: two saws a little apart (18 cents) for the wide 80s analog
+        // thickness, through a warm low-pass with little resonance that blooms open over half a second, a smooth
+        // fade-in and a long release so chords blend into each other. Lush chorus, a hall and a subtle echo.
+        // (The original uses a steeper 24 dB filter; Northlight's is 12 dB, so the cutoff sits a bit lower.)
+        // Ride the Cutoff knob (or automate it) across phrases for the opening swell.
+        { "Forever Pad",    Cat::pad,   { { wave, Waveform::saw }, { osc2Wave, Waveform::saw }, { osc2Detune, 18.0f }, { osc2Mix, 0.5f },
+                                          { attack, 0.35f }, { decay, 0.8f }, { sustain, 0.9f }, { release, 0.9f },
+                                          { cutoff, 600.0f }, { resonance, 0.9f }, { filterEnvAmount, 1.5f },
+                                          { filterAttack, 0.45f }, { filterDecay, 1.0f }, { filterSustain, 0.8f }, { filterRelease, 0.9f },
+                                          { chorusRate, 0.5f }, { chorusDepth, 0.6f }, { chorusMix, 0.45f },
+                                          { delayMode, DelayMode::pingPong }, { delayTime, 375.0f }, { delayFeedback, 0.25f }, { delayTone, 3000.0f }, { delayMix, 0.1f },
+                                          { reverbSize, 0.8f }, { reverbDamping, 0.4f }, { reverbMix, 0.4f },
+                                          { gain, -14.0f } } },
+
+        // The Prophet-5 chords of Spandau Ballet's "True" (after Syntorial's recipe): two saws 9 cents apart, a soft
+        // 60 ms start, and a filter that blooms and then slowly settles while the chord fades over several seconds,
+        // which gives the gentle shimmer. Velocity sets the level. The recipe's stereo spread is a light chorus here.
+        { "True Pad",       Cat::pad,   { { wave, Waveform::saw }, { osc2Wave, Waveform::saw }, { osc2Detune, 9.0f }, { osc2Mix, 0.5f },
+                                          { attack, 0.06f }, { decay, 4.7f }, { sustain, 0.0f }, { release, 0.02f },
+                                          { cutoff, 900.0f }, { resonance, 0.707f }, { filterEnvAmount, 2.4f },
+                                          { filterAttack, 0.001f }, { filterDecay, 2.95f }, { filterSustain, 0.3f }, { filterRelease, 0.02f },
+                                          { chorusRate, 0.4f }, { chorusDepth, 0.4f }, { chorusMix, 0.2f },
+                                          { gain, -14.0f } } },
+
+        // An 80s Juno-60 style pad (after MusicRadar's walkthrough for TAL U-NO-LX): a string-like saw with the Juno's
+        // square sub oscillator an octave down, a slow swell and long release, a slow LFO that makes the pitch waver
+        // very slightly, and the thick Juno chorus. The Juno uses one envelope for volume and filter, with the filter
+        // set to dip as the note swells: here the filter envelope copies the amp envelope with a negative amount.
+        { "Juno Pad",       Cat::pad,   { { wave, Waveform::saw }, { osc2Wave, Waveform::square }, { osc2Octave, -1.0f }, { osc2Detune, 0.0f }, { osc2Mix, 0.35f },
+                                          { attack, 0.8f }, { decay, 3.0f }, { sustain, 0.8f }, { release, 1.5f },
+                                          { cutoff, 3000.0f }, { resonance, 1.0f }, { filterEnvAmount, -1.2f },
+                                          { filterAttack, 0.8f }, { filterDecay, 3.0f }, { filterSustain, 0.8f }, { filterRelease, 1.5f },
+                                          { lfoShape, LfoShape::triangle }, { lfoTarget, LfoTarget::pitch }, { lfoRate, 0.4f }, { lfoDepth, 0.01f },
+                                          { chorusRate, 0.5f }, { chorusDepth, 0.7f }, { chorusMix, 0.5f },
+                                          { gain, -14.0f } } },
 
         // ---- Keys ----
 
@@ -374,6 +510,23 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                           { reverbSize, 0.6f }, { reverbDamping, 0.4f }, { reverbMix, 0.3f },
                                           { gain, -12.0f } } },
 
+        // The keys of Boards of Canada's "Turquoise Hexagon Sun" (after Syntorial's recipe): two sines 2 cents apart
+        // that beat slowly against each other, fading over several seconds, in a big reverb. Velocity sets the level.
+        { "Turquoise Keys", Cat::keys,  { { wave, Waveform::sine }, { osc2Wave, Waveform::sine }, { osc2Detune, 2.0f }, { osc2Mix, 0.5f },
+                                          { attack, 0.001f }, { decay, 5.0f }, { sustain, 0.0f }, { release, 5.0f },
+                                          { reverbSize, 0.9f }, { reverbDamping, 0.5f }, { reverbMix, 0.3f },
+                                          { gain, -14.0f } } },
+
+        // The keys of Erasure's "A Little Respect" (after Syntorial's recipe; the original is probably a processed
+        // piano sample): bright square waves that drop quickly to a low sustain, like a struck note, in a small room.
+        // The recipe's stereo unison (4 voices, 15 cents) is a second square 15 cents up plus a light chorus here.
+        { "Respect Keys",   Cat::keys,  { { wave, Waveform::square }, { osc2Wave, Waveform::square }, { osc2Detune, 15.0f }, { osc2Mix, 0.5f },
+                                          { attack, 0.001f }, { decay, 0.25f }, { sustain, 0.2f }, { release, 0.3f },
+                                          { cutoff, 7000.0f }, { resonance, 0.707f },
+                                          { chorusRate, 0.6f }, { chorusDepth, 0.3f }, { chorusMix, 0.2f },
+                                          { reverbSize, 0.3f }, { reverbDamping, 0.5f }, { reverbMix, 0.3f },
+                                          { gain, -14.0f } } },
+
         // ---- Pluck ----
 
         // Two detuned saws and a filter that closes fast: the bright pluck of pop and trance chords.
@@ -412,23 +565,40 @@ const std::vector<FactoryPreset>& getFactoryPresets()
 
         // ---- Drums ----
 
-        // A sine that starts two octaves up and drops to the note in 60 ms (the pitch envelope), then booms
-        // for most of a second: the classic analog drum machine kick. It's tuned to the key played: around C1-C2 for a deep
-        // kick, higher for a punchier one. A little drive warms it up; velocity sets the level.
+        // After the classic analog drum machine kick: a sine whose pitch drops two octaves in about 25 ms. The drop
+        // is so fast that it's heard as the click and thump of the attack rather than as a slide ("boing"); then
+        // the deep body booms on for most of a second. Some drive adds harmonics, so the kick is heard on small
+        // speakers too. Osc 2 (a sine two octaves down, mixed at 100 %) is what's heard, so the kick plays two
+        // octaves below the key: C3 plays C1; around G3-A#3 gives the original's 49-58 Hz. Velocity sets the level.
         // Mono, like the one kick voice of a drum machine: each hit cuts off the one before.
-        { "Analog Kick",    Cat::drums, { { wave, Waveform::sine },
+        { "Analog Kick",    Cat::drums, { { wave, Waveform::sine }, { osc2Wave, Waveform::sine }, { osc2Octave, -2.0f }, { osc2Detune, 0.0f }, { osc2Mix, 1.0f },
                                           { attack, 0.001f }, { decay, 0.8f }, { sustain, 0.0f }, { release, 0.8f },
-                                          { pitchEnvAmount, 24.0f }, { pitchEnvDecay, 0.06f },
-                                          { filterDrive, 0.25f },
+                                          { pitchEnvAmount, 24.0f }, { pitchEnvDecay, 0.025f },
+                                          { filterDrive, 0.3f },
                                           { voiceMode, VoiceMode::mono },
                                           { gain, -6.0f } } },
 
-        // A shorter, higher drop (a fifth) on a sine with a little triangle on top: a tuned analog tom.
-        // Play it across the keyboard for low, mid and high toms.
-        { "Analog Tom",     Cat::drums, { { wave, Waveform::sine }, { osc2Wave, Waveform::triangle }, { osc2Octave, 1.0f }, { osc2Detune, 0.0f }, { osc2Mix, 0.15f },
-                                          { attack, 0.001f }, { decay, 0.45f }, { sustain, 0.0f }, { release, 0.45f },
-                                          { pitchEnvAmount, 7.0f }, { pitchEnvDecay, 0.15f },
-                                          { reverbSize, 0.4f }, { reverbDamping, 0.5f }, { reverbMix, 0.15f },
+        // After the analog drum machine tom: a pure sine that drops only a little in pitch ("tonk", not "boing")
+        // and dies away quickly. A touch of noise through a low-pass filter far above the tom's pitch gives the
+        // attack click (the filter opens for 25 ms) and then a dark "air" at the edge of hearing. No reverb.
+        // Tuned to the key played: low tom around F#2, mid around C#3, high around F#3. Play harder for more click.
+        { "Analog Tom",     Cat::drums, { { wave, Waveform::sine }, { osc2Wave, Waveform::noise }, { osc2Mix, 0.06f },
+                                          { attack, 0.001f }, { decay, 0.25f }, { sustain, 0.0f }, { release, 0.25f },
+                                          { pitchEnvAmount, 3.0f }, { pitchEnvDecay, 0.1f },
+                                          { cutoff, 700.0f }, { resonance, 0.707f }, { filterEnvAmount, 3.0f },
+                                          { filterAttack, 0.001f }, { filterDecay, 0.025f }, { filterSustain, 0.0f }, { filterRelease, 0.05f },
+                                          { filterVelocity, 0.3f },
+                                          { gain, -12.0f } } },
+
+        // After the classic analog drum machine snare: a sine body tone with a quick little pitch drop for punch,
+        // and white noise for the snares, both through a high-pass filter low enough to keep the tone but take
+        // the rumble out of the noise. Short and snappy. The original also has a second tone an octave up and
+        // lets the noise ring longer than the tone; Northlight's two oscillators and one amp envelope can't do
+        // both. Tuned to the key played: around A#3 (the original's 238 Hz body); higher keys give tighter snares.
+        { "Analog Snare",   Cat::drums, { { wave, Waveform::sine }, { osc2Wave, Waveform::noise }, { osc2Mix, 0.55f },
+                                          { attack, 0.001f }, { decay, 0.18f }, { sustain, 0.0f }, { release, 0.18f },
+                                          { pitchEnvAmount, 4.0f }, { pitchEnvDecay, 0.03f },
+                                          { filterType, FilterType::highPass }, { cutoff, 180.0f }, { resonance, 0.707f },
                                           { gain, -12.0f } } },
 
         // ---- FX ----

@@ -141,28 +141,45 @@ The menu in the header lists the factory presets, one submenu per category, and 
 **Delete** removes the selected user preset.
 
 Factory presets (Init at the top has every control at its default):
-- **Bass:** Plucky Bass, Acid Bass, Sub Bass, Fat Bass, Wobble Bass, Reese Bass, Rubber Bass, Picked Bass.
+- **Bass:** Plucky Bass, Acid Bass, Sub Bass, Fat Bass, Wobble Bass, Reese Bass, Rubber Bass, Picked Bass,
+  Jive Bass, Everything Bass, Sweet Dreams Bass, Freeway Bass.
 - **Lead:** Bright Lead, Flute, Chip Lead, Supersaw Lead, Breathy Flute, Vocal Lead, Screamer Lead, Whistle,
-  Synth Brass, Popcorn Lead.
-- **Pad:** Soft Pad, Fifths Pad, Pulse Pad, PWM Strings, Airy Pad, Dark Pad, Choir Pad, Sweep Pad.
-- **Keys:** Organ, Tremolo Organ, E-Piano, Clav, Bells, Music Box.
+  Synth Brass, Popcorn Lead, Jump Brass, Africa Brass, Take On Me Lead, Dancing Lead, Gimme Lead.
+- **Pad:** Soft Pad, Fifths Pad, Pulse Pad, PWM Strings, Airy Pad, Dark Pad, Choir Pad, Sweep Pad, Forever Pad,
+  True Pad, Juno Pad.
+- **Keys:** Organ, Tremolo Organ, E-Piano, Clav, Bells, Music Box, Turquoise Keys, Respect Keys.
 - **Pluck:** Bright Pluck, Harp, Marimba, Echo Pluck.
-- **Drums:** Analog Kick, Analog Tom, Shaker.
+- **Drums:** Analog Kick, Analog Tom, Analog Snare.
 - **FX:** Downsweep, Wind Sweep, Random Bleeps, Laser Zap, Siren, Ocean Waves.
 
 Some things to try:
 - **Legato presets** (Acid Bass, Rubber Bass, Wobble Bass, Supersaw Lead, Vocal Lead, Whistle, Flute,
-  Breathy Flute): play overlapping notes to hear them slide (Flute slurs without a glide).
+  Breathy Flute, Gimme Lead): play overlapping notes to hear them slide (Flute and Gimme Lead change note
+  without a glide).
 - **Mono presets** (Fat Bass, Reese Bass, Picked Bass, Bright Lead, Screamer Lead, Chip Lead,
-  Popcorn Lead): one note at a time, like a classic monosynth.
+  Popcorn Lead, Jive Bass, Everything Bass, Sweet Dreams Bass, Freeway Bass,
+  Take On Me Lead, Dancing Lead): one note at a time, like a classic monosynth.
 - **Velocity:** play harder for a brighter sound on Plucky Bass, Acid Bass, Fat Bass, Rubber Bass, Picked Bass,
   Synth Brass, Vocal Lead, E-Piano, Clav and Bright Pluck.
 - **Filter types:** Airy Pad uses the high-pass filter; Vocal Lead and Choir Pad the band-pass filter.
 - **Hold the keys** on Sweep Pad (the filter opens over several seconds) and Ocean Waves (the waves come and go).
 - **Echo Pluck:** play a few short notes and let the ping-pong echo make the pattern.
 - **Popcorn Lead:** short, detached notes around C5 and above, for the bouncy 70s melody it's named after.
-- **Analog Kick and Analog Tom:** both are tuned to the key you play. Play the kick around C1-C2 (C2 is the lowest key on
-  the on-screen keyboard), the tom across the keyboard. They use the Pitch Envelope for the drop at the start.
+- **Jump Brass:** big chords in the middle of the keyboard, held for a beat or two, for the 80s rock anthem sound.
+- **Africa Brass:** the softer side of 80s synth brass: hold chords and hear the filter swell open, then slowly close.
+- **Song-inspired presets:** Popcorn Lead, Jump Brass, Africa Brass, Take On Me Lead, Dancing Lead, Gimme Lead,
+  Jive Bass, Everything Bass, Sweet Dreams Bass, Freeway Bass, True Pad,
+  Turquoise Keys and Respect Keys follow Syntorial's preset recipes for classic songs
+  (with a detuned Osc 2 or the chorus where a recipe uses unison).
+- **Forever Pad:** warm 80s chords in the style of Alphaville's "Forever Young". Play triads or add sevenths and
+  ninths, and ride the Cutoff knob across phrases for the opening swell.
+- **Juno Pad:** an 80s Juno-style pad (after MusicRadar's Juno-60 walkthrough): slow swell, long release and
+  thick chorus. Hold wide chords and let them overlap.
+- **Analog Kick and Analog Tom:** both are tuned to the key you play and use the Pitch Envelope for the drop at
+  the start. The kick plays two octaves below the key (C3 plays C1): around G3-A#3 for the classic 49-58 Hz.
+  Play the tom around F#2 (low tom), C#3 (mid) and F#3 (high), the tunings of the classic analog drum machine;
+  play it harder for more click.
+- **Analog Snare:** a body tone plus high-passed noise; around A#3 for the classic snare, higher for a tighter one.
 
 User presets are XML files in `%APPDATA%\Northlight\Presets` (shared by the app and the VST3).
 Factory presets are defined in `Source/Presets/FactoryPresets.cpp`; in a DAW they also appear as programs
@@ -221,9 +238,12 @@ Windows PC without the Visual C++ Redistributable. Debug builds still use the ru
 **Not released yet**
 - Pitch Envelope panel (Amount, Decay): notes can start above or below their pitch and slide to it.
 - Presets sorted into categories (Bass, Lead, Pad, Keys, Pluck, Drums, FX), one submenu each in the preset menu.
-- 23 new presets: Reese Bass, Rubber Bass, Picked Bass, Screamer Lead, Whistle, Synth Brass, Popcorn Lead, Dark Pad,
-  Choir Pad, Sweep Pad, E-Piano, Clav, Bells, Music Box, Bright Pluck, Harp, Marimba, Echo Pluck,
-  Analog Kick, Analog Tom, Laser Zap, Siren, Ocean Waves.
+- 38 new presets: Reese Bass, Rubber Bass, Picked Bass, Jive Bass, Everything Bass, Sweet Dreams Bass,
+  Freeway Bass, Screamer Lead, Whistle, Synth Brass, Popcorn Lead, Jump Brass, Africa Brass, Take On Me Lead,
+  Dancing Lead, Gimme Lead, Dark Pad, Choir Pad, Sweep Pad, Forever Pad, True Pad, Juno Pad, E-Piano, Clav, Bells,
+  Music Box, Turquoise Keys, Respect Keys, Bright Pluck, Harp, Marimba, Echo Pluck, Analog Kick, Analog Tom,
+  Analog Snare, Laser Zap, Siren, Ocean Waves.
+- Removed the Shaker preset.
 - In a DAW, the presets keep their program numbers; the new ones come after them.
 
 **1.1.0**
