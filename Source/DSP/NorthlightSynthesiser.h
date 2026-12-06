@@ -26,6 +26,10 @@ public:
 
     const float& getModWheel() const noexcept { return modWheel; }
 
+    // The host's tempo in BPM, for voices with the LFO synced (set by the processor every block)
+    void setTempo (double bpm) noexcept       { tempo = bpm; }
+    const double& getTempo() const noexcept   { return tempo; }
+
     void noteOn (int midiChannel, int midiNoteNumber, float velocity) override;
     void noteOff (int midiChannel, int midiNoteNumber, float velocity, bool allowTailOff) override;
     void allNotesOff (int midiChannel, bool allowTailOff) override;
@@ -51,6 +55,7 @@ private:
     int numHeldNotes = 0;
 
     float modWheel = 0.0f;   // 0..1
+    double tempo = SyncDivision::defaultTempo;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (NorthlightSynthesiser)
 };

@@ -21,7 +21,7 @@ public:
 private:
     void timerCallback() override;
     void restoreKeyboardFocus();
-    void updateWaveControls();
+    void updateDimmedKnobs();
     void drawSection (juce::Graphics&, juce::Rectangle<int> area, const juce::String& title) const;
     void drawWaveform (juce::Graphics&, juce::Rectangle<int> area, int waveform, float pulseWidth) const;
 
@@ -51,12 +51,12 @@ private:
     Knob cutoff, resonance, filterEnvAmount, filterDrive, filterVelocity;
     Knob filterAttack, filterDecay, filterSustain, filterRelease;
     Knob pitchEnvAmount, pitchEnvDecay;
-    Menu lfoShapeMenu, lfoTargetMenu;
+    Menu lfoShapeMenu, lfoTargetMenu, lfoSyncMenu;
     Knob lfoRateKnob, lfoDepthKnob;
 
     Knob bendRange, vibRate;
     Knob chorusRate, chorusDepth, chorusMix;
-    Menu delayModeMenu;
+    Menu delayModeMenu, delaySyncMenu;
     Knob delayTime, delayFeedback, delayTone, delayMix;
     Knob reverbSize, reverbDamping, reverbMix;
     Knob gain;

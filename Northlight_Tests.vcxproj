@@ -55,6 +55,7 @@
     <ClCompile Include="Tests\FilterTests.cpp" />
     <ClCompile Include="Tests\AmpTests.cpp" />
     <ClCompile Include="Tests\PitchEnvTests.cpp" />
+    <ClCompile Include="Tests\SyncTests.cpp" />
     <ClCompile Include="Tests\PresetTests.cpp" />
     <ClCompile Include="Tests\StateTests.cpp" />
     <ClInclude Include="Tests\TestHelpers.h" />

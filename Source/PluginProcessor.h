@@ -66,6 +66,7 @@ private:
     EffectChain effects { apvts };   // chorus, delay, reverb
 
     std::atomic<float>* gain = nullptr;
+    double tempo = SyncDivision::defaultTempo;   // BPM
     juce::SmoothedValue<float> smoothedGain;
 
     static constexpr int numVoices = 8;

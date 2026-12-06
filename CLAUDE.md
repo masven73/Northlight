@@ -90,6 +90,8 @@ that links the same Northlight library as the plugin. Tests live in `Tests/`, on
 - `AmpTests.cpp`: Amp Velocity (100 % = 1.0.0 behaviour, 0 % = full level, in between).
 - `PitchEnvTests.cpp`: Pitch envelope (off at Amount 0, start offset and Decay timing, negative Amount,
   legato notes don't restart it).
+- `SyncTests.cpp`: Tempo sync (note lengths, LFO cycle and delay echo time at the host's tempo or 120 BPM without one,
+  reported delay tail).
 
 Run them (Debug, so assertions are on) after every change; exit code 0 and "ALL TESTS PASSED" = pass:
 

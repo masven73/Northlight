@@ -89,7 +89,10 @@ A low-frequency oscillator that restarts with every note.
   - Pitch (up to ±12 semitones).
   - Volume: tremolo.
   - Pulse Width (up to ±45 %): PWM. Affects both oscillators when they play Pulse.
+- **Sync**: Off, or a note length (1/32 to 4 bars; T = triplet, D = dotted) for one cycle at the tempo:
+  the DAW's tempo, or 120 BPM in the standalone app. The cycle still restarts with every note.
 - **Rate**: 0.05–20 Hz.
+  Dimmed while Sync is on.
 - **Depth**: 0 % turns the LFO off.
 
 ### Wheels
@@ -109,7 +112,10 @@ Echoes with feedback. Each echo goes through a low-pass filter, so the repeats g
 like a tape or analog delay.
 - **Mode**: Stereo (each side echoes itself; the synth's echoes stay centred) or Ping-Pong (the echoes
   bounce left, right, left, ...).
+- **Sync**: Off, or a note length (1/32 to 4 bars) for the time between echoes, at the DAW's tempo
+  (120 BPM in the standalone app). Capped at 2 s, so 1 bar works down to 120 BPM. A tempo change glides the echoes.
 - **Time**: time between echoes, 10 ms – 2 s. Turning it while echoes play glides their pitch.
+  Dimmed while Sync is on.
 - **Feedback**: how much of each echo comes back as the next one, 0–90 %. 0 % gives a single echo.
 - **Tone**: low-pass cutoff for the echoes, 500 Hz – 20 kHz. Lower is darker.
 - **Mix**: 0 % turns the delay off. Up to 50 % the dry sound stays at full level while the echoes fade in;
@@ -204,7 +210,7 @@ A minimal Visual Studio 2026 solution without CMake. JUCE 9.0.6 (only the module
   - `GUI/`: the window. `PluginEditor` lays out the panels; `PresetBar`, `Knob`, `Menu` and `Wheel` are its parts;
     `DarkLookAndFeel.h` has the colours and knob drawing
   - `Presets/`: `PresetManager` loads and saves presets; `FactoryPresets.cpp` holds the built-in ones
-- `Tests/`: the unit tests (presets, saved state, oscillator, LFO, voice modes and glide, filter, amp velocity, pitch envelope, chorus, delay and reverb)
+- `Tests/`: the unit tests (presets, saved state, oscillator, LFO, voice modes and glide, filter, amp velocity, pitch envelope, tempo sync, chorus, delay and reverb)
 - `docs/`: pictures for this README (`screenshot.png`)
 
 Includes are written from `Source/`, e.g. `#include "DSP/SynthVoice.h"`. Add new source files to
@@ -223,7 +229,7 @@ From the command line (Developer PowerShell for VS 2026):
 ## Tests
 The solution also builds `bin/<Config>/Tests/Northlight_Tests.exe`. Run it after a change: it checks every
 factory preset (values in range, renders without blowing up, clipping or hanging notes), saving and loading
-presets and plugin state, the oscillator, LFO and effects, the voice modes and glide, the filter types, drive and velocity, amp velocity, and the pitch envelope. "ALL TESTS PASSED" and exit code 0 means everything passed.
+presets and plugin state, the oscillator, LFO and effects, the voice modes and glide, the filter types, drive and velocity, amp velocity, the pitch envelope and tempo sync. "ALL TESTS PASSED" and exit code 0 means everything passed.
 Pass a category to run only part of it: `Northlight_Tests.exe Presets` (or `State`, `DSP`).
 
 ## Output
@@ -237,6 +243,8 @@ Windows PC without the Visual C++ Redistributable. Debug builds still use the ru
 
 **Not released yet**
 - Pitch Envelope panel (Amount, Decay): notes can start above or below their pitch and slide to it.
+- Tempo sync: a Sync menu in the LFO and Delay panels locks the LFO speed or the echo time to a note length
+  at the DAW's tempo.
 - Presets sorted into categories (Bass, Lead, Pad, Keys, Pluck, Drums, FX), one submenu each in the preset menu.
 - 38 new presets: Reese Bass, Rubber Bass, Picked Bass, Jive Bass, Everything Bass, Sweet Dreams Bass,
   Freeway Bass, Screamer Lead, Whistle, Synth Brass, Popcorn Lead, Jump Brass, Africa Brass, Take On Me Lead,

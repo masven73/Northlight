@@ -9,7 +9,7 @@ NorthlightProcessor::NorthlightProcessor()
     gain = getRawParameter (apvts, ParamID::gain);
 
     for (int i = 0; i < numVoices; ++i)
-        synth.addVoice (new SynthVoice (apvts, synth.getModWheel()));
+        synth.addVoice (new SynthVoice (apvts, synth.getModWheel(), synth.getTempo()));
 
     synth.addSound (new SynthSound());
 }
@@ -23,6 +23,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout NorthlightProcessor::createP
     jassert (Waveform::names.size()  == Waveform::count);
     jassert (LfoShape::names.size()  == LfoShape::count);
     jassert (LfoTarget::names.size() == LfoTarget::count);
+    jassert (SyncDivision::names.size() == SyncDivision::count);
     jassert (DelayMode::names.size() == DelayMode::count);
     jassert (VoiceMode::names.size() == VoiceMode::count);
     jassert (FilterType::names.size() == FilterType::count);
@@ -237,6 +238,12 @@ juce::AudioProcessorValueTreeState::ParameterLayout NorthlightProcessor::createP
                                                             })));
     layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::pitchEnvDecay, 3 }, "Pitch Env Decay",
                                                         timeRange, 0.1f, timeAttributes));
+
+    // Tempo sync: Off by default, so the Rate and Time knobs apply as before
+    layout.add (std::make_unique<AudioParameterChoice> (ParameterID { ParamID::lfoSync, 3 }, "LFO Sync",
+                                                         SyncDivision::names, SyncDivision::off));
+    layout.add (std::make_unique<AudioParameterChoice> (ParameterID { ParamID::delaySync, 3 }, "Delay Sync",
+                                                         SyncDivision::names, SyncDivision::off));
     return layout;
 }
 
@@ -287,6 +294,15 @@ void NorthlightProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
         else if (msg.isResetAllControllers())
             modWheelValue = 0;
     }
+
+    // The host's tempo, for the synced LFO and delay (the last one known, or 120 BPM if the host never gives one)
+    if (auto* host = getPlayHead())
+        if (auto position = host->getPosition())
+            if (auto bpm = position->getBpm(); bpm.hasValue() && *bpm > 0.0)
+                tempo = *bpm;
+
+    synth.setTempo (tempo);
+    effects.setTempo (tempo);
 
     synth.renderNextBlock (buffer, midi, 0, buffer.getNumSamples());
 

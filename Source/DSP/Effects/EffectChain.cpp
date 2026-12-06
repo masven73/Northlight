@@ -11,6 +11,7 @@ EffectChain::EffectChain (juce::AudioProcessorValueTreeState& state)
     delayFeedback = getRawParameter (state, ParamID::delayFeedback);
     delayTone     = getRawParameter (state, ParamID::delayTone);
     delayMix      = getRawParameter (state, ParamID::delayMix);
+    delaySync     = getRawParameter (state, ParamID::delaySync);
     reverbSize    = getRawParameter (state, ParamID::reverbSize);
     reverbDamping = getRawParameter (state, ParamID::reverbDamping);
     reverbMix     = getRawParameter (state, ParamID::reverbMix);
@@ -25,18 +26,33 @@ void EffectChain::prepare (double sampleRate, int maxBlockSize)
     reverb.prepare (sampleRate);
     chorus.reset();
     delay.reset();
+    startOfPlayback = true;
 }
 
 void EffectChain::updateParameters()
 {
     chorus.setParameters (chorusRate->load(), chorusDepth->load(), chorusMix->load());
-    delay.setParameters ((int) delayMode->load(), delayTime->load(), delayFeedback->load(), delayTone->load(), delayMix->load());
+    delay.setParameters ((int) delayMode->load(), getDelayTimeMs(), delayFeedback->load(), delayTone->load(), delayMix->load());
     reverb.setParameters (reverbSize->load(), reverbDamping->load(), reverbMix->load());
+}
+
+// The Time knob, or the synced note length (up to the delay's longest time: 1 bar at 120 BPM)
+float EffectChain::getDelayTimeMs() const
+{
+    const int division = (int) delaySync->load();
+    if (division == SyncDivision::off)
+        return delayTime->load();
+
+    return (float) juce::jmin (SyncDivision::getMs (division, tempo.load()), Delay::maxTimeSeconds * 1000.0);
 }
 
 void EffectChain::process (juce::AudioBuffer<float>& buffer)
 {
     updateParameters();
+
+    // The host's tempo only arrives with the first block: start a synced delay at that time instead of gliding to it
+    if (std::exchange (startOfPlayback, false))
+        delay.reset();
 
     chorus.process (buffer);
     delay.process (buffer);
@@ -52,7 +68,7 @@ double EffectChain::getTailLengthSeconds() const
         tail += Chorus::maxDelaySeconds;
 
     if (delayMix->load() > 0.0f)
-        tail += Delay::getTailSeconds (delayTime->load(), delayFeedback->load());
+        tail += Delay::getTailSeconds (getDelayTimeMs(), delayFeedback->load());
 
     if (reverbMix->load() > 0.0f)
         tail += Reverb::getTailSeconds (reverbSize->load());

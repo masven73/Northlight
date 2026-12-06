@@ -1,8 +1,8 @@
 #include "DSP/SynthVoice.h"
 #include "Parameters.h"
 
-SynthVoice::SynthVoice (juce::AudioProcessorValueTreeState& state, const float& modWheelSource)
-    : modWheel (modWheelSource)
+SynthVoice::SynthVoice (juce::AudioProcessorValueTreeState& state, const float& modWheelSource, const double& tempoSource)
+    : modWheel (modWheelSource), tempo (tempoSource)
 {
     wave            = getRawParameter (state, ParamID::wave);
     pulseWidth      = getRawParameter (state, ParamID::pulseWidth);
@@ -31,6 +31,7 @@ SynthVoice::SynthVoice (juce::AudioProcessorValueTreeState& state, const float& 
     lfoTarget       = getRawParameter (state, ParamID::lfoTarget);
     lfoRate         = getRawParameter (state, ParamID::lfoRate);
     lfoDepth        = getRawParameter (state, ParamID::lfoDepth);
+    lfoSync         = getRawParameter (state, ParamID::lfoSync);
     bendRange       = getRawParameter (state, ParamID::bendRange);
     vibRate         = getRawParameter (state, ParamID::vibRate);
     glideTime       = getRawParameter (state, ParamID::glide);
@@ -163,7 +164,10 @@ void SynthVoice::renderNextBlock (juce::AudioBuffer<float>& output, int startSam
     const float maxCutoff  = (float) sampleRate * 0.45f;
     const float envOctaves = filterEnvAmount->load();
 
-    const double lfoIncrement = lfoRate->load() / sampleRate;
+    // LFO speed: the Rate knob, or synced to a note length at the host's tempo
+    const int    lfoDivision  = (int) lfoSync->load();
+    const double lfoHz        = lfoDivision != SyncDivision::off ? SyncDivision::getHz (lfoDivision, tempo) : (double) lfoRate->load();
+    const double lfoIncrement = lfoHz / sampleRate;
     const double depth        = lfoDepth->load();
     const int    target       = (int) lfoTarget->load();
 

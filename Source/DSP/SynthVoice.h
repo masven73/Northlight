@@ -21,7 +21,7 @@ struct SynthSound : public juce::SynthesiserSound
 class SynthVoice : public juce::SynthesiserVoice
 {
 public:
-    SynthVoice (juce::AudioProcessorValueTreeState& state, const float& modWheelSource);
+    SynthVoice (juce::AudioProcessorValueTreeState& state, const float& modWheelSource, const double& tempoSource);
 
     void prepare (double sampleRate, int maxBlockSize);
 
@@ -109,6 +109,7 @@ private:
     std::atomic<float>* lfoTarget       = nullptr;
     std::atomic<float>* lfoRate         = nullptr;
     std::atomic<float>* lfoDepth        = nullptr;
+    std::atomic<float>* lfoSync         = nullptr;
     std::atomic<float>* bendRange       = nullptr;
     std::atomic<float>* vibRate         = nullptr;
     std::atomic<float>* glideTime       = nullptr;
@@ -116,6 +117,7 @@ private:
     std::atomic<float>* pitchEnvDecay   = nullptr;
 
     const float& modWheel;   // owned by NorthlightSynthesiser
+    const double& tempo;     // BPM, owned by NorthlightSynthesiser
 
     // Oscillators
     Oscillator osc1, osc2;

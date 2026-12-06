@@ -25,13 +25,13 @@ namespace
 
     // Three rows of sections: the sound sources, shaping and modulation, then effects and output.
     //   Osc 1 (picture + Width) | Osc 2 (picture + Width + 4) | Amp Envelope (4 + Velocity) | Voice (menu + Glide)
-    //   Filter (menu + 5) | Filter Envelope (4) | Pitch Envelope (2) | LFO (menus + 2)
+    //   Filter (menu + 5) | Filter Envelope (4) | Pitch Envelope (2) | LFO (menus + sync menu + 2)
     //   Wheels (2) | Chorus (3) | Delay (menu + 4) | Reverb (3) | Output (1)
     // Wheels sits above the on-screen pitch and mod wheels it sets up.
     // The longest row sets the width; the last section of each row takes what's left.
     constexpr int oscW    = sectionWidth (2);   // waveform picture/menu + Width knob
     constexpr int filterW = menuSectionWidth (5);   // type menu + Cutoff, Resonance, Env Amount, Drive, Velocity
-    constexpr int lfoW    = menuSectionWidth (2);   // shape/target menus + Rate + Depth
+    constexpr int lfoW    = menuSectionWidth (2) + menuW;   // shape/target menus + sync menu + Rate + Depth
     constexpr int delayW  = menuSectionWidth (4);   // mode menu + Time, Feedback, Tone, Mix
     constexpr int voiceW  = menuSectionWidth (1);   // mode menu + Glide
     constexpr int topRowW    = oscW + sectionWidth (6) + sectionWidth (5) + voiceW + 3 * gap;
@@ -77,6 +77,7 @@ NorthlightEditor::NorthlightEditor (NorthlightProcessor& p)
       pitchEnvDecay      (p.apvts, ParamID::pitchEnvDecay,  "Decay"),
       lfoShapeMenu       (p.apvts, ParamID::lfoShape,       "Shape"),
       lfoTargetMenu      (p.apvts, ParamID::lfoTarget,      "Target"),
+      lfoSyncMenu        (p.apvts, ParamID::lfoSync,        "Sync"),
       lfoRateKnob        (p.apvts, ParamID::lfoRate,        "Rate"),
       lfoDepthKnob       (p.apvts, ParamID::lfoDepth,       "Depth"),
       bendRange          (p.apvts, ParamID::bendRange,      "Bend"),
@@ -85,6 +86,7 @@ NorthlightEditor::NorthlightEditor (NorthlightProcessor& p)
       chorusDepth        (p.apvts, ParamID::chorusDepth,    "Depth"),
       chorusMix          (p.apvts, ParamID::chorusMix,      "Mix"),
       delayModeMenu      (p.apvts, ParamID::delayMode,      "Mode"),
+      delaySyncMenu      (p.apvts, ParamID::delaySync,      "Sync"),
       delayTime          (p.apvts, ParamID::delayTime,      "Time"),
       delayFeedback      (p.apvts, ParamID::delayFeedback,  "Feedback"),
       delayTone          (p.apvts, ParamID::delayTone,      "Tone"),
@@ -99,12 +101,15 @@ NorthlightEditor::NorthlightEditor (NorthlightProcessor& p)
     presetBar.onDialogClosed = [this] { restoreKeyboardFocus(); };
     addAndMakeVisible (presetBar);
 
-    // Waveform menus redraw their picture and dim the Width knob when Pulse isn't chosen
+    // Waveform menus redraw their picture and dim the Width knob when Pulse isn't chosen;
+    // the Sync menus dim the Rate and Time knobs they replace
     pulseWidthParam     = getRawParameter (p.apvts, ParamID::pulseWidth);
     osc2PulseWidthParam = getRawParameter (p.apvts, ParamID::osc2PulseWidth);
-    waveMenu.onChange     = [this] { updateWaveControls(); repaint (waveDisplay); };
-    osc2WaveMenu.onChange = [this] { updateWaveControls(); repaint (osc2Display); };
-    updateWaveControls();
+    waveMenu.onChange     = [this] { updateDimmedKnobs(); repaint (waveDisplay); };
+    osc2WaveMenu.onChange = [this] { updateDimmedKnobs(); repaint (osc2Display); };
+    lfoSyncMenu.onChange   = [this] { updateDimmedKnobs(); };
+    delaySyncMenu.onChange = [this] { updateDimmedKnobs(); };
+    updateDimmedKnobs();
 
     // Tooltips for the controls whose name doesn't say it all
     voiceModeMenu.setTooltip ("Poly: chords. Mono: one note at a time. Legato: one note, and notes played "
@@ -115,8 +120,13 @@ NorthlightEditor::NorthlightEditor (NorthlightProcessor& p)
     pitchEnvAmount.setTooltip ("How far each note starts above (or below) its pitch, in semitones. It then slides to the note: "
                                "+24 with a short Decay gives an analog kick drum.");
     pitchEnvDecay.setTooltip ("How long the pitch takes to reach the note.");
+    lfoSyncMenu.setTooltip ("Off: the Rate knob sets the speed. A note length: one LFO cycle per note length, following the "
+                            "tempo (the DAW's, or 120 BPM in the standalone app).");
+    delaySyncMenu.setTooltip ("Off: the Time knob sets the echo time. A note length: echoes on the beat, following the "
+                              "tempo (the DAW's, or 120 BPM in the standalone app). Up to 2 s.");
 
-    for (auto* menu : { &waveMenu, &osc2WaveMenu, &voiceModeMenu, &filterTypeMenu, &lfoShapeMenu, &lfoTargetMenu, &delayModeMenu })
+    for (auto* menu : { &waveMenu, &osc2WaveMenu, &voiceModeMenu, &filterTypeMenu,
+                        &lfoShapeMenu, &lfoTargetMenu, &lfoSyncMenu, &delayModeMenu, &delaySyncMenu })
         addAndMakeVisible (menu);
 
     for (auto* knob : { &pulseWidthKnob, &osc2PulseWidthKnob, &osc2Octave, &osc2Semi, &osc2Detune, &osc2Mix,
@@ -174,8 +184,8 @@ void NorthlightEditor::timerCallback()
     if (focusCountdown > 0 && --focusCountdown == 0)
         keyboard.grabKeyboardFocus();
 
-    // Waveform or pulse width changed (also from the host or a preset): update the picture
-    updateWaveControls();
+    // Waveform, pulse width or sync changed (also from the host or a preset): update the pictures and dimmed knobs
+    updateDimmedKnobs();
     if (pulseWidthKnob.isEnabled() && pulseWidthParam->load() != shownPulseWidth)
     {
         shownPulseWidth = pulseWidthParam->load();
@@ -199,20 +209,23 @@ void NorthlightEditor::timerCallback()
         modWheel.setValue (synthProcessor.getModWheel(), juce::dontSendNotification);
 }
 
-// Each Width knob only does something when its oscillator plays Pulse: dim it otherwise
-void NorthlightEditor::updateWaveControls()
+// Dim the knobs that do nothing with the current settings: each Width knob unless its oscillator plays Pulse,
+// LFO Rate and Delay Time while synced to the tempo
+void NorthlightEditor::updateDimmedKnobs()
 {
-    auto update = [] (Knob& knob, bool isPulse)
+    auto update = [] (Knob& knob, bool isActive)
     {
-        if (knob.isEnabled() != isPulse)
+        if (knob.isEnabled() != isActive)
         {
-            knob.setEnabled (isPulse);
-            knob.setAlpha (isPulse ? 1.0f : 0.35f);
+            knob.setEnabled (isActive);
+            knob.setAlpha (isActive ? 1.0f : 0.35f);
         }
     };
 
     update (pulseWidthKnob,     waveMenu.getSelectedIndex()     == Waveform::pulse);
     update (osc2PulseWidthKnob, osc2WaveMenu.getSelectedIndex() == Waveform::pulse);
+    update (lfoRateKnob,        lfoSyncMenu.getSelectedIndex()   == SyncDivision::off);
+    update (delayTime,          delaySyncMenu.getSelectedIndex() == SyncDivision::off);
 }
 
 void NorthlightEditor::restoreKeyboardFocus()
@@ -424,18 +437,20 @@ void NorthlightEditor::resized()
     layoutKnobs (content (filterEnvArea), { &filterAttack, &filterDecay, &filterSustain, &filterRelease });
     layoutKnobs (content (pitchEnvArea),  { &pitchEnvAmount, &pitchEnvDecay });
 
-    // LFO: Shape and Target menus on the left, then Rate and Depth (centred: it's the row's last, wider section)
+    // LFO: Shape and Target menus on the left, the Sync menu, then Rate and Depth
+    // (centred: it's the row's last section, which can be wider)
     auto lfo = content (lfoArea);
-    lfo = lfo.withSizeKeepingCentre (menuW + 2 * knobW, lfo.getHeight());
+    lfo = lfo.withSizeKeepingCentre (2 * menuW + 2 * knobW, lfo.getHeight());
     layoutMenus (lfo.removeFromLeft (menuW), { &lfoShapeMenu, &lfoTargetMenu });
+    layoutMenus (lfo.removeFromLeft (menuW), { &lfoSyncMenu });
     layoutKnobs (lfo, { &lfoRateKnob, &lfoDepthKnob });
 
     layoutKnobs (content (wheelsArea),    { &bendRange, &vibRate });
     layoutKnobs (content (chorusArea),    { &chorusRate, &chorusDepth, &chorusMix });
 
-    // Delay: Mode menu on the left, then the knobs
+    // Delay: Mode and Sync menus on the left, then the knobs
     auto delay = content (delayArea);
-    layoutMenus (delay.removeFromLeft (menuW), { &delayModeMenu });
+    layoutMenus (delay.removeFromLeft (menuW), { &delayModeMenu, &delaySyncMenu });
     layoutKnobs (delay, { &delayTime, &delayFeedback, &delayTone, &delayMix });
 
     layoutKnobs (content (reverbArea),    { &reverbSize, &reverbDamping, &reverbMix });

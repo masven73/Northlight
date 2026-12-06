@@ -79,6 +79,10 @@ namespace ParamID
     // Pitch envelope (added after 1.1.0)
     inline constexpr const char* pitchEnvAmount = "pitchEnvAmount";
     inline constexpr const char* pitchEnvDecay  = "pitchEnvDecay";
+
+    // Tempo sync (added after 1.1.0): Off, or a note length (SyncDivision)
+    inline constexpr const char* lfoSync        = "lfoSync";
+    inline constexpr const char* delaySync      = "delaySync";
 }
 
 //==============================================================================
@@ -129,4 +133,33 @@ struct FilterType
 {
     enum Type : int { lowPass, highPass, bandPass, count };
     static inline const juce::StringArray names { "Low-pass", "High-pass", "Band-pass" };
+};
+
+// Tempo sync for the LFO and Delay: Off (their Rate / Time knob applies), or a note length at the host's tempo.
+// T = triplet (2/3 as long), D = dotted (1.5 times as long). Shortest to longest.
+struct SyncDivision
+{
+    enum Type : int { off, thirtySecond, sixteenthTriplet, sixteenth, eighthTriplet, sixteenthDotted, eighth,
+                      quarterTriplet, eighthDotted, quarter, halfTriplet, quarterDotted, half, halfDotted,
+                      oneBar, twoBars, fourBars, count };
+    static inline const juce::StringArray names { "Off", "1/32", "1/16 T", "1/16", "1/8 T", "1/16 D", "1/8",
+                                                  "1/4 T", "1/8 D", "1/4", "1/2 T", "1/4 D", "1/2", "1/2 D",
+                                                  "1 bar", "2 bars", "4 bars" };
+
+    // Used when the host doesn't give a tempo (the standalone app)
+    static constexpr double defaultTempo = 120.0;
+
+    // Length in quarter notes (beats); 0 for Off
+    static double getBeats (int division) noexcept
+    {
+        static constexpr double beats[] { 0.0, 0.125, 1.0 / 6.0, 0.25, 1.0 / 3.0, 0.375, 0.5,
+                                          2.0 / 3.0, 0.75, 1.0, 4.0 / 3.0, 1.5, 2.0, 3.0,
+                                          4.0, 8.0, 16.0 };
+        static_assert (std::size (beats) == count);
+        return division > off && division < count ? beats[division] : 0.0;
+    }
+
+    // One cycle per note length (division must not be Off)
+    static double getHz (int division, double bpm) noexcept { return bpm / (60.0 * getBeats (division)); }
+    static double getMs (int division, double bpm) noexcept { return getBeats (division) * 60000.0 / bpm; }
 };
