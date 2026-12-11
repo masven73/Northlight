@@ -221,7 +221,7 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                           { voiceMode, VoiceMode::legato }, { glide, 0.07f },
                                           { vibRate, 5.5f }, { gain, -16.0f } } },   // the resonant band-pass peak is loud
 
-        // Added after 1.1.0
+        // Added in 1.2.0
 
         // ---- Bass ----
 

@@ -4,7 +4,7 @@ A polyphonic synth (16 voices, or mono/legato with glide) for Windows, as a VST3
 (with ASIO support). Two oscillators, a low-, high- or band-pass filter with drive and its own envelope, an LFO,
 chorus, delay and reverb, presets, and a dark UI with an on-screen keyboard and pitch/mod wheels.
 
-![Northlight with the Fat Bass preset](docs/screenshot.png)
+![Northlight 1.2.0 with the Plucky Bass preset](docs/screenshot.png)
 
 ## Download
 Ready-built versions for Windows (64-bit) are on the [Releases page](https://github.com/masven73/Northlight/releases):
@@ -259,7 +259,7 @@ Windows PC without the Visual C++ Redistributable. Debug builds still use the ru
 
 ## Version history
 
-**Not released yet**
+**1.2.0**
 - Pitch Envelope panel (Amount, Decay): notes can start above or below their pitch and slide to it.
 - 16 voices instead of 8, and a note that has to give up its voice (all busy) fades out instead of clicking.
 - Tempo sync: a Sync menu in the LFO and Delay panels locks the LFO speed or the echo time to a note length
@@ -269,7 +269,8 @@ Windows PC without the Visual C++ Redistributable. Debug builds still use the ru
 - 63 new presets in every category (see Presets), among them songs from Syntorial's recipes, analog drums and
   classic analog basses, leads, pads and strings.
 - Removed the Shaker preset.
-- In a DAW, the presets keep their program numbers; the new ones come after them.
+- In a DAW, the new presets come after the older ones. With Shaker gone, the presets that came after it
+  (Wind Sweep to Vocal Lead) are one program number lower.
 
 **1.1.0**
 - Voice modes Poly, Mono and Legato, and Glide (Voice panel).

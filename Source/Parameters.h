@@ -76,15 +76,15 @@ namespace ParamID
     // Amp envelope extra (added after 1.0.0)
     inline constexpr const char* ampVelocity    = "ampVelocity";
 
-    // Pitch envelope (added after 1.1.0)
+    // Pitch envelope (added in 1.2.0)
     inline constexpr const char* pitchEnvAmount = "pitchEnvAmount";
     inline constexpr const char* pitchEnvDecay  = "pitchEnvDecay";
 
-    // Tempo sync (added after 1.1.0): Off, or a note length (SyncDivision)
+    // Tempo sync (added in 1.2.0): Off, or a note length (SyncDivision)
     inline constexpr const char* lfoSync        = "lfoSync";
     inline constexpr const char* delaySync      = "delaySync";
 
-    // Filter slope (added after 1.1.0)
+    // Filter slope (added in 1.2.0)
     inline constexpr const char* filterSlope    = "filterSlope";
 }
 

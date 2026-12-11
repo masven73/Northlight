@@ -225,7 +225,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout NorthlightProcessor::createP
     // How much velocity sets the volume. 100 % by default: in 1.0.0 velocity always set the volume fully.
     addPercent (ParamID::ampVelocity, 2, "Amp Velocity", 1.0f);
 
-    // ---- Added after 1.1.0: version hint 3 ----
+    // ---- Added in 1.2.0: version hint 3 ----
 
     // Pitch envelope: each note starts Amount semitones away and falls (or rises) to its pitch,
     // getting there in about the Decay time. Amount 0 by default: off, as before.
