@@ -1,20 +1,40 @@
 # Northlight (JUCE)
 
-A polyphonic synth (16 voices, or mono/legato with glide) for Windows, as a VST3 plugin and a standalone app
-(with ASIO support). Two oscillators, a low-, high- or band-pass filter with drive and its own envelope, an LFO,
-chorus, delay and reverb, presets, and a dark UI with an on-screen keyboard and pitch/mod wheels.
-It also builds on Linux and macOS (VST3, standalone, and AU on macOS); see [Building](#building).
+A polyphonic synth (16 voices, or mono/legato with glide) for Windows, macOS and Linux, as a VST3 plugin
+(also an Audio Unit on macOS) and a standalone app (with ASIO support on Windows). Two oscillators,
+a low-, high- or band-pass filter with drive and its own envelope, an LFO, chorus, delay and reverb, presets,
+and a dark UI with an on-screen keyboard and pitch/mod wheels.
 
 ![Northlight 1.2.0 with the Plucky Bass preset](docs/screenshot.png)
 
 ## Download
-Ready-built versions for Windows (64-bit) are on the [Releases page](https://github.com/masven73/Northlight/releases):
+Ready-built versions are on the [Releases page](https://github.com/masven73/Northlight/releases).
+Nothing else needs installing. After installing the plugin, rescan plugins in your DAW.
+
+**Windows** (64-bit):
 - **VST3:** unzip `Northlight-<version>-Windows-VST3.zip` and copy the `Northlight.vst3` folder to
-  `C:\Program Files\Common Files\VST3\`, then rescan plugins in your DAW.
+  `C:\Program Files\Common Files\VST3\`.
 - **Standalone:** unzip `Northlight-<version>-Windows-Standalone.zip` and run `Northlight.exe`.
 
-Nothing else needs installing. The files aren't code-signed, so Windows SmartScreen may warn the first time
-you run the standalone ("More info" > "Run anyway").
+The files aren't code-signed, so Windows SmartScreen may warn the first time you run the standalone
+("More info" > "Run anyway").
+
+**macOS** (11 or later, Apple Silicon and Intel):
+- **VST3:** unzip `Northlight-<version>-macOS-VST3.zip` and copy `Northlight.vst3` to `~/Library/Audio/Plug-Ins/VST3/`.
+- **AU** (Logic, GarageBand): unzip `Northlight-<version>-macOS-AU.zip` and copy `Northlight.component` to
+  `~/Library/Audio/Plug-Ins/Components/`.
+- **Standalone:** unzip `Northlight-<version>-macOS-Standalone.zip` and move `Northlight.app` to Applications.
+
+The files aren't signed by Apple, so macOS blocks them at first. Remove the download flag once in Terminal,
+for each file you installed, e.g. `xattr -cr ~/Library/Audio/Plug-Ins/VST3/Northlight.vst3`
+(likewise for the `.component` and `/Applications/Northlight.app`).
+
+**Linux** (64-bit Intel/AMD, distributions from about 2022 on: Ubuntu 22.04, Debian 12, Fedora 36 or newer):
+- **VST3:** unzip `Northlight-<version>-Linux-VST3.zip` and copy `Northlight.vst3` to `~/.vst3/`.
+- **Standalone:** unzip `Northlight-<version>-Linux-Standalone.zip` and run `./Northlight`.
+
+The macOS and Linux versions are new in 1.2.0 and built automatically; they haven't been tried on a real Mac
+or Linux PC yet. Please report anything that doesn't work in [Issues](https://github.com/masven73/Northlight/issues).
 
 ## Controls
 The window has three rows of panels: the sound source (Osc 1, Osc 2, Amp Envelope, Voice), its shaping
@@ -313,6 +333,8 @@ Windows PC without the Visual C++ Redistributable. Debug builds still use the ru
 - Removed the Shaker preset.
 - In a DAW, the new presets come after the older ones. With Shaker gone, the presets that came after it
   (Wind Sweep to Vocal Lead) are one program number lower.
+- macOS (VST3, AU, Standalone) and Linux (VST3, Standalone) versions, added to the release afterwards
+  (same code, built with the new CMake build).
 
 **1.1.0**
 - Voice modes Poly, Mono and Legato, and Glide (Voice panel).
