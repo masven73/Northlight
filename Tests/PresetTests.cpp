@@ -32,7 +32,7 @@ public:
 
                 // Menus and whole-number parameters can't store fractions
                 if (dynamic_cast<juce::AudioParameterChoice*> (param) != nullptr || dynamic_cast<juce::AudioParameterInt*> (param) != nullptr)
-                    expect (value == std::floor (value), where + "must be a whole number");
+                    expect (juce::exactlyEqual (value, std::floor (value)), where + "must be a whole number");
             }
         }
 
@@ -125,7 +125,7 @@ private:
     static bool isSilent (float peakAfter, float peakWhilePlaying, double effectsTail)
     {
         return effectsTail > 0.0 ? peakAfter < peakWhilePlaying * 0.001f
-                                 : peakAfter == 0.0f;
+                                 : juce::exactlyEqual (peakAfter, 0.0f);
     }
 };
 

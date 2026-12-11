@@ -156,7 +156,7 @@ public:
 
         beginTest ("Random picks a new value every cycle");
         {
-            const auto out = render (LfoShape::random, 10.0, 1.0);
+            const auto out = render (LfoShape::randomSteps, 10.0, 1.0);
             juce::SortedSet<int> steps;   // values at the middle of each cycle, rounded
             for (int cycle = 0; cycle < 10; ++cycle)
                 steps.add (juce::roundToInt (out[(size_t) ((cycle + 0.5) * testSampleRate / 10.0)] * 1000.0));

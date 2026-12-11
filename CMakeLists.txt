@@ -123,7 +123,11 @@ endif()
 
 # ---- Unit tests --------------------------------------------------------------------------------
 # Links the same code as the plugin (like Northlight_Tests.vcxproj): same headers and settings.
-juce_add_console_app (Northlight_Tests PRODUCT_NAME "Northlight_Tests")
+# A plain executable, not juce_add_console_app: that sets JUCE_STANDALONE_APPLICATION=1, which clashes with
+# the plugin code's JUCE_STANDALONE_APPLICATION=JucePlugin_Build_Standalone.
+add_executable (Northlight_Tests)
+set_target_properties (Northlight_Tests PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/Northlight_Tests_artefacts/$<CONFIG>")
 
 file (GLOB testSources CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/Tests/*.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/Tests/*.h")
 target_sources (Northlight_Tests PRIVATE ${testSources})

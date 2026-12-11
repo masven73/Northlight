@@ -121,7 +121,7 @@ void SynthVoice::startGlide (int midiNote, bool allowGlide)
     targetNote = midiNote;
     const double seconds = glideTime->load();
 
-    if (allowGlide && currentNote >= 0.0 && seconds > 0.0 && currentNote != targetNote)
+    if (allowGlide && currentNote >= 0.0 && seconds > 0.0 && ! juce::exactlyEqual (currentNote, targetNote))
     {
         glideSamplesLeft = juce::jmax (1, juce::roundToInt (seconds * getSampleRate()));
         glideStep        = (targetNote - currentNote) / glideSamplesLeft;
@@ -341,7 +341,8 @@ float SynthVoice::getLevel (float velocity) const
 void SynthVoice::updateEnvelope (juce::ADSR& envelope, const juce::ADSR::Parameters& p)
 {
     const auto& current = envelope.getParameters();
-    if (p.attack == current.attack && p.decay == current.decay && p.sustain == current.sustain && p.release == current.release)
+    if (juce::exactlyEqual (p.attack, current.attack) && juce::exactlyEqual (p.decay, current.decay)
+        && juce::exactlyEqual (p.sustain, current.sustain) && juce::exactlyEqual (p.release, current.release))
         return;
 
     envelope.setParameters (p);

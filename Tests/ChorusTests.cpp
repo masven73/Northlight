@@ -45,7 +45,7 @@ public:
 
                 for (int ch = 0; ch < 2; ++ch)
                     for (int i = 0; i < testBlockSize; ++i)
-                        if (buffer.getSample (ch, i) != original.getSample (ch, i))
+                        if (! juce::exactlyEqual (buffer.getSample (ch, i), original.getSample (ch, i)))
                             ++changed;
             }
             expectEquals (changed, 0, "samples changed");
@@ -142,7 +142,7 @@ public:
             for (int ch = 0; ch < 2; ++ch)
                 after = juce::jmax (after, silence.getMagnitude (ch, tail, testBlockSize));
 
-            expect (after == 0.0f, "still sounding " + juce::String (Chorus::maxDelaySeconds * 1000.0) + " ms after the input stopped");
+            expect (juce::exactlyEqual (after, 0.0f), "still sounding " + juce::String (Chorus::maxDelaySeconds * 1000.0) + " ms after the input stopped");
         }
 
         beginTest ("Works on a mono buffer");
@@ -159,7 +159,7 @@ public:
 
         beginTest ("In the synth: Chorus Mix makes a note stereo, Mix 0 keeps it mono");
         {
-            expect (stereoDifference (0.0f) == 0.0, "Mix 0 should give identical left and right");
+            expect (juce::exactlyEqual (stereoDifference (0.0f), 0.0), "Mix 0 should give identical left and right");
             expect (stereoDifference (0.5f) > 0.01, "Mix 0.5 should make left and right differ");
         }
     }

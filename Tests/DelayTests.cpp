@@ -74,7 +74,7 @@ public:
             int changed = 0;
             for (int ch = 0; ch < 2; ++ch)
                 for (int i = 0; i < out.getNumSamples(); ++i)
-                    changed += out.getSample (ch, i) != input[(size_t) i] ? 1 : 0;
+                    changed += juce::exactlyEqual (out.getSample (ch, i), input[(size_t) i]) ? 0 : 1;
             expectEquals (changed, 0, "samples changed");
         }
 

@@ -51,6 +51,7 @@ public:
     void controllerMoved (int, int) override {}
 
     void renderNextBlock (juce::AudioBuffer<float>& output, int startSample, int numSamples) override;
+    using juce::SynthesiserVoice::renderNextBlock;   // keeps the double-precision version visible (never used)
 
 private:
     void updateParameters();

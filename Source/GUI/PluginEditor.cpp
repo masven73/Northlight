@@ -192,13 +192,13 @@ void NorthlightEditor::timerCallback()
 
     // Waveform, pulse width or sync changed (also from the host or a preset): update the pictures and dimmed knobs
     updateDimmedKnobs();
-    if (pulseWidthKnob.isEnabled() && pulseWidthParam->load() != shownPulseWidth)
+    if (pulseWidthKnob.isEnabled() && ! juce::exactlyEqual (pulseWidthParam->load(), shownPulseWidth))
     {
         shownPulseWidth = pulseWidthParam->load();
         repaint (waveDisplay);
     }
 
-    if (osc2PulseWidthKnob.isEnabled() && osc2PulseWidthParam->load() != shownOsc2PulseWidth)
+    if (osc2PulseWidthKnob.isEnabled() && ! juce::exactlyEqual (osc2PulseWidthParam->load(), shownOsc2PulseWidth))
     {
         shownOsc2PulseWidth = osc2PulseWidthParam->load();
         repaint (osc2Display);

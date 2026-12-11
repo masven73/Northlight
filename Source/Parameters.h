@@ -110,7 +110,7 @@ struct Waveform
 
 struct LfoShape
 {
-    enum Type : int { sine, triangle, saw, square, random, count };
+    enum Type : int { sine, triangle, saw, square, randomSteps, count };   // randomSteps: "Random" in the menu
     static inline const juce::StringArray names { "Sine", "Triangle", "Saw", "Square", "Random" };
 };
 

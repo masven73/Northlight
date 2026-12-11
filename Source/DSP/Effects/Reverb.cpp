@@ -24,7 +24,7 @@ namespace
         const float position = juce::jlimit (0.0f, 1.0f, size) * 10.0f;
         const int   index    = juce::jmin (9, (int) position);
         const float db       = juce::jmap (position - (float) index, sizeLoudnessDb[index], sizeLoudnessDb[index + 1]);
-        return db == 0.0f ? 1.0f : juce::Decibels::decibelsToGain (-db);
+        return juce::exactlyEqual (db, 0.0f) ? 1.0f : juce::Decibels::decibelsToGain (-db);
     }
 }
 
@@ -59,8 +59,8 @@ void Reverb::setParameters (float size, float damping, float mix)
 {
     const auto p = makeParameters (size, damping, mix);
 
-    if (p.roomSize != parameters.roomSize || p.damping != parameters.damping
-        || p.dryLevel != parameters.dryLevel || p.wetLevel != parameters.wetLevel)
+    if (! juce::exactlyEqual (p.roomSize, parameters.roomSize) || ! juce::exactlyEqual (p.damping, parameters.damping)
+        || ! juce::exactlyEqual (p.dryLevel, parameters.dryLevel) || ! juce::exactlyEqual (p.wetLevel, parameters.wetLevel))
     {
         parameters = p;
         reverb.setParameters (parameters);   // juce::Reverb smooths the change itself

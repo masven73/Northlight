@@ -195,7 +195,7 @@ const std::vector<FactoryPreset>& getFactoryPresets()
         { "Random Bleeps",  Cat::fx,    { { wave, Waveform::saw },
                                           { attack, 0.002f }, { decay, 0.3f }, { sustain, 0.9f }, { release, 0.2f },
                                           { cutoff, 900.0f }, { resonance, 3.0f },
-                                          { lfoShape, LfoShape::random }, { lfoTarget, LfoTarget::cutoff }, { lfoRate, 8.0f }, { lfoDepth, 0.6f },
+                                          { lfoShape, LfoShape::randomSteps }, { lfoTarget, LfoTarget::cutoff }, { lfoRate, 8.0f }, { lfoDepth, 0.6f },
                                           { delayMode, DelayMode::pingPong }, { delayTime, 250.0f }, { delayFeedback, 0.45f }, { delayTone, 3000.0f }, { delayMix, 0.3f },
                                           { gain, -20.0f } } },   // the random filter steps vary the peak from run to run: keep headroom
 

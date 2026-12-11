@@ -71,7 +71,7 @@ public:
 
                 for (int ch = 0; ch < 2; ++ch)
                     for (int i = 0; i < testBlockSize; ++i)
-                        changed += block.getSample (ch, i) != original.getSample (ch, i) ? 1 : 0;
+                        changed += juce::exactlyEqual (block.getSample (ch, i), original.getSample (ch, i)) ? 0 : 1;
             }
             expectEquals (changed, 0, "samples changed");
         }
@@ -167,7 +167,7 @@ public:
 
                 for (int ch = 0; ch < 2; ++ch)
                     for (int i = 0; i < testBlockSize; ++i)
-                        different += block.getSample (ch, i) != expected.getSample (ch, i) ? 1 : 0;
+                        different += juce::exactlyEqual (block.getSample (ch, i), expected.getSample (ch, i)) ? 0 : 1;
             }
             expectEquals (different, 0, "samples differ from 1.0.0");
         }
@@ -275,7 +275,7 @@ public:
             dry.processBlock (buffer, midi);
             midi.clear();
             for (int i = 0; i < testBlockSize; ++i)
-                different += buffer.getSample (0, i) != buffer.getSample (1, i) ? 1 : 0;
+                different += juce::exactlyEqual (buffer.getSample (0, i), buffer.getSample (1, i)) ? 0 : 1;
         }
         expectEquals (different, 0, "left and right differ");
     }

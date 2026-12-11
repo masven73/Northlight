@@ -211,7 +211,7 @@ public:
         }
 
         beginTest ("Switching mode while notes are held leaves no hanging notes");
-        for (const auto [from, to] : { std::pair { VoiceMode::poly, VoiceMode::mono }, std::pair { VoiceMode::mono, VoiceMode::poly },
+        for (const auto& [from, to] : { std::pair { VoiceMode::poly, VoiceMode::mono }, std::pair { VoiceMode::mono, VoiceMode::poly },
                                        std::pair { VoiceMode::legato, VoiceMode::poly } })
         {
             NorthlightProcessor processor;
