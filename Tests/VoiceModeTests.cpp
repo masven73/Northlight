@@ -48,6 +48,24 @@ public:
             expect (low > 0.01 && high > 0.01, "both notes should sound: " + juce::String (low) + ", " + juce::String (high));
         }
 
+        beginTest ("Poly: when every voice is busy, the note giving up its voice fades out instead of clicking");
+        {
+            NorthlightProcessor processor;
+            setUpSine (processor, VoiceMode::poly);
+
+            // Every voice plays a low sine (slow-moving, so any jump stands out), then one more note takes a voice
+            juce::MidiBuffer allVoices;
+            for (int i = 0; i < NorthlightProcessor::numVoices; ++i)
+                allVoices.addEvent (juce::MidiMessage::noteOn (1, 24 + i, (juce::uint8) 100), 0);
+
+            Recorder rec { processor };
+            const int held   = rec.play (0.3, allVoices);
+            const int stolen = rec.play (0.1, noteOns ({ 24 + NorthlightProcessor::numVoices }));
+
+            const float normalStep = rec.largestStep (held, 0.1, 0.3);
+            expectLessThan (rec.largestStep (stolen, 0.0, 0.02), 2.0f * normalStep, "click when a voice was taken");
+        }
+
         beginTest ("Mono: the newest key sounds, letting it go returns to the key still held");
         {
             NorthlightProcessor processor;

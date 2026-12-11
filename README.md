@@ -1,6 +1,6 @@
 # Northlight (JUCE)
 
-A polyphonic synth (8 voices, or mono/legato with glide) for Windows, as a VST3 plugin and a standalone app
+A polyphonic synth (16 voices, or mono/legato with glide) for Windows, as a VST3 plugin and a standalone app
 (with ASIO support). Two oscillators, a low-, high- or band-pass filter with drive and its own envelope, an LFO,
 chorus, delay and reverb, presets, and a dark UI with an on-screen keyboard and pitch/mod wheels.
 
@@ -43,7 +43,8 @@ Mixed in with Osc 1. It is silent until you turn up Mix.
 ### Voice
 How notes are played.
 - **Mode**:
-  - **Poly**: up to 8 notes at once (chords).
+  - **Poly**: up to 16 notes at once (chords), counting notes still in their release. When all are busy, the
+    oldest note fades out quickly to make room.
   - **Mono**: one note at a time. The newest key sounds; let it go and the key you're still holding
     sounds again. Every note restarts the envelopes.
   - **Legato**: like Mono, but a note played while another key is held only changes the pitch: no new
@@ -150,25 +151,31 @@ The menu in the header lists the factory presets, one submenu per category, and 
 
 Factory presets (Init at the top has every control at its default):
 - **Bass:** Plucky Bass, Acid Bass, Sub Bass, Fat Bass, Wobble Bass, Reese Bass, Rubber Bass, Picked Bass,
-  Jive Bass, Everything Bass, Sweet Dreams Bass, Freeway Bass.
+  Jive Bass, Everything Bass, Sweet Dreams Bass, Freeway Bass, Moog Bass, SH-101 Bass, Resonant Bass, Funky Bass,
+  Synth Pop Bass, Axel F Bass.
 - **Lead:** Bright Lead, Flute, Chip Lead, Supersaw Lead, Breathy Flute, Vocal Lead, Screamer Lead, Whistle,
-  Synth Brass, Popcorn Lead, Jump Brass, Africa Brass, Take On Me Lead, Dancing Lead, Gimme Lead.
+  Popcorn Lead, Take On Me Lead, Dancing Lead, Gimme Lead, Minimoog Lead, SH-101 Lead, Soft Lead,
+  Portamento Lead, Axel F Lead.
+- **Brass:** Synth Brass, Jump Brass, Africa Brass, Brass Stab.
 - **Pad:** Soft Pad, Fifths Pad, Pulse Pad, PWM Strings, Airy Pad, Dark Pad, Choir Pad, Sweep Pad, Forever Pad,
-  True Pad, Juno Pad.
-- **Keys:** Organ, Tremolo Organ, E-Piano, Clav, Bells, Music Box, Turquoise Keys, Respect Keys.
-- **Pluck:** Bright Pluck, Harp, Marimba, Echo Pluck.
+  True Pad, Juno Pad, Warm Pad, Evolving Pad, Dream Pad, Space Pad, Vintage Strings, String Stab, Tremolo Strings.
+- **Keys:** Organ, Tremolo Organ, E-Piano, Clav, Bells, Music Box, Turquoise Keys, Respect Keys, Harpsichord.
+- **Pluck:** Bright Pluck, Harp, Marimba, Echo Pluck, Synth Pluck, Percussive Synth.
 - **Drums:** Analog Kick, Analog Tom, Analog Snare.
-- **FX:** Downsweep, Wind Sweep, Random Bleeps, Laser Zap, Siren, Ocean Waves.
+- **FX:** Downsweep, Wind Sweep, Random Bleeps, Laser Zap, Siren, Ocean Waves, Sci-Fi Sweep, Helicopter,
+  Rising Sweep.
 
 Some things to try:
 - **Legato presets** (Acid Bass, Rubber Bass, Wobble Bass, Supersaw Lead, Vocal Lead, Whistle, Flute,
-  Breathy Flute, Gimme Lead): play overlapping notes to hear them slide (Flute and Gimme Lead change note
-  without a glide).
+  Breathy Flute, Gimme Lead, Minimoog Lead, Portamento Lead): play overlapping notes to hear them slide
+  (Flute and Gimme Lead change note without a glide; Portamento Lead has the longest glide).
 - **Mono presets** (Fat Bass, Reese Bass, Picked Bass, Bright Lead, Screamer Lead, Chip Lead,
   Popcorn Lead, Jive Bass, Everything Bass, Sweet Dreams Bass, Freeway Bass,
-  Take On Me Lead, Dancing Lead): one note at a time, like a classic monosynth.
+  Take On Me Lead, Dancing Lead, Moog Bass, SH-101 Bass, Resonant Bass, Funky Bass, Synth Pop Bass,
+  SH-101 Lead, Soft Lead, Axel F Bass, Axel F Lead): one note at a time, like a classic monosynth.
 - **Velocity:** play harder for a brighter sound on Plucky Bass, Acid Bass, Fat Bass, Rubber Bass, Picked Bass,
-  Synth Brass, Vocal Lead, E-Piano, Clav and Bright Pluck.
+  Synth Brass, Vocal Lead, E-Piano, Clav, Bright Pluck, Moog Bass, SH-101 Bass, Funky Bass, Brass Stab and
+  Synth Pluck.
 - **Filter types:** Airy Pad uses the high-pass filter; Vocal Lead and Choir Pad the band-pass filter.
 - **Hold the keys** on Sweep Pad (the filter opens over several seconds) and Ocean Waves (the waves come and go).
 - **Echo Pluck:** play a few short notes and let the ping-pong echo make the pattern.
@@ -176,7 +183,7 @@ Some things to try:
 - **Jump Brass:** big chords in the middle of the keyboard, held for a beat or two, for the 80s rock anthem sound.
 - **Africa Brass:** the softer side of 80s synth brass: hold chords and hear the filter swell open, then slowly close.
 - **Song-inspired presets:** Popcorn Lead, Jump Brass, Africa Brass, Take On Me Lead, Dancing Lead, Gimme Lead,
-  Jive Bass, Everything Bass, Sweet Dreams Bass, Freeway Bass, True Pad,
+  Jive Bass, Everything Bass, Sweet Dreams Bass, Freeway Bass, True Pad, Axel F Lead,
   Turquoise Keys and Respect Keys follow Syntorial's preset recipes for classic songs
   (with a detuned Osc 2 or the chorus where a recipe uses unison).
 - **Forever Pad:** warm 80s chords in the style of Alphaville's "Forever Young". Play triads or add sevenths and
@@ -188,6 +195,13 @@ Some things to try:
   Play the tom around F#2 (low tom), C#3 (mid) and F#3 (high), the tunings of the classic analog drum machine;
   play it harder for more click.
 - **Analog Snare:** a body tone plus high-passed noise; around A#3 for the classic snare, higher for a tighter one.
+- **Tempo-synced presets:** the echoes of SH-101 Lead, Portamento Lead, Dream Pad, Space Pad, Synth Pluck,
+  Sci-Fi Sweep and Axel F Lead, the filter sweep of Evolving Pad, the pulse width of Axel F Lead and the tremolo
+  of Tremolo Strings follow the DAW's tempo.
+- **Rising Sweep:** hold a key for about five seconds: the pitch climbs an octave as the filter opens.
+- **Axel F Lead and Axel F Bass:** the 80s film-theme sound. The lead's pulse-width sweep and echo follow the
+  tempo; play short, detached notes. Syntorial has no recipe for the bass, so Axel F Bass is designed after the
+  typical punchy analog bass of the time, for bouncy octave lines.
 
 User presets are XML files in `%APPDATA%\Northlight\Presets` (shared by the app and the VST3).
 Factory presets are defined in `Source/Presets/FactoryPresets.cpp`; in a DAW they also appear as programs
@@ -213,7 +227,9 @@ A minimal Visual Studio 2026 solution without CMake. JUCE 9.0.6 (only the module
     `DarkLookAndFeel.h` has the colours and knob drawing
   - `Presets/`: `PresetManager` loads and saves presets; `FactoryPresets.cpp` holds the built-in ones
 - `Tests/`: the unit tests (presets, saved state, oscillator, LFO, voice modes and glide, filter, amp velocity, pitch envelope, tempo sync, chorus, delay and reverb)
-- `docs/`: pictures for this README (`screenshot.png`)
+- `docs/`: pictures for this README (`screenshot.png`, `icon.png`)
+- `Resources/`: the standalone app's icon: `Northlight.ico`, built into the .exe by `Northlight.rc`, and `MakeIcon.ps1`,
+  which draws it (run `powershell -ExecutionPolicy Bypass -File Resources\MakeIcon.ps1` after changing the drawing)
 
 Includes are written from `Source/`, e.g. `#include "DSP/SynthVoice.h"`. Add new source files to
 `Northlight.vcxproj` (ItemGroup "Project source") and to the matching filter in `Northlight.vcxproj.filters`,
@@ -245,15 +261,13 @@ Windows PC without the Visual C++ Redistributable. Debug builds still use the ru
 
 **Not released yet**
 - Pitch Envelope panel (Amount, Decay): notes can start above or below their pitch and slide to it.
+- 16 voices instead of 8, and a note that has to give up its voice (all busy) fades out instead of clicking.
 - Tempo sync: a Sync menu in the LFO and Delay panels locks the LFO speed or the echo time to a note length
   at the DAW's tempo.
 - Filter Slope: 12 or 24 dB per octave.
-- Presets sorted into categories (Bass, Lead, Pad, Keys, Pluck, Drums, FX), one submenu each in the preset menu.
-- 38 new presets: Reese Bass, Rubber Bass, Picked Bass, Jive Bass, Everything Bass, Sweet Dreams Bass,
-  Freeway Bass, Screamer Lead, Whistle, Synth Brass, Popcorn Lead, Jump Brass, Africa Brass, Take On Me Lead,
-  Dancing Lead, Gimme Lead, Dark Pad, Choir Pad, Sweep Pad, Forever Pad, True Pad, Juno Pad, E-Piano, Clav, Bells,
-  Music Box, Turquoise Keys, Respect Keys, Bright Pluck, Harp, Marimba, Echo Pluck, Analog Kick, Analog Tom,
-  Analog Snare, Laser Zap, Siren, Ocean Waves.
+- Presets sorted into categories (Bass, Lead, Brass, Pad, Keys, Pluck, Drums, FX), one submenu each in the preset menu.
+- 63 new presets in every category (see Presets), among them songs from Syntorial's recipes, analog drums and
+  classic analog basses, leads, pads and strings.
 - Removed the Shaker preset.
 - In a DAW, the presets keep their program numbers; the new ones come after them.
 

@@ -58,6 +58,10 @@ void SynthVoice::prepare (double sampleRate, int maxBlockSize)
 
     voiceBuffer.setSize (1, maxBlockSize);
 
+    declickCoeff  = (float) std::exp (-1.0 / (0.003 * sampleRate));   // fades to about 1 % in 15 ms
+    declickOffset = 0.0f;
+    lastOutput    = 0.0f;
+
     // The wheel only has 128 steps: smooth it so vibrato depth changes don't step
     vibratoDepth.reset (sampleRate, 0.05);
 
@@ -145,6 +149,7 @@ void SynthVoice::stopNote (float, bool allowTailOff)
     }
     else
     {
+        declickOffset = lastOutput;   // cut off mid-sound: fade out from where it was (see renderNextBlock)
         adsr.reset();
         filterEnv.reset();
         clearCurrentNote();
@@ -154,7 +159,10 @@ void SynthVoice::stopNote (float, bool allowTailOff)
 void SynthVoice::renderNextBlock (juce::AudioBuffer<float>& output, int startSample, int numSamples)
 {
     if (! isVoiceActive())
+    {
+        renderDeclickOnly (output, startSample, numSamples);
         return;
+    }
 
     updateParameters();
 
@@ -237,7 +245,8 @@ void SynthVoice::renderNextBlock (juce::AudioBuffer<float>& output, int startSam
         sample = stage1 + smoothedSlope.getNextValue() * (stage2 - stage1);
 
         // 4. Amp envelope (and LFO tremolo)
-        data[i] = sample * adsr.getNextSample() * (float) lfoGain;
+        data[i] = sample * adsr.getNextSample() * (float) lfoGain + declickOffset;
+        declickOffset *= declickCoeff;
 
         osc1.advance (increment);
         osc2.advance (increment2);   // keeps running even when Mix is 0, so turning Mix up mid-note doesn't click
@@ -247,12 +256,34 @@ void SynthVoice::renderNextBlock (juce::AudioBuffer<float>& output, int startSam
             vibratoPhase -= 1.0;
     }
 
+    lastOutput = numSamples > 0 ? data[numSamples - 1] : lastOutput;
+
     // 5. Mix into the output buffer (all channels)
     for (int ch = 0; ch < output.getNumChannels(); ++ch)
         output.addFrom (ch, startSample, voiceBuffer, 0, 0, numSamples);
 
     if (! adsr.isActive())
         clearCurrentNote();      // the note has faded out, the voice is free again
+}
+
+// A free voice whose note was cut off: only the fade-out of its last level (if any is left)
+void SynthVoice::renderDeclickOnly (juce::AudioBuffer<float>& output, int startSample, int numSamples)
+{
+    if (std::abs (declickOffset) < 1.0e-6f)
+    {
+        declickOffset = lastOutput = 0.0f;
+        return;
+    }
+
+    for (int i = 0; i < numSamples; ++i)
+    {
+        for (int ch = 0; ch < output.getNumChannels(); ++ch)
+            output.getWritePointer (ch)[startSample + i] += declickOffset;
+
+        declickOffset *= declickCoeff;
+    }
+
+    lastOutput = declickOffset;
 }
 
 void SynthVoice::updateParameters()

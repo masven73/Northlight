@@ -16,6 +16,8 @@ README.md has the user-facing guide and the file overview.
   after the synth and before Gain, and sums their tails for `getTailLengthSeconds()`. A new effect is added there.
 - `Source/GUI/`: the editor and its components (`PresetBar`, `Knob`, `Menu`, `Wheel`, `DarkLookAndFeel`).
 - `Source/Presets/`: `PresetManager` (load/save) and `FactoryPresets.cpp` (built-in presets).
+- `Resources/`: the standalone app icon (`Northlight.ico`, compiled in by `Northlight.rc`), drawn by `MakeIcon.ps1`:
+  edit and rerun the script instead of editing the .ico.
 
 Conventions:
 - One class per `.h`/`.cpp` pair, named after the class. Header-only only for small or per-sample code.
@@ -73,12 +75,13 @@ building, or linking the .exe fails. Output: `bin\<Config>\Standalone\Northlight
 
 `Northlight_Tests.vcxproj` builds `bin\<Config>\Tests\Northlight_Tests.exe`, a console app using `juce::UnitTest`
 that links the same Northlight library as the plugin. Tests live in `Tests/`, one file per area:
-- `PresetTests.cpp`: factory preset values within range, categories (only Init in Init, none empty); every preset rendered (no NaN, not silent,
+- `PresetTests.cpp`: factory preset values within range, categories (only Init in Init, none empty); every preset rendered (chord held until its slowest envelope peaks; no NaN, not silent,
   no clipping, silent after release, also for short notes);
 - `StateTests.cpp`: user preset save/load/delete (in a temp folder, never the real one), menu order and previous/next, plugin state round-trip;
 - `DspTests.cpp`: `Oscillator` and `Lfo` (range, frequency, DC offset, pulse width, reset).
 - `VoiceModeTests.cpp`: Poly/Mono/Legato (note stack, retrigger, no clicks, sustain pedal, mode changes
-  with notes held) and Glide (timing, legato-only glide, poly glide), measured from the processor's output.
+  with notes held, voice stealing without a click) and Glide (timing, legato-only glide, poly glide),
+  measured from the processor's output.
 - `FilterTests.cpp`: filter types (which harmonics pass), Slope (24 dB twice as steep, band-pass level, resonance,
   no click when switched), Drive (harmonics, fades in from clean, no level boost) and Velocity -> cutoff.
 - `TestHelpers.h` has `Recorder` (plays notes through the processor, records) and `Recording` (pitch, tone level,

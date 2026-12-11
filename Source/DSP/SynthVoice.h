@@ -54,6 +54,7 @@ public:
 
 private:
     void updateParameters();
+    void renderDeclickOnly (juce::AudioBuffer<float>& output, int startSample, int numSamples);
     void updateEnvelope (juce::ADSR&, const juce::ADSR::Parameters&);
     void startGlide (int midiNote, bool allowGlide);
     float getCutoffTarget() const;
@@ -162,6 +163,12 @@ private:
     NoteStart nextStart;
     juce::SmoothedValue<float> smoothedLevel;   // note velocity; smoothed for Mono notes that change it mid-sound
     bool   noteReleased  = false;   // key let go, envelopes in their release
+
+    // De-click: when a sounding note is cut off without its release (its voice is taken for a new note, or a hard
+    // stop), the level it had fades out over a few milliseconds instead of jumping to 0, which would crackle
+    float lastOutput    = 0.0f;   // the last sample this voice produced
+    float declickOffset = 0.0f;   // what is still fading out, added to the output
+    float declickCoeff  = 0.0f;
     juce::AudioBuffer<float> voiceBuffer;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SynthVoice)

@@ -4,6 +4,17 @@
     <Filter Include="JUCE">
       <UniqueIdentifier>{8B1D2E40-3C5F-4A6B-9D7E-0F1A2B3C4D02}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Resources">
+      <UniqueIdentifier>{8B1D2E40-3C5F-4A6B-9D7E-0F1A2B3C4D03}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="Resources\Northlight.rc">
+      <Filter>Resources</Filter>
+    </ResourceCompile>
+    <None Include="Resources\Northlight.ico">
+      <Filter>Resources</Filter>
+    </None>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="JUCE\modules\juce_audio_plugin_client\juce_audio_plugin_client_Standalone.cpp">

@@ -52,6 +52,7 @@
     <ClCompile Include="Source\GUI\Wheel.cpp"><Filter>GUI</Filter></ClCompile>
     <ClInclude Include="Source\GUI\Wheel.h"><Filter>GUI</Filter></ClInclude>
     <ClInclude Include="Source\GUI\DarkLookAndFeel.h"><Filter>GUI</Filter></ClInclude>
+    <ClInclude Include="Source\GUI\AppIcon.h"><Filter>GUI</Filter></ClInclude>
     <ClCompile Include="Source\Presets\PresetManager.cpp"><Filter>Presets</Filter></ClCompile>
     <ClInclude Include="Source\Presets\PresetManager.h"><Filter>Presets</Filter></ClInclude>
     <ClCompile Include="Source\Presets\FactoryPresets.cpp"><Filter>Presets</Filter></ClCompile>

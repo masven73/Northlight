@@ -40,6 +40,9 @@ public:
     void getStateInformation (juce::MemoryBlock& destData) override;
     void setStateInformation (const void* data, int sizeInBytes) override;
 
+    // Voices for Poly mode. Pads with long releases need many: when all are busy, a sounding note gives up its voice.
+    static constexpr int numVoices = 16;
+
     juce::AudioProcessorValueTreeState apvts;
     PresetManager presetManager { apvts };   // after apvts: uses it
 
@@ -68,8 +71,6 @@ private:
     std::atomic<float>* gain = nullptr;
     double tempo = SyncDivision::defaultTempo;   // BPM
     juce::SmoothedValue<float> smoothedGain;
-
-    static constexpr int numVoices = 8;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (NorthlightProcessor)
 };

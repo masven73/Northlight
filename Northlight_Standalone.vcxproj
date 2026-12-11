@@ -45,6 +45,11 @@
     <ClCompile Include="JUCE\modules\juce_audio_plugin_client\juce_audio_plugin_client_Standalone.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <!-- The app icon (Resources\MakeIcon.ps1 draws it) -->
+    <ResourceCompile Include="Resources\Northlight.rc" />
+    <None Include="Resources\Northlight.ico" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="Northlight.vcxproj">
       <Project>{6F2A1C3E-5B7D-4E8A-9C10-2D3E4F5A6B03}</Project>
     </ProjectReference>

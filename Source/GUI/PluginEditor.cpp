@@ -1,4 +1,5 @@
 #include "GUI/PluginEditor.h"
+#include "GUI/AppIcon.h"
 
 namespace
 {
@@ -99,6 +100,8 @@ NorthlightEditor::NorthlightEditor (NorthlightProcessor& p)
       keyboard (p.keyboardState, juce::MidiKeyboardComponent::horizontalKeyboard),
       isStandalone (p.wrapperType == juce::AudioProcessor::wrapperType_Standalone)
 {
+    appIcon = juce::ImageCache::getFromMemory (AppIcon::png, (int) sizeof (AppIcon::png));
+
     presetBar.onDialogClosed = [this] { restoreKeyboardFocus(); };
     addAndMakeVisible (presetBar);
 
@@ -231,6 +234,14 @@ void NorthlightEditor::updateDimmedKnobs()
     update (delayTime,          delaySyncMenu.getSelectedIndex() == SyncDivision::off);
 }
 
+// The standalone app's window draws its own title bar: give it the app icon too (a DAW's window is left alone)
+void NorthlightEditor::parentHierarchyChanged()
+{
+    if (isStandalone)
+        if (auto* window = findParentComponentOfClass<juce::DocumentWindow>())
+            window->setIcon (appIcon);
+}
+
 void NorthlightEditor::restoreKeyboardFocus()
 {
     if (isStandalone)
@@ -250,6 +261,14 @@ void NorthlightEditor::paint (juce::Graphics& g)
     g.fillRect (headerArea.removeFromBottom (1));
 
     auto titleArea = headerArea.reduced (margin + 4, 0);
+
+    // The app icon, then the name
+    constexpr int iconSize = 28;
+    g.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
+    g.drawImage (appIcon, titleArea.removeFromLeft (iconSize).withSizeKeepingCentre (iconSize, iconSize).toFloat(),
+                 juce::RectanglePlacement::centred);
+    titleArea.removeFromLeft (10);
+
     g.setColour (Theme::accent);
     g.setFont (juce::Font (juce::FontOptions (20.0f, juce::Font::bold)));
     g.drawText ("NORTHLIGHT", titleArea, juce::Justification::centredLeft);

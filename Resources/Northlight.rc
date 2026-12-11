@@ -1,0 +1,3 @@
+// Windows resources of the standalone app: its icon (drawn by MakeIcon.ps1).
+// JUCE gives its windows the first icon in the .exe, so this also becomes the window and taskbar icon.
+IDI_ICON1 ICON "Northlight.ico"

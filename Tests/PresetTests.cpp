@@ -94,7 +94,10 @@ public:
             const auto release     = getValue (processor, ParamID::release);
             const auto effectsTail = processor.getTailLengthSeconds();
 
-            const auto held  = render (processor, seconds (1.0), noteOns (chord, 127));
+            // Held until the slowest envelope (amp, filter or pitch) has peaked, so slow swells are measured at full level
+            const auto slowest = juce::jmax (getValue (processor, ParamID::attack), getValue (processor, ParamID::filterAttack),
+                                             getValue (processor, ParamID::pitchEnvDecay));
+            const auto held  = render (processor, seconds (1.0 + slowest), noteOns (chord, 127));
             const auto tail  = render (processor, seconds (release + effectsTail + 0.1), noteOffs (chord));
             const auto after = render (processor, seconds (0.1));
             const auto peak  = juce::jmax (held.peak, tail.peak);   // echoes can add up after the notes stop

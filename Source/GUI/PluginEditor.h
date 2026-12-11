@@ -20,6 +20,7 @@ public:
 
 private:
     void timerCallback() override;
+    void parentHierarchyChanged() override;
     void restoreKeyboardFocus();
     void updateDimmedKnobs();
     void drawSection (juce::Graphics&, juce::Rectangle<int> area, const juce::String& title) const;
@@ -31,6 +32,7 @@ private:
     juce::TooltipWindow tooltipWindow { this, 600 };   // shows setTooltip() texts on hover
 
     PresetBar presetBar;   // in the header
+    juce::Image appIcon;   // next to the title, and in the standalone window's title bar
 
     // Controls, panel by panel
     Menu waveMenu;

@@ -9,8 +9,8 @@
 // Only for the menu: the DAW's program numbers follow the order of getFactoryPresets().
 namespace PresetCategory
 {
-    enum Type { init, bass, lead, pad, keys, pluck, drums, fx, count };
-    inline const juce::StringArray names { "Init", "Bass", "Lead", "Pad", "Keys", "Pluck", "Drums", "FX" };
+    enum Type { init, bass, lead, brass, pad, keys, pluck, drums, fx, count };
+    inline const juce::StringArray names { "Init", "Bass", "Lead", "Brass", "Pad", "Keys", "Pluck", "Drums", "FX" };
 }
 
 //==============================================================================

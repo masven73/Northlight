@@ -75,6 +75,7 @@
     <ClCompile Include="Source\GUI\Wheel.cpp" />
     <ClInclude Include="Source\GUI\Wheel.h" />
     <ClInclude Include="Source\GUI\DarkLookAndFeel.h" />
+    <ClInclude Include="Source\GUI\AppIcon.h" />
     <!-- Presets -->
     <ClCompile Include="Source\Presets\PresetManager.cpp" />
     <ClInclude Include="Source\Presets\PresetManager.h" />
