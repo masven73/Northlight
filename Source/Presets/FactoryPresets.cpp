@@ -10,8 +10,10 @@ const std::vector<FactoryPreset>& getFactoryPresets()
     namespace Cat = PresetCategory;
 
     // Menu choices (Waveform::saw, ...) are stored as floats like every other value: that is intended
-   #pragma warning (push)
-   #pragma warning (disable: 4244)
+   #if JUCE_MSVC
+    #pragma warning (push)
+    #pragma warning (disable: 4244)
+   #endif
     static const std::vector<FactoryPreset> presets
     {
         { "Init", Cat::init, {} },
@@ -880,7 +882,9 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                           { reverbSize, 0.8f }, { reverbDamping, 0.5f }, { reverbMix, 0.4f },
                                           { gain, -16.0f } } },
     };
-   #pragma warning (pop)
+   #if JUCE_MSVC
+    #pragma warning (pop)
+   #endif
 
     return presets;
 }

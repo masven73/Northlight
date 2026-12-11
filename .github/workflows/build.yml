@@ -1,0 +1,135 @@
+# Builds Northlight with CMake on Linux, macOS and Windows, runs the unit tests,
+# and keeps the plugin and app of each as a downloadable zip (Actions > the run > Artifacts).
+#
+# Releases: pushing a tag vX.Y.Z attaches the zips to that release, creating it as a draft
+# (notes still to write, not public until published) if it doesn't exist yet.
+# To add the zips to an existing release, run the workflow by hand (Actions > Build > Run workflow)
+# with that tag. Zips the release already has are kept, never replaced.
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Also attach the zips to this release (e.g. v1.2.0). Empty: only build."
+        required: false
+        default: ""
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux
+            os: ubuntu-22.04   # oldest supported runner: the app then runs on Linux systems from about 2022 on
+            generator: -G Ninja
+          - name: macOS
+            os: macos-15
+            generator: -G Ninja
+          - name: Windows
+            os: windows-2025
+            generator: ""
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux packages
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build xvfb \
+            libasound2-dev libjack-jackd2-dev \
+            libfreetype-dev libfontconfig1-dev \
+            libx11-dev libxcomposite-dev libxcursor-dev libxext-dev libxinerama-dev libxrandr-dev libxrender-dev libxi-dev \
+            libgl1-mesa-dev
+
+      - name: Install Ninja (macOS)
+        if: runner.os == 'macOS'
+        run: brew install ninja
+
+      - name: Configure
+        run: cmake -B build ${{ matrix.generator }} -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      - name: Test
+        shell: bash
+        run: |
+          tests=$(find build/Northlight_Tests_artefacts -type f \( -name Northlight_Tests -o -name Northlight_Tests.exe \) | head -1)
+          if [ "$RUNNER_OS" = "Linux" ]; then
+            xvfb-run -a "$tests"
+          else
+            "$tests"
+          fi
+
+      - name: Package
+        shell: bash
+        run: |
+          version=$(grep -o 'JucePlugin_VersionString="[0-9.]*"' Northlight.props | grep -o '[0-9.]*')
+          out="$PWD/dist"
+          mkdir -p "$out"
+          cd build/Northlight_artefacts/Release
+          for format in VST3 Standalone AU; do
+            [ -d "$format" ] || continue
+            zip_name="Northlight-$version-${{ matrix.name }}-$format.zip"
+            if [ "$RUNNER_OS" = "Windows" ]; then
+              7z a -tzip "$out/$zip_name" "./$format/*" -xr'!*.pdb' > /dev/null
+            else
+              (cd "$format" && zip -qry "$out/$zip_name" .)   # -y keeps the symlinks inside macOS bundles
+            fi
+          done
+          ls -l "$out"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Northlight-${{ matrix.name }}
+          path: dist/*.zip
+
+  release:
+    name: Attach to release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v') || github.event.inputs.release_tag
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.event.inputs.release_tag || github.ref_name }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Upload zips
+        run: |
+          # The zips carry the version from Northlight.props: it must match the tag
+          for zip in dist/*.zip; do
+            case "$(basename "$zip")" in
+              "Northlight-${TAG#v}-"*) ;;
+              *) echo "::error::$(basename "$zip") doesn't match release $TAG"; exit 1 ;;
+            esac
+          done
+
+          if ! gh release view "$TAG" > /dev/null 2>&1; then
+            gh release create "$TAG" --verify-tag --draft --title "Northlight ${TAG#v}" --notes "Release notes to come."
+          fi
+
+          existing=$(gh release view "$TAG" --json assets --jq '.assets[].name')
+          for zip in dist/*.zip; do
+            name=$(basename "$zip")
+            if grep -qxF "$name" <<< "$existing"; then
+              echo "Keeping the release's own $name"
+            else
+              gh release upload "$TAG" "$zip"
+            fi
+          done

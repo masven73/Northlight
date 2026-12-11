@@ -1,6 +1,7 @@
 # Northlight
 
-Polyphonic JUCE synth (VST3 + standalone) for Windows. Plain Visual Studio solution, no CMake.
+Polyphonic JUCE synth (VST3 + standalone). Developed on Windows with a Visual Studio solution;
+`CMakeLists.txt` builds it on Linux and macOS (see Building).
 README.md has the user-facing guide and the file overview.
 
 ## Code structure
@@ -24,7 +25,9 @@ Conventions:
 - Includes are written from `Source/`: `#include "DSP/SynthVoice.h"`.
 - A reusable GUI part or DSP block gets its own file instead of growing the editor or voice.
 - New source files must be added to both `Northlight.vcxproj` (ItemGroup "Project source")
-  and `Northlight.vcxproj.filters` (with the matching DSP/GUI/Presets filter).
+  and `Northlight.vcxproj.filters` (with the matching DSP/GUI/Presets filter). CMake finds them by itself.
+- Code must also compile with GCC and Clang: no Windows-only APIs, and MSVC-only `#pragma`s go
+  inside `#if JUCE_MSVC`.
 
 ## Audio thread (real-time) rules
 
@@ -48,6 +51,8 @@ braces on their own line, `JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR` in clas
   (5 after the next release, and so on); existing ones keep their hint. Hosts use it to keep automation stable.
 - Version number: `JucePlugin_Version`, `JucePlugin_VersionString` and `JucePlugin_VersionCode`
   (0xMMmmpp) in `Northlight.props`. Bump all three, and tag the commit `vX.Y.Z`, when the user makes a release.
+  Pushing the tag makes the workflow create a draft GitHub release with the Windows, Linux and macOS zips;
+  then write the notes (`gh release edit vX.Y.Z --notes-file ...`) and publish it (`--draft=false`) when the user says so.
 - Delay, reverb or anything else that rings on after the input stops: `getTailLengthSeconds()` in
   `PluginProcessor.h` must return the longest possible tail, or hosts cut it off.
 - Factory presets list only the values they change; the rest load as defaults.
@@ -70,6 +75,19 @@ MSBuild from VS 2026 (also the VS Code tasks in `.vscode/tasks.json`):
 
 Build after every change and keep it free of warnings. The standalone app must be closed before
 building, or linking the .exe fails. Output: `bin\<Config>\Standalone\Northlight.exe` and `bin\<Config>\VST3\`.
+
+CMake build (Linux, macOS; also works on Windows, output in `build/`, not in git):
+- `CMakeLists.txt` takes the source files from `Source/` and `Tests/` by folder, and reads plugin name, codes,
+  version, JUCE modules and `JUCE_*` flags from `Northlight.props`. Change those in the props file only;
+  a new JUCE module goes in as a `JUCE_MODULE_AVAILABLE_<module>=1` line there.
+- On Windows: `cmake -B build` then `cmake --build build --config Debug` (cmake.exe is in
+  `C:\Program Files\Microsoft Visual Studio\18\Community\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\`).
+  In Git Bash, set `MSYS_NO_PATHCONV=1` before passing `/v:minimal` style MSBuild options after `--`.
+- `.github/workflows/build.yml` builds and runs the tests with CMake on Linux, macOS and Windows on each push.
+  After a push, check that run (`gh run list`, `gh run view --log-failed`): it is the only check of the
+  Linux and macOS builds, since they can't be built on this PC.
+- `JUCE/` is JUCE 9.0.6 as released, minus `examples/`, `docs/`, the top-level text files except LICENSE.md, and `extras/` other than `extras/Build`
+  (which JUCE's CMake needs). Don't edit files in it; to update JUCE, replace those folders from the new release.
 
 ## Unit tests
 
@@ -118,4 +136,4 @@ outside the repo. If it's missing, ask the user to install it rather than downlo
 ## Working with the user
 
 - Commit and push only when asked. Never commit `.vscode/`.
-- Keep README.md in step with features (one section per panel, knob ranges, preset list).
+- Keep README.md in step with features (one section per panel, knob ranges; the README has no list of factory presets).

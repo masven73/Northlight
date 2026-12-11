@@ -3,6 +3,7 @@
 A polyphonic synth (16 voices, or mono/legato with glide) for Windows, as a VST3 plugin and a standalone app
 (with ASIO support). Two oscillators, a low-, high- or band-pass filter with drive and its own envelope, an LFO,
 chorus, delay and reverb, presets, and a dark UI with an on-screen keyboard and pitch/mod wheels.
+It also builds on Linux and macOS (VST3, standalone, and AU on macOS); see [Building](#building).
 
 ![Northlight 1.2.0 with the Plucky Bass preset](docs/screenshot.png)
 
@@ -149,22 +150,6 @@ The menu in the header lists the factory presets, one submenu per category, and 
 `<` / `>` step through them in menu order, **Save** stores the current settings as a user preset, and
 **Delete** removes the selected user preset.
 
-Factory presets (Init at the top has every control at its default):
-- **Bass:** Plucky Bass, Acid Bass, Sub Bass, Fat Bass, Wobble Bass, Reese Bass, Rubber Bass, Picked Bass,
-  Jive Bass, Everything Bass, Sweet Dreams Bass, Freeway Bass, Moog Bass, SH-101 Bass, Resonant Bass, Funky Bass,
-  Synth Pop Bass, Axel F Bass.
-- **Lead:** Bright Lead, Flute, Chip Lead, Supersaw Lead, Breathy Flute, Vocal Lead, Screamer Lead, Whistle,
-  Popcorn Lead, Take On Me Lead, Dancing Lead, Gimme Lead, Minimoog Lead, SH-101 Lead, Soft Lead,
-  Portamento Lead, Axel F Lead.
-- **Brass:** Synth Brass, Jump Brass, Africa Brass, Brass Stab.
-- **Pad:** Soft Pad, Fifths Pad, Pulse Pad, PWM Strings, Airy Pad, Dark Pad, Choir Pad, Sweep Pad, Forever Pad,
-  True Pad, Juno Pad, Warm Pad, Evolving Pad, Dream Pad, Space Pad, Vintage Strings, String Stab, Tremolo Strings.
-- **Keys:** Organ, Tremolo Organ, E-Piano, Clav, Bells, Music Box, Turquoise Keys, Respect Keys, Harpsichord.
-- **Pluck:** Bright Pluck, Harp, Marimba, Echo Pluck, Synth Pluck, Percussive Synth.
-- **Drums:** Analog Kick, Analog Tom, Analog Snare.
-- **FX:** Downsweep, Wind Sweep, Random Bleeps, Laser Zap, Siren, Ocean Waves, Sci-Fi Sweep, Helicopter,
-  Rising Sweep.
-
 Some things to try:
 - **Legato presets** (Acid Bass, Rubber Bass, Wobble Bass, Supersaw Lead, Vocal Lead, Whistle, Flute,
   Breathy Flute, Gimme Lead, Minimoog Lead, Portamento Lead): play overlapping notes to hear them slide
@@ -203,19 +188,25 @@ Some things to try:
   tempo; play short, detached notes. Syntorial has no recipe for the bass, so Axel F Bass is designed after the
   typical punchy analog bass of the time, for bouncy octave lines.
 
-User presets are XML files in `%APPDATA%\Northlight\Presets` (shared by the app and the VST3).
+User presets are XML files in `%APPDATA%\Northlight\Presets` on Windows, `~/Library/Northlight/Presets` on macOS
+and `~/.config/Northlight/Presets` on Linux (shared by the app and the plugin).
 Factory presets are defined in `Source/Presets/FactoryPresets.cpp`; in a DAW they also appear as programs
 (in the order of that file, so the program numbers of older presets never change).
 
 ## Files
-A minimal Visual Studio 2026 solution without CMake. JUCE 9.0.6 (only the modules needed) is in `JUCE/modules`.
+A Visual Studio 2026 solution for Windows, and a CMake build for Linux and macOS. JUCE 9.0.6 is in `JUCE/`
+(the release without its examples, docs and tools other than the CMake support).
 
 - `Northlight.slnx`: the solution
 - `Northlight.vcxproj`: static library with the synth code and JUCE (compiled once)
 - `Northlight_Standalone.vcxproj`: standalone app (.exe), links Northlight
 - `Northlight_VST3.vcxproj`: VST3 plugin, links Northlight
 - `Northlight_Tests.vcxproj`: unit tests (console app), links Northlight
-- `Northlight.props`: settings shared by all of them (plugin name, codes, JUCE flags)
+- `Northlight.props`: settings shared by all of them (plugin name, codes, version, JUCE flags)
+- `CMakeLists.txt`: the CMake build. It finds the source files itself and reads the plugin name, codes,
+  version, JUCE modules and JUCE flags from `Northlight.props`, so it needs no changes when those change
+- `.github/workflows/build.yml`: builds and tests on Linux, macOS and Windows with CMake on every push
+  (the zips are under Actions > the run > Artifacts); for a `vX.Y.Z` tag it attaches them to that release
 - `Source/`: the synth code
   - `Parameters.h`: every parameter ID and menu choice list, shared by all the other files
   - `PluginProcessor`: defines the parameters and runs the synth
@@ -233,9 +224,10 @@ A minimal Visual Studio 2026 solution without CMake. JUCE 9.0.6 (only the module
 
 Includes are written from `Source/`, e.g. `#include "DSP/SynthVoice.h"`. Add new source files to
 `Northlight.vcxproj` (ItemGroup "Project source") and to the matching filter in `Northlight.vcxproj.filters`,
-or via Add > Existing Item on that project in Visual Studio.
+or via Add > Existing Item on that project in Visual Studio. CMake picks them up by itself.
 
 ## Building
+### Windows
 1. Install Visual Studio 2026 with "Desktop development with C++".
 2. Open `Northlight.slnx`, choose Debug/Release x64 and build.
    Set `Northlight_Standalone` as the startup project to test directly.
@@ -243,6 +235,56 @@ or via Add > Existing Item on that project in Visual Studio.
 From the command line (Developer PowerShell for VS 2026):
 
     msbuild Northlight.slnx /m /p:Configuration=Release /p:Platform=x64
+
+The CMake build below works on Windows too.
+
+### Linux and macOS (CMake)
+You need CMake 3.22 or newer and a C++17 compiler.
+
+- **Linux:** a C++ compiler, CMake, Ninja, and the development files for ALSA, JACK, FreeType, Fontconfig,
+  X11 (with its Xcomposite, Xcursor, Xext, Xinerama, Xrandr, Xrender and Xi extensions) and OpenGL.
+  - Ubuntu, Debian, Linux Mint (the combination the automatic build uses):
+
+        sudo apt install build-essential cmake ninja-build libasound2-dev libjack-jackd2-dev \
+            libfreetype-dev libfontconfig1-dev libx11-dev libxcomposite-dev libxcursor-dev \
+            libxext-dev libxinerama-dev libxrandr-dev libxrender-dev libxi-dev libgl1-mesa-dev
+
+  - Fedora:
+
+        sudo dnf install gcc-c++ cmake ninja-build alsa-lib-devel pipewire-jack-audio-connection-kit-devel \
+            freetype-devel fontconfig-devel libX11-devel libXcomposite-devel libXcursor-devel \
+            libXext-devel libXinerama-devel libXrandr-devel libXrender-devel libXi-devel mesa-libGL-devel
+
+  - Arch, Manjaro:
+
+        sudo pacman -S --needed base-devel cmake ninja alsa-lib jack2 freetype2 fontconfig \
+            libx11 libxcomposite libxcursor libxext libxinerama libxrandr libxrender libxi mesa
+
+    (On a PipeWire system, keep `pipewire-jack` if pacman offers to replace it: it provides JACK too.)
+  - openSUSE:
+
+        sudo zypper install gcc-c++ cmake ninja alsa-devel libjack-devel freetype2-devel fontconfig-devel \
+            libX11-devel libXcomposite-devel libXcursor-devel libXext-devel libXinerama-devel \
+            libXrandr-devel libXrender-devel libXi-devel Mesa-libGL-devel
+
+  Only the Ubuntu list is tested by the automatic build. On other systems a package may be named differently:
+  the first CMake or compiler error names the missing header or library.
+
+- **macOS:** install Xcode (or its Command Line Tools: `xcode-select --install`), and CMake and Ninja
+  (`brew install cmake ninja`). The build runs on Apple Silicon and Intel Macs, macOS 11 and later.
+
+Then, in the repository folder:
+
+    cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+    cmake --build build
+    build/Northlight_Tests_artefacts/Release/Northlight_Tests
+
+The plugin and app are in `build/Northlight_artefacts/Release/`:
+- **Linux:** copy `VST3/Northlight.vst3` to `~/.vst3/`; run `Standalone/Northlight`.
+- **macOS:** copy `VST3/Northlight.vst3` to `~/Library/Audio/Plug-Ins/VST3/` and `AU/Northlight.component` to
+  `~/Library/Audio/Plug-Ins/Components/`; `Standalone/Northlight.app` is the app.
+  A build made on your own Mac runs as it is. A copy downloaded from elsewhere isn't signed by Apple, so macOS
+  blocks it until you remove the download flag: `xattr -cr Northlight.vst3` (likewise for the .component and .app).
 
 ## Tests
 The solution also builds `bin/<Config>/Tests/Northlight_Tests.exe`. Run it after a change: it checks every
