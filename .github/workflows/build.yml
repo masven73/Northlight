@@ -85,6 +85,45 @@ jobs:
             "$tests"
           fi
 
+      # pluginval (https://github.com/Tracktion/pluginval) at the same strictness as on the developer's PC:
+      # the VST3 on every system, and the AU on macOS. A fixed version, so a new pluginval can't change the result.
+      - name: Validate plugins (pluginval)
+        shell: bash
+        env:
+          PLUGINVAL_VERSION: v1.0.4
+        run: |
+          case "$RUNNER_OS" in
+            Linux)   asset=pluginval_Linux.zip;   exe=pluginval-bin/pluginval ;;
+            macOS)   asset=pluginval_macOS.zip;   exe=pluginval-bin/pluginval.app/Contents/MacOS/pluginval ;;
+            Windows) asset=pluginval_Windows.zip; exe=pluginval-bin/pluginval.exe ;;
+          esac
+          curl -sSfL -o pluginval.zip "https://github.com/Tracktion/pluginval/releases/download/$PLUGINVAL_VERSION/$asset"
+          if [ "$RUNNER_OS" = "Windows" ]; then 7z x -opluginval-bin pluginval.zip > /dev/null; else unzip -q pluginval.zip -d pluginval-bin; fi
+
+          plugins=("build/Northlight_artefacts/Release/VST3/Northlight.vst3")
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            # An AU is found by the system only when installed
+            mkdir -p ~/Library/Audio/Plug-Ins/Components
+            cp -R build/Northlight_artefacts/Release/AU/Northlight.component ~/Library/Audio/Plug-Ins/Components/
+            killall -9 AudioComponentRegistrar 2> /dev/null || true
+            plugins+=("$HOME/Library/Audio/Plug-Ins/Components/Northlight.component")
+          fi
+
+          run=()
+          [ "$RUNNER_OS" = "Linux" ] && run=(xvfb-run -a)
+          for plugin in "${plugins[@]}"; do
+            echo "::group::pluginval $(basename "$plugin")"
+            "${run[@]}" "$exe" --strictness-level 10 --validate-in-process --output-dir pluginval-reports "$plugin"
+            echo "::endgroup::"
+          done
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pluginval-${{ matrix.name }}
+          path: pluginval-reports
+          if-no-files-found: ignore
+
       - name: Package
         shell: bash
         run: |
