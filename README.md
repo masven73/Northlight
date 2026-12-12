@@ -1,5 +1,7 @@
 # Northlight (JUCE)
 
+[![Build](https://github.com/masven73/Northlight/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/masven73/Northlight/actions/workflows/build.yml)
+
 A polyphonic synth (16 voices, or mono/legato with glide) for Windows, macOS and Linux, as a VST3 plugin
 (also an Audio Unit on macOS) and a standalone app (with ASIO support on Windows). Two oscillators,
 a low-, high- or band-pass filter with drive and its own envelope, an LFO, chorus, delay and reverb, presets,
