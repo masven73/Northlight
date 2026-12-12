@@ -240,7 +240,7 @@ A Visual Studio 2026 solution for Windows, and a CMake build for Linux and macOS
     `DarkLookAndFeel.h` has the colours and knob drawing
   - `Presets/`: `PresetManager` loads and saves presets; `FactoryPresets.cpp` holds the built-in ones
 - `Tests/`: the unit tests (presets, saved state, oscillator, LFO, voice modes and glide, filter, amp velocity, pitch envelope, tempo sync, chorus, delay and reverb)
-- `docs/`: pictures for this README (`screenshot.png`, `icon.png`)
+- `docs/`: pictures: `screenshot.png` for this README, `icon.png`, and `social.png`, the GitHub social preview
 - `Resources/`: the standalone app's icon: `Northlight.ico`, built into the .exe by `Northlight.rc`, and `MakeIcon.ps1`,
   which draws it (run `powershell -ExecutionPolicy Bypass -File Resources\MakeIcon.ps1` after changing the drawing)
 

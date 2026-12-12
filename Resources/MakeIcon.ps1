@@ -2,6 +2,7 @@
 #   Resources\Northlight.ico   all sizes Windows uses (16-256 px), built into the standalone .exe
 #   docs\icon.png              a 256 px preview
 #   Source\GUI\AppIcon.h        a 128 px PNG as C++ data, for the editor header and the standalone title bar
+#   docs\social.png            the GitHub social preview (1280 x 640): upload it by hand in the repo's settings
 # Run from the repository root:  powershell -ExecutionPolicy Bypass -File Resources\MakeIcon.ps1
 
 Add-Type -AssemblyName System.Drawing
@@ -160,6 +161,60 @@ $header = @(
     '}'
 )
 [System.IO.File]::WriteAllText((Join-Path $root 'Source\GUI\AppIcon.h'), (($header -join "`r`n") + "`r`n"))
+
+# Social preview for GitHub (1280 x 640, the size GitHub recommends): the icon on the left, name and
+# description on the right, on the icon's night sky. Upload it under Settings > General > Social preview.
+$cardW = 1280
+$cardH = 640
+$card = New-Object System.Drawing.Bitmap ($cardW, $cardH, [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
+$cg = [System.Drawing.Graphics]::FromImage($card)
+$cg.SmoothingMode     = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+$cg.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+$cg.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAliasGridFit
+
+$cardSky = New-Object System.Drawing.Drawing2D.LinearGradientBrush ((New-Object System.Drawing.Rectangle 0, 0, $cardW, $cardH),
+                                                                      (New-Colour 255 '#0b0d13'), (New-Colour 255 '#1a2233'),
+                                                                      [System.Drawing.Drawing2D.LinearGradientMode]::Vertical)
+$cg.FillRectangle($cardSky, 0, 0, $cardW, $cardH)
+
+# Faint stars across the card
+$cardRandom = New-Object System.Random 11
+for ($i = 0; $i -lt 90; $i++)
+{
+    $sx = $cardRandom.Next(0, $cardW)
+    $sy = $cardRandom.Next(0, $cardH)
+    $r  = 1.0 + 1.8 * $cardRandom.NextDouble()
+    $cg.FillEllipse((New-Object System.Drawing.SolidBrush (New-Colour ([int] (40 + 90 * $cardRandom.NextDouble())) '#ffffff')),
+                     [float] ($sx - $r), [float] ($sy - $r), [float] (2 * $r), [float] (2 * $r))
+}
+
+# Soft cyan glow behind the icon
+$iconSize = 400
+$iconX = 110
+$iconY = ($cardH - $iconSize) / 2
+$glow = New-Object System.Drawing.Drawing2D.GraphicsPath
+$glow.AddEllipse([float] ($iconX - 90), [float] ($iconY - 90), [float] ($iconSize + 180), [float] ($iconSize + 180))
+$glowBrush = New-Object System.Drawing.Drawing2D.PathGradientBrush ($glow)
+$glowBrush.CenterColor    = New-Colour 70 '#3ec8e0'
+$glowBrush.SurroundColors = [System.Drawing.Color[]] @((New-Colour 0 '#3ec8e0'))
+$cg.FillPath($glowBrush, $glow)
+
+$cg.DrawImage($bitmap, [float] $iconX, [float] $iconY, [float] $iconSize, [float] $iconSize)
+
+# Name, description and platforms
+$textX = $iconX + $iconSize + 80
+$titleFont = New-Object System.Drawing.Font ('Segoe UI Semibold', 104, [System.Drawing.FontStyle]::Regular, [System.Drawing.GraphicsUnit]::Pixel)
+$lineFont  = New-Object System.Drawing.Font ('Segoe UI', 38, [System.Drawing.FontStyle]::Regular, [System.Drawing.GraphicsUnit]::Pixel)
+$smallFont = New-Object System.Drawing.Font ('Segoe UI', 30, [System.Drawing.FontStyle]::Regular, [System.Drawing.GraphicsUnit]::Pixel)
+$cg.DrawString('Northlight', $titleFont, (New-Object System.Drawing.SolidBrush (New-Colour 255 '#eef2f8')), [float] ($textX - 6), 170)
+$cg.DrawString('Polyphonic synthesizer', $lineFont, (New-Object System.Drawing.SolidBrush (New-Colour 255 '#3ec8e0')), [float] $textX, 305)
+$dot = "  $([char] 0x00B7)  "   # a middle dot, as a code: Windows PowerShell reads this file as ANSI
+$cg.DrawString((('VST3', 'AU', 'Standalone') -join $dot), $smallFont, (New-Object System.Drawing.SolidBrush (New-Colour 255 '#aab4c4')), [float] $textX, 375)
+$cg.DrawString((('Windows', 'macOS', 'Linux') -join $dot), $smallFont, (New-Object System.Drawing.SolidBrush (New-Colour 255 '#aab4c4')), [float] $textX, 420)
+
+$cg.Dispose()
+$card.Save((Join-Path $root 'docs\social.png'), [System.Drawing.Imaging.ImageFormat]::Png)
+$card.Dispose()
 $bitmap.Dispose()
 
-"Wrote Resources\Northlight.ico ($($sizes -join ', ') px), docs\icon.png and Source\GUI\AppIcon.h"
+"Wrote Resources\Northlight.ico ($($sizes -join ', ') px), docs\icon.png, docs\social.png and Source\GUI\AppIcon.h"
