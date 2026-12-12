@@ -4,7 +4,8 @@
 # Releases: pushing a tag vX.Y.Z attaches the zips to that release, creating it as a draft
 # (notes still to write, not public until published) if it doesn't exist yet.
 # To add the zips to an existing release, run the workflow by hand (Actions > Build > Run workflow)
-# with that tag. Zips the release already has are kept, never replaced.
+# with that tag. Zips the release already has are kept, never replaced. SHA256SUMS.txt (checksums of all
+# the release's zips) is written again each time.
 name: Build
 
 on:
@@ -147,3 +148,12 @@ jobs:
               gh release upload "$TAG" "$zip"
             fi
           done
+
+      # SHA-256 of every zip on the release (also ones uploaded by hand), so downloads can be checked
+      - name: Checksums
+        run: |
+          mkdir checksums && cd checksums
+          gh release download "$TAG" --pattern "*.zip"
+          sha256sum *.zip > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          gh release upload "$TAG" SHA256SUMS.txt --clobber

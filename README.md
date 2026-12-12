@@ -38,6 +38,10 @@ for each file you installed, e.g. `xattr -cr ~/Library/Audio/Plug-Ins/VST3/North
 The macOS and Linux versions are new in 1.2.0 and built automatically; they haven't been tried on a real Mac
 or Linux PC yet. Please report anything that doesn't work in [Issues](https://github.com/masven73/Northlight/issues).
 
+To check that a download is complete and unchanged, compare it with `SHA256SUMS.txt` on the release page:
+`sha256sum -c SHA256SUMS.txt --ignore-missing` (Linux), `shasum -a 256 -c SHA256SUMS.txt --ignore-missing` (macOS),
+or `Get-FileHash <file>.zip` in PowerShell (Windows) and compare the number with the file's line.
+
 ## Controls
 The window has three rows of panels: the sound source (Osc 1, Osc 2, Amp Envelope, Voice), its shaping
 (Filter, Filter Envelope, Pitch Envelope, LFO), and the wheels, effects and output (Wheels, Chorus, Delay, Reverb, Output).
