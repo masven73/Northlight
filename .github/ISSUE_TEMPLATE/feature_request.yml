@@ -1,0 +1,24 @@
+name: Feature or preset idea
+description: A new control, effect, preset or improvement
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like?
+      description: The feature or preset, and what you'd use it for. For a preset, the song or sound it's after.
+    validations:
+      required: true
+
+  - type: textarea
+    id: why
+    attributes:
+      label: How do you do it today?
+      description: Is there a way to get close with the current controls, or does another synth do it the way you mean?
+
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: Contributing
+      options:
+        - label: I'd like to make this myself in a pull request (see CONTRIBUTING.md)

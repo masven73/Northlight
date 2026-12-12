@@ -1,0 +1,65 @@
+name: Bug report
+description: Something doesn't work, sounds wrong or crashes
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! The more of this you can fill in, the quicker it can be fixed.
+
+  - type: input
+    id: version
+    attributes:
+      label: Northlight version
+      description: Shown at the right of the window's header, e.g. v1.2.0
+      placeholder: v1.2.0
+    validations:
+      required: true
+
+  - type: dropdown
+    id: format
+    attributes:
+      label: Plugin format
+      options:
+        - VST3
+        - AU (macOS)
+        - Standalone app
+    validations:
+      required: true
+
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Windows
+        - macOS (Apple Silicon)
+        - macOS (Intel)
+        - Linux
+    validations:
+      required: true
+
+  - type: input
+    id: os-version
+    attributes:
+      label: System version and DAW
+      description: Which version of your system, and which DAW (with its version) or audio interface/driver for the standalone
+      placeholder: "Windows 11, Reaper 7.2 / macOS 15, Logic Pro 11 / Ubuntu 24.04, Bitwig 5"
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead. A preset name or screenshot helps.
+      placeholder: |
+        1. Load the preset ...
+        2. Play ...
+        3. Expected ..., but ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else?
+      description: Does it always happen? Buffer size or sample rate, crash logs, other plugins involved...

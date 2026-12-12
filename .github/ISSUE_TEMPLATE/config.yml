@@ -1,0 +1,6 @@
+# Issues start from one of the templates; a blank issue is still possible for anything else.
+blank_issues_enabled: true
+contact_links:
+  - name: How to install and build
+    url: https://github.com/masven73/Northlight#download
+    about: Install steps for Windows, macOS and Linux, and how to build from source
