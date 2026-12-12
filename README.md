@@ -350,6 +350,9 @@ Windows PC without the Visual C++ Redistributable. Debug builds still use the ru
 ## ASIO (standalone)
 Options > Audio/MIDI Settings > Audio device type: ASIO, then pick your driver (e.g. Yamaha Steinberg USB ASIO).
 
+## Contributing
+Bug reports and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## License
 Copyright (C) 2026 Mathias
 
