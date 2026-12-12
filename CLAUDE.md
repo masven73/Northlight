@@ -132,6 +132,8 @@ Exit code 0 and "SUCCESS" at the end means it passed; the reports land in `bin\p
 Takes about 15 s. The "Skipping vst3 validator" note is expected (Steinberg's separate validator isn't installed).
 pluginval (https://github.com/Tracktion/pluginval/releases, Windows zip) is at `%USERPROFILE%\Tools\pluginval.exe`,
 outside the repo. If it's missing, ask the user to install it rather than downloading it.
+The GitHub build also runs pluginval (v1.0.4, same strictness) on the VST3 on all three systems and the AU on
+macOS; the local run is still the check before pushing.
 
 ## Working with the user
 

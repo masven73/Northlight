@@ -231,8 +231,9 @@ A Visual Studio 2026 solution for Windows, and a CMake build for Linux and macOS
 - `Northlight.props`: settings shared by all of them (plugin name, codes, version, JUCE flags)
 - `CMakeLists.txt`: the CMake build. It finds the source files itself and reads the plugin name, codes,
   version, JUCE modules and JUCE flags from `Northlight.props`, so it needs no changes when those change
-- `.github/workflows/build.yml`: builds and tests on Linux, macOS and Windows with CMake on every push
-  (the zips are under Actions > the run > Artifacts); for a `vX.Y.Z` tag it attaches them to that release
+- `.github/workflows/build.yml`: builds, tests and checks the plugins with pluginval on Linux, macOS and Windows
+  with CMake on every push (the zips are under Actions > the run > Artifacts); for a `vX.Y.Z` tag it attaches
+  them to that release
 - `Source/`: the synth code
   - `Parameters.h`: every parameter ID and menu choice list, shared by all the other files
   - `PluginProcessor`: defines the parameters and runs the synth
