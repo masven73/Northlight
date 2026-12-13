@@ -8,7 +8,7 @@
 // behind the left one, so the two sides drift apart: that's what makes a mono synth sound wide.
 //
 // Modes I, II and I+II are modelled on the Roland Juno-60's chorus: the input summed to mono runs through
-// one bucket-brigade-style delay (duller and slightly saturated) swept by a triangle LFO at a fixed rate and
+// one bucket-brigade-style delay (duller) swept by a triangle LFO at a fixed rate and
 // depth; the delayed copy is added to the left side and subtracted from the right. Rate and Depth don't
 // apply there; Mix does (0.5 = the original's equal dry/wet blend). Switching modes crossfades over 30 ms.
 //

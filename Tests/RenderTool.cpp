@@ -3,7 +3,8 @@
 //
 //   Northlight_Tests.exe --render <preset> <midi file> <out.wav> [paramID=value ...]
 //
-// <preset>: a Northlight user preset (.xml), a .vstpreset saved by a host, or "init" for the default sound.
+// <preset>: a factory preset's name, a Northlight user preset (.xml), a .vstpreset saved by a host, or "init" for
+// the default sound.
 // paramID=value pairs change parameters afterwards, in real values (seconds, Hz, menu index, ...).
 // Output: 48 kHz, 24-bit stereo; the whole MIDI file plus 2 s.
 
@@ -37,7 +38,7 @@ int RenderTool::run (const juce::StringArray& args)
 
     if (args.size() < 3)
     {
-        std::cout << "usage: --render <preset|init> <midi file> <out.wav> [paramID=value ...]" << std::endl;
+        std::cout << "usage: --render <factory preset name|preset file|init> <midi file> <out.wav> [paramID=value ...]" << std::endl;
         return 2;
     }
 
@@ -45,7 +46,16 @@ int RenderTool::run (const juce::StringArray& args)
     processor.setRateAndBufferSizeDetails (testSampleRate, testBlockSize);
     processor.prepareToPlay (testSampleRate, testBlockSize);
 
-    if (args[0] != "init")
+    int factoryIndex = -1;
+    for (int i = 0; i < processor.getNumPrograms(); ++i)
+        if (processor.getProgramName (i) == args[0])
+            factoryIndex = i;
+
+    if (factoryIndex >= 0)
+    {
+        processor.setCurrentProgram (factoryIndex);
+    }
+    else if (args[0] != "init")
     {
         auto xml = loadPresetXml (juce::File::getCurrentWorkingDirectory().getChildFile (args[0]));
         if (xml == nullptr)

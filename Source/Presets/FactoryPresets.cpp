@@ -269,28 +269,28 @@ const std::vector<FactoryPreset>& getFactoryPresets()
 
         // The Synclavier bass of Depeche Mode's "Everything Counts" (after Syntorial's recipe): wide detuned saws
         // through a resonant low-pass that snaps shut in 350 ms, with a slight 20 ms fade-in, and a very short,
-        // quiet echo that spreads it across the stereo field. The recipe's stereo unison (4 saws, 12 cents) is a
-        // second saw 12 cents up plus a little chorus here. Mono.
-        { "Everything Bass", Cat::bass, { { wave, Waveform::saw }, { osc2Wave, Waveform::saw }, { osc2Detune, 12.0f }, { osc2Mix, 0.5f },
+        // quiet echo that spreads it across the stereo field. The recipe's stereo unison: 4 saws, 12 cents, spread
+        // across the stereo field. Mono.
+        { "Everything Bass", Cat::bass, { { wave, Waveform::saw },
+                                          { unisonVoices, 4.0f }, { unisonDetune, 12.0f }, { unisonWidth, 1.0f },
                                           { attack, 0.02f }, { decay, 0.2f }, { sustain, 1.0f }, { release, 0.02f },
                                           { cutoff, 560.0f }, { filterSlope, FilterSlope::db24 }, { resonance, 1.3f }, { filterEnvAmount, 2.0f },
                                           { filterAttack, 0.001f }, { filterDecay, 0.35f }, { filterSustain, 0.0f }, { filterRelease, 0.05f },
-                                          { chorusRate, 0.5f }, { chorusDepth, 0.4f }, { chorusMix, 0.25f },
                                           { delayMode, DelayMode::pingPong }, { delayTime, 60.0f }, { delayFeedback, 0.0f }, { delayTone, 8000.0f }, { delayMix, 0.1f },
                                           { voiceMode, VoiceMode::mono },
-                                          { gain, -8.0f } } },
+                                          { gain, -9.9f } } },
 
         // The Juno bass of Eurythmics' "Sweet Dreams (Are Made of This)" (after Syntorial's recipe): one pulse wave
-        // whose width an LFO keeps moving (the smeared tone), fading out over half a second, with a slow chorus
-        // for the phasey swirl and a single short echo (a sixteenth at about 126 BPM). Mono.
+        // whose width an LFO keeps moving (the smeared tone), fading out over half a second, with the Juno's slow
+        // chorus I for the phasey swirl and a single short echo (a sixteenth at about 126 BPM). Mono.
         { "Sweet Dreams Bass", Cat::bass, { { wave, Waveform::pulse }, { pulseWidth, 0.5f },
                                           { attack, 0.001f }, { decay, 0.45f }, { sustain, 0.0f }, { release, 0.4f },
                                           { cutoff, 5000.0f }, { resonance, 0.707f },
                                           { lfoShape, LfoShape::triangle }, { lfoTarget, LfoTarget::pulseWidth }, { lfoRate, 4.2f }, { lfoDepth, 0.2f },
-                                          { chorusRate, 0.3f }, { chorusDepth, 0.5f }, { chorusMix, 0.4f },
+                                          { chorusMode, ChorusMode::one }, { chorusMix, 0.4f },
                                           { delayMode, DelayMode::stereo }, { delayTime, 119.0f }, { delayFeedback, 0.0f }, { delayTone, 6000.0f }, { delayMix, 0.1f },
                                           { voiceMode, VoiceMode::mono },
-                                          { gain, -10.0f } } },
+                                          { gain, -11.4f } } },
 
         // The synth bass of Aretha Franklin's "Freeway Of Love" (after Syntorial's recipe): a saw with a quieter square
         // an octave below, through a resonant low-pass that the envelope sweeps down in 350 ms, which gives the
@@ -410,14 +410,13 @@ const std::vector<FactoryPreset>& getFactoryPresets()
 
         // The big 80s polysynth brass chords of Van Halen's "Jump" (after Syntorial's recipe): bright saws played as
         // chords, sounding at full level at once and fading slowly while held, with a short release and a medium
-        // room. The recipe stacks 4 saws 9 cents apart (unison), which Northlight doesn't have yet: a second saw
-        // 9 cents up plus a light chorus stand in for it. Its 10 s decay is 5 s here (the longest Decay).
-        { "Jump Brass",     Cat::brass, { { wave, Waveform::saw }, { osc2Wave, Waveform::saw }, { osc2Detune, 9.0f }, { osc2Mix, 0.5f },
+        // room. The recipe's unison: 4 saws, 9 cents, spread wide. Its 10 s decay is 5 s here (the longest Decay).
+        { "Jump Brass",     Cat::brass, { { wave, Waveform::saw },
+                                          { unisonVoices, 4.0f }, { unisonDetune, 9.0f }, { unisonWidth, 0.8f },
                                           { attack, 0.001f }, { decay, 5.0f }, { sustain, 0.0f }, { release, 0.08f },
                                           { cutoff, 10000.0f }, { filterSlope, FilterSlope::db24 }, { resonance, 1.2f },
-                                          { chorusRate, 0.5f }, { chorusDepth, 0.3f }, { chorusMix, 0.3f },
                                           { reverbSize, 0.5f }, { reverbDamping, 0.5f }, { reverbMix, 0.3f },
-                                          { gain, -15.0f } } },
+                                          { gain, -16.9f } } },
 
         // The soft, warm polysynth brass chords of Toto's "Africa" (after Syntorial's recipe): one saw through a
         // fairly dark low-pass filter that opens a little over 80 ms (the soft brassy swell) and then closes very
@@ -432,15 +431,16 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                           { gain, -14.0f } } },
 
         // The Juno lead of a-ha's "Take On Me" (after Syntorial's recipe): two square waves an octave apart, the upper
-        // one a bit louder, bright and steady, with a short release. The recipe's unison (4 voices, 9 cents) is a
-        // slightly detuned Osc 2 plus a light chorus here (the Juno's chorus). Mono, a touch of room.
-        { "Take On Me Lead", Cat::lead, { { wave, Waveform::square }, { osc2Wave, Waveform::square }, { osc2Octave, 1.0f }, { osc2Detune, 5.0f }, { osc2Mix, 0.6f },
+        // one a bit louder, bright and steady, with a short release. The recipe's unison (4 voices, 9 cents; the copies
+        // start together, so every note has the same attack) and the Juno's chorus I. Mono, a touch of room.
+        { "Take On Me Lead", Cat::lead, { { wave, Waveform::square }, { osc2Wave, Waveform::square }, { osc2Octave, 1.0f }, { osc2Detune, 0.0f }, { osc2Mix, 0.6f },
+                                          { unisonVoices, 4.0f }, { unisonDetune, 9.0f }, { unisonWidth, 0.8f }, { unisonPhase, UnisonPhase::syncedStart },
                                           { attack, 0.001f }, { decay, 0.2f }, { sustain, 1.0f }, { release, 0.24f },
                                           { cutoff, 7000.0f }, { resonance, 0.707f },
-                                          { chorusRate, 0.5f }, { chorusDepth, 0.3f }, { chorusMix, 0.25f },
+                                          { chorusMode, ChorusMode::one }, { chorusMix, 0.25f },
                                           { reverbSize, 0.5f }, { reverbDamping, 0.5f }, { reverbMix, 0.1f },
                                           { voiceMode, VoiceMode::mono },
-                                          { gain, -11.0f } } },
+                                          { gain, -9.1f } } },
 
         // The lead of Bruce Springsteen's "Dancing In The Dark" (after Syntorial's recipe): one pulse wave with a
         // moving width (LFO), a soft 90 ms attack, and a filter and volume that settle slowly while the note is
@@ -508,18 +508,17 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                           { gain, -7.0f } } },
 
         // The Jupiter-8 lead of Harold Faltermeyer's "Axel F" (after Syntorial's recipe): a narrow pulse whose width
-        // a triangle LFO sweeps once per quarter note, two copies 4 cents apart (the recipe's 2-voice unison; the
-        // chorus adds its stereo spread), a bright filter, a quick start and an eighth-note echo. Mono, with a touch
-        // of glide.
-        { "Axel F Lead",    Cat::lead,  { { wave, Waveform::pulse }, { pulseWidth, 0.25f }, { osc2Wave, Waveform::pulse }, { osc2PulseWidth, 0.25f },
-                                          { osc2Detune, 4.0f }, { osc2Mix, 0.5f },
+        // a triangle LFO sweeps once per quarter note, the recipe's 2-voice unison (4 cents apart, starting together,
+        // half spread across the stereo field), a bright filter, a quick start and an eighth-note echo. Mono, with a
+        // touch of glide.
+        { "Axel F Lead",    Cat::lead,  { { wave, Waveform::pulse }, { pulseWidth, 0.25f },
+                                          { unisonVoices, 2.0f }, { unisonDetune, 2.0f }, { unisonWidth, 0.5f }, { unisonPhase, UnisonPhase::syncedStart },
                                           { attack, 0.01f }, { decay, 0.1f }, { sustain, 1.0f }, { release, 0.07f },
                                           { cutoff, 6000.0f }, { resonance, 0.707f },
                                           { lfoShape, LfoShape::triangle }, { lfoTarget, LfoTarget::pulseWidth }, { lfoSync, SyncDivision::quarter }, { lfoDepth, 0.35f },
-                                          { chorusRate, 0.5f }, { chorusDepth, 0.3f }, { chorusMix, 0.3f },
                                           { delayMode, DelayMode::pingPong }, { delaySync, SyncDivision::eighth }, { delayFeedback, 0.3f }, { delayMix, 0.3f },
                                           { voiceMode, VoiceMode::mono }, { glide, 0.02f },
-                                          { gain, -12.0f } } },
+                                          { gain, -15.4f } } },
 
         // Short, punchy brass chords: the filter snaps open and falls back fast. Play harder for more bite.
         { "Brass Stab",     Cat::brass, { { wave, Waveform::saw }, { osc2Wave, Waveform::saw }, { osc2Detune, 8.0f }, { osc2Mix, 0.5f },
@@ -586,15 +585,15 @@ const std::vector<FactoryPreset>& getFactoryPresets()
 
         // An 80s Juno-60 style pad (after MusicRadar's walkthrough for TAL U-NO-LX): a string-like saw with the Juno's
         // square sub oscillator an octave down, a slow swell and long release, a slow LFO that makes the pitch waver
-        // very slightly, and the thick Juno chorus. The Juno uses one envelope for volume and filter, with the filter
+        // very slightly, and the Juno's chorus II. The Juno uses one envelope for volume and filter, with the filter
         // set to dip as the note swells: here the filter envelope copies the amp envelope with a negative amount.
         { "Juno Pad",       Cat::pad,   { { wave, Waveform::saw }, { osc2Wave, Waveform::square }, { osc2Octave, -1.0f }, { osc2Detune, 0.0f }, { osc2Mix, 0.35f },
                                           { attack, 0.8f }, { decay, 3.0f }, { sustain, 0.8f }, { release, 1.5f },
                                           { cutoff, 4200.0f }, { filterSlope, FilterSlope::db24 }, { resonance, 1.0f }, { filterEnvAmount, -1.2f },
                                           { filterAttack, 0.8f }, { filterDecay, 3.0f }, { filterSustain, 0.8f }, { filterRelease, 1.5f },
                                           { lfoShape, LfoShape::triangle }, { lfoTarget, LfoTarget::pitch }, { lfoRate, 0.4f }, { lfoDepth, 0.01f },
-                                          { chorusRate, 0.5f }, { chorusDepth, 0.7f }, { chorusMix, 0.5f },
-                                          { gain, -14.0f } } },
+                                          { chorusMode, ChorusMode::two }, { chorusMix, 0.5f },
+                                          { gain, -14.2f } } },
 
         // Analog pads and strings (after a bank of starting points for analog synths).
         // A triangle with a saw an octave below, a slow swell, a filter that breathes slowly, chorus and hall.
@@ -715,13 +714,13 @@ const std::vector<FactoryPreset>& getFactoryPresets()
 
         // The keys of Erasure's "A Little Respect" (after Syntorial's recipe; the original is probably a processed
         // piano sample): bright square waves that drop quickly to a low sustain, like a struck note, in a small room.
-        // The recipe's stereo unison (4 voices, 15 cents) is a second square 15 cents up plus a light chorus here.
-        { "Respect Keys",   Cat::keys,  { { wave, Waveform::square }, { osc2Wave, Waveform::square }, { osc2Detune, 15.0f }, { osc2Mix, 0.5f },
+        // The recipe's stereo unison: 4 voices, 15 cents, spread across the stereo field.
+        { "Respect Keys",   Cat::keys,  { { wave, Waveform::square },
+                                          { unisonVoices, 4.0f }, { unisonDetune, 15.0f }, { unisonWidth, 1.0f },
                                           { attack, 0.001f }, { decay, 0.25f }, { sustain, 0.2f }, { release, 0.3f },
                                           { cutoff, 7000.0f }, { resonance, 0.707f },
-                                          { chorusRate, 0.6f }, { chorusDepth, 0.3f }, { chorusMix, 0.2f },
                                           { reverbSize, 0.3f }, { reverbDamping, 0.5f }, { reverbMix, 0.3f },
-                                          { gain, -14.0f } } },
+                                          { gain, -15.2f } } },
 
         // A square with a square an octave up, a bright filter and a note that dies away on its own: a harpsichord.
         // Velocity barely changes the level, as on the real instrument.
@@ -884,17 +883,34 @@ const std::vector<FactoryPreset>& getFactoryPresets()
 
         // ---- Added in 1.3.0 ----
 
-        // A synthwave bass by Lukas, in the style of the Korg Polysix's "Fat Line": saw plus a square an octave down,
+        // A synthwave bass in the style of the Korg Polysix's "Fat Line": saw plus a square an octave down,
         // a 24 dB filter that opens five octaves and closes with the Analog curve (bright for the first 100 ms, then
-        // the bite), lightly driven, with chorus and a very short ping-pong echo for width.
-        { "Lukas Synthwave Bass", Cat::bass, { { wave, Waveform::saw }, { osc2Wave, Waveform::square }, { osc2Octave, -1.0f }, { osc2Detune, 0.0f }, { osc2Mix, 0.4f },
+        // the bite), lightly driven, with chorus and a very short ping-pong echo for width. A sine sub an octave
+        // down gives it the Polysix's deep low end.
+        { "Synthwave Bass", Cat::bass,       { { wave, Waveform::saw }, { osc2Wave, Waveform::square }, { osc2Octave, -1.0f }, { osc2Detune, 0.0f }, { osc2Mix, 0.4f },
+                                          { subWave, SubWave::sine }, { subMix, 0.3f },
                                           { attack, 0.001f }, { decay, 0.32f }, { sustain, 0.0f }, { release, 0.21f },
                                           { cutoff, 339.0f }, { filterSlope, FilterSlope::db24 }, { resonance, 0.707f }, { filterDrive, 0.2f },
                                           { filterEnvAmount, 5.0f }, { filterVelocity, 0.3f }, { filterEnvCurve, EnvCurve::analog },
                                           { filterAttack, 0.001f }, { filterDecay, 0.47f }, { filterSustain, 0.0f }, { filterRelease, 0.45f },
                                           { chorusRate, 0.8f }, { chorusDepth, 0.3f }, { chorusMix, 0.48f },
                                           { delayMode, DelayMode::pingPong }, { delayTime, 19.8f }, { delayFeedback, 0.35f }, { delayTone, 6100.0f }, { delayMix, 0.36f },
-                                          { gain, -10.0f } } },
+                                          { gain, -13.1f } } },
+
+        // A wide unison bass in the style of the Korg Polysix's "Fat Line" (tuned against a recording of it): six
+        // stacked voices on one note, each a saw with a square an octave down, spread across the stereo field and
+        // drifting apart a little (Voice Spread), plus a centred sine sub. The Analog envelopes close the 24 dB filter
+        // within 150 ms and end the note at about half a second, on every key (Key Track 50 %).
+        { "Fat Line Bass", Cat::bass,     { { wave, Waveform::saw }, { osc2Wave, Waveform::square }, { osc2Octave, -1.0f }, { osc2Detune, 0.0f }, { osc2Mix, 0.35f },
+                                       { subWave, SubWave::sine }, { subMix, 0.2f },
+                                       { voiceMode, VoiceMode::mono }, { unisonVoices, 6.0f }, { unisonDetune, 0.0f }, { unisonWidth, 1.0f },
+                                       { voiceSpread, 0.3f },
+                                       { ampEnvCurve, EnvCurve::analog }, { attack, 0.001f }, { decay, 0.5f }, { sustain, 0.0f }, { release, 0.42f },
+                                       { ampVelocity, 0.15f },
+                                       { cutoff, 330.0f }, { filterSlope, FilterSlope::db24 }, { resonance, 0.707f }, { filterKeyTrack, 0.5f },
+                                       { filterEnvAmount, 5.0f }, { filterVelocity, 0.0f }, { filterEnvCurve, EnvCurve::analog },
+                                       { filterAttack, 0.001f }, { filterDecay, 0.4f }, { filterSustain, 0.0f }, { filterRelease, 0.42f },
+                                       { gain, -7.7f } } },
     };
    #if JUCE_MSVC
     #pragma warning (pop)

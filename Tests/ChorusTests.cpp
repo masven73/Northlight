@@ -74,6 +74,23 @@ namespace
         return crossings < 2 ? 0.0 : (crossings - 1) / ((last - first) * 0.010);
     }
 
+    // Level of one frequency in samples [begin, end), Hann-windowed: no leakage from a strong tone nearby
+    // (the chorus sweep bends the pitch, so a plain measurement would smear the fundamental into its harmonics)
+    double windowedLevel (const std::vector<float>& samples, int begin, int end, double hz)
+    {
+        const int n = end - begin;
+        double re = 0.0, im = 0.0, windowSum = 0.0;
+        for (int i = 0; i < n; ++i)
+        {
+            const double w = 0.5 - 0.5 * std::cos (juce::MathConstants<double>::twoPi * i / (n - 1));
+            const double phase = juce::MathConstants<double>::twoPi * hz * i / testSampleRate;
+            re += w * samples[(size_t) (begin + i)] * std::cos (phase);
+            im += w * samples[(size_t) (begin + i)] * std::sin (phase);
+            windowSum += w;
+        }
+        return 2.0 * std::sqrt (re * re + im * im) / windowSum;
+    }
+
     // Level of a sine through the chorus at Mix 1 (left channel), after it settles
     double wetLevel (int mode, double hz)
     {
@@ -322,6 +339,37 @@ public:
                 const double highs = wetLevel (mode, 12000.0) / wetLevel (ChorusMode::classic, 12000.0);
                 expectWithinAbsoluteError (lows, 1.0, 0.05, ChorusMode::names[mode] + ": level at 500 Hz");
                 expect (highs < 0.6, ChorusMode::names[mode] + ": level at 12 kHz is " + juce::String (highs, 2) + " of Classic's");
+            }
+        }
+
+        beginTest ("Modes I, II, I+II: a loud input (a held chord before Gain) comes through without distortion");
+        {
+            for (int mode : { (int) ChorusMode::one, (int) ChorusMode::two, (int) ChorusMode::oneAndTwo })
+            {
+                Chorus chorus;
+                chorus.setParameters (0.8f, 0.5f, 1.0f);   // only the delayed copy
+                chorus.setMode (mode);
+                chorus.prepare (testSampleRate, testBlockSize);
+
+                // A 110 Hz sine at 4 times full scale; the delayed copy's 3rd harmonic shows any clipping
+                Recording left;
+                for (int block = 0; block < 100; ++block)
+                {
+                    juce::AudioBuffer<float> buffer (2, testBlockSize);
+                    fillMono (buffer, [] (int n) { return 4.0f * (float) std::sin (juce::MathConstants<double>::twoPi * 110.0 * n / testSampleRate); },
+                              block * testBlockSize);
+                    chorus.process (buffer);
+                    left.samples.insert (left.samples.end(), buffer.getReadPointer (0), buffer.getReadPointer (0) + testBlockSize);
+                }
+
+                // The sweep moves the pitch slightly: measure over 0.1 s windows and keep the worst
+                double worst = 0.0;
+                for (int begin = seconds (0.2); begin + seconds (0.1) < (int) left.samples.size(); begin += seconds (0.1))
+                {
+                    const int end = begin + seconds (0.1);
+                    worst = juce::jmax (worst, windowedLevel (left.samples, begin, end, 330.0) / windowedLevel (left.samples, begin, end, 110.0));
+                }
+                expect (worst < 0.01, ChorusMode::names[mode] + ": 3rd harmonic at " + juce::String (worst * 100.0, 2) + " % of the fundamental");
             }
         }
 

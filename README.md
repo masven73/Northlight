@@ -174,7 +174,7 @@ A stereo chorus: it mixes in a copy delayed by a few milliseconds, with the dela
     right sides sweep in opposite directions, which makes the sound wide.
   - **I**, **II** and **I+II** are modelled on the Roland Juno-60's chorus buttons: one delayed copy, swept by
     a triangle LFO, added on the left and subtracted on the right, so the sound is wide and the mono sum stays dry.
-    The delayed copy is a little darker and softer, like the bucket-brigade chip of the original.
+    The delayed copy is a little darker, like the bucket-brigade chip of the original.
     I is a slow, gentle sweep (0.5 Hz over 1.7–5.4 ms), II a faster, deeper-sounding one (0.86 Hz),
     and I+II (both buttons pressed) a fast, shallow shimmer (9.75 Hz over 3.3–3.7 ms).
     Rate and Depth are fixed in these modes (dimmed); Mix still applies, and 50 % is the original's blend.
@@ -369,8 +369,8 @@ Pass a category to run only part of it: `Northlight_Tests.exe Presets` (or `Stat
 
 The same program renders a MIDI file through a preset into a 48 kHz WAV file, to listen to a sound or compare it
 with a recording of another synth:
-`Northlight_Tests.exe --render <preset> <file.mid> <out.wav> [paramID=value ...]`. The preset is a saved
-Northlight preset (.xml), a `.vstpreset` from a DAW, or `init`; `paramID=value` pairs change parameters first, in
+`Northlight_Tests.exe --render <preset> <file.mid> <out.wav> [paramID=value ...]`. The preset is a factory preset's
+name (e.g. `"Juno Pad"`), a saved Northlight preset (.xml), a `.vstpreset` from a DAW, or `init`; `paramID=value` pairs change parameters first, in
 real units (e.g. `cutoff=800 filterEnvCurve=1 chorusMix=0`; IDs are in `Source/Parameters.h`).
 
 ## Output

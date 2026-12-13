@@ -86,10 +86,11 @@ float Chorus::processFixed (float input)
     fixedDelay.pushSample (0, input);
     float wet = fixedDelay.popSample (0, (float) ((centre + triangle * swing) * sampleRate / 1000.0));
 
-    // Bucket-brigade colour: duller, and gently saturated
+    // Bucket-brigade colour: duller. No saturation: the chorus runs before Gain, where a held chord can peak well
+    // above full scale, so any fixed clipping point would distort chords (heard as crackle).
     lowPass1 = wet + lowPassCoeff * (lowPass1 - wet);
     lowPass2 = lowPass1 + lowPassCoeff * (lowPass2 - lowPass1);
-    return std::tanh (lowPass2 * 0.7f) / 0.7f;
+    return lowPass2;
 }
 
 void Chorus::setParameters (float rateHz, float depth, float mix)
