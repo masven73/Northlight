@@ -956,6 +956,52 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                           { filterAttack, 0.08f }, { filterDecay, 0.6f }, { filterSustain, 0.5f }, { filterRelease, 0.3f },
                                           { reverbSize, 0.5f }, { reverbDamping, 0.5f }, { reverbMix, 0.2f },
                                           { gain, -13.0f } } },
+        // A rave hoover: two saws an octave apart, stacked eight times and detuned 40 cents, sliding
+        // between legato notes and scooping up into each new one (Pitch Env from 5 semitones below).
+        { "Rave Hoover",    Cat::lead, { { wave, Waveform::saw }, { osc2Wave, Waveform::saw }, { osc2Octave, -1.0f }, { osc2Detune, 0.0f }, { osc2Mix, 0.5f },
+                                          { unisonVoices, 8.0f }, { unisonDetune, 40.0f }, { unisonWidth, 1.0f },
+                                          { voiceMode, VoiceMode::legato }, { glide, 0.12f }, { pitchEnvAmount, -5.0f }, { pitchEnvDecay, 0.15f },
+                                          { attack, 0.005f }, { decay, 0.3f }, { sustain, 0.9f }, { release, 0.25f },
+                                          { cutoff, 5000.0f }, { resonance, 0.7f },
+                                          { reverbSize, 0.6f }, { reverbDamping, 0.5f }, { reverbMix, 0.2f },
+                                          { gain, -15.3f } } },
+        // A clean, deep bass for under a mix: a sine with the sine sub an octave down and a little saw on top
+        // so it still shows on small speakers. Key Track keeps every note equally bright.
+        { "Deep Sub Bass",  Cat::bass, { { wave, Waveform::sine }, { osc2Wave, Waveform::saw }, { osc2Detune, 0.0f }, { osc2Mix, 0.15f },
+                                          { subWave, SubWave::sine }, { subMix, 0.7f },
+                                          { voiceMode, VoiceMode::mono },
+                                          { ampEnvCurve, EnvCurve::analog }, { attack, 0.002f }, { decay, 1.2f }, { sustain, 0.6f }, { release, 0.15f },
+                                          { cutoff, 400.0f }, { resonance, 0.707f }, { filterKeyTrack, 1.0f },
+                                          { gain, -12.2f } } },
+        // Bright poly keys on Chorus I+II, the fast, shimmering vibrato mode of the Juno-60's chorus.
+        { "Vibrato Keys",   Cat::keys, { { wave, Waveform::square }, { osc2Wave, Waveform::saw }, { osc2Detune, 0.0f }, { osc2Mix, 0.3f },
+                                          { ampEnvCurve, EnvCurve::analog }, { attack, 0.003f }, { decay, 1.5f }, { sustain, 0.6f }, { release, 0.3f },
+                                          { cutoff, 3500.0f }, { resonance, 0.707f }, { filterKeyTrack, 0.5f }, { filterEnvAmount, 1.0f },
+                                          { filterEnvCurve, EnvCurve::analog }, { filterAttack, 0.001f }, { filterDecay, 0.6f }, { filterSustain, 0.3f }, { filterRelease, 0.3f },
+                                          { chorusMode, ChorusMode::oneAndTwo }, { chorusMix, 0.5f },
+                                          { reverbSize, 0.4f }, { reverbDamping, 0.5f }, { reverbMix, 0.15f },
+                                          { gain, -11.0f } } },
+        // Wide pluck chords with a hard attack: six unison copies that start in phase (Sync), a 24 dB filter
+        // that snaps shut, and Key Track so high notes stay bright.
+        { "Future Pluck",   Cat::pluck, { { wave, Waveform::saw },
+                                          { unisonVoices, 6.0f }, { unisonDetune, 18.0f }, { unisonWidth, 1.0f }, { unisonPhase, UnisonPhase::syncedStart },
+                                          { ampEnvCurve, EnvCurve::analog }, { attack, 0.001f }, { decay, 0.6f }, { sustain, 0.0f }, { release, 0.3f },
+                                          { cutoff, 600.0f }, { filterSlope, FilterSlope::db24 }, { resonance, 1.0f }, { filterKeyTrack, 1.0f }, { filterEnvAmount, 4.0f },
+                                          { filterEnvCurve, EnvCurve::analog }, { filterAttack, 0.001f }, { filterDecay, 0.35f }, { filterSustain, 0.0f }, { filterRelease, 0.3f },
+                                          { filterVelocity, 0.3f },
+                                          { delayMode, DelayMode::pingPong }, { delayTime, 375.0f }, { delayFeedback, 0.3f }, { delayTone, 4000.0f }, { delayMix, 0.15f },
+                                          { reverbSize, 0.6f }, { reverbDamping, 0.5f }, { reverbMix, 0.25f },
+                                          { gain, -16.4f } } },
+        // An all-round late-70s polysynth: saw and pulse, Analog envelopes, Chorus I and a high Voice Spread,
+        // so no two notes sound quite alike.
+        { "Vintage Poly",   Cat::keys, { { wave, Waveform::saw }, { osc2Wave, Waveform::pulse }, { osc2Detune, 5.0f }, { osc2Mix, 0.4f },
+                                          { voiceSpread, 0.8f },
+                                          { ampEnvCurve, EnvCurve::analog }, { attack, 0.01f }, { decay, 1.0f }, { sustain, 0.7f }, { release, 0.4f },
+                                          { cutoff, 1200.0f }, { resonance, 1.2f }, { filterKeyTrack, 0.5f }, { filterEnvAmount, 2.0f }, { filterVelocity, 0.4f },
+                                          { filterEnvCurve, EnvCurve::analog }, { filterAttack, 0.005f }, { filterDecay, 0.8f }, { filterSustain, 0.4f }, { filterRelease, 0.4f },
+                                          { chorusMode, ChorusMode::one }, { chorusMix, 0.5f },
+                                          { reverbSize, 0.5f }, { reverbDamping, 0.5f }, { reverbMix, 0.2f },
+                                          { gain, -11.4f } } },
     };
    #if JUCE_MSVC
     #pragma warning (pop)
