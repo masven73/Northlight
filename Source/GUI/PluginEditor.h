@@ -45,12 +45,14 @@ private:
     std::atomic<float>* osc2PulseWidthParam = nullptr;
     float shownOsc2PulseWidth = -1.0f;
 
+    Menu ampEnvCurveMenu;
     Knob attack, decay, sustain, release, ampVelocity;
     Menu voiceModeMenu;
     Knob glide;
 
     Menu filterTypeMenu, filterSlopeMenu;
-    Knob cutoff, resonance, filterEnvAmount, filterDrive, filterVelocity;
+    Knob cutoff, resonance, filterEnvAmount, filterKeyTrack, filterDrive, filterVelocity;
+    Menu filterEnvCurveMenu;
     Knob filterAttack, filterDecay, filterSustain, filterRelease;
     Knob pitchEnvAmount, pitchEnvDecay;
     Menu lfoShapeMenu, lfoTargetMenu, lfoSyncMenu;
@@ -70,8 +72,8 @@ private:
     int focusCountdown = 0;   // timer ticks until the keyboard grabs focus (standalone only)
 
     juce::Rectangle<int> oscArea, osc2Area, envArea, voiceArea;
-    juce::Rectangle<int> filterArea, filterEnvArea, pitchEnvArea, lfoArea;
-    juce::Rectangle<int> wheelsArea, chorusArea, delayArea, reverbArea, outArea;
+    juce::Rectangle<int> filterArea, filterEnvArea, lfoArea;
+    juce::Rectangle<int> wheelsArea, pitchEnvArea, chorusArea, delayArea, reverbArea, outArea;
     juce::Rectangle<int> waveDisplay, osc2Display;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (NorthlightEditor)

@@ -25,19 +25,21 @@ namespace
     constexpr int menuSectionWidth (int numKnobs) { return menuW + sectionWidth (numKnobs); }
 
     // Three rows of sections: the sound sources, shaping and modulation, then effects and output.
-    //   Osc 1 (picture + Width) | Osc 2 (picture + Width + 4) | Amp Envelope (4 + Velocity) | Voice (menu + Glide)
-    //   Filter (menu + 5) | Filter Envelope (4) | Pitch Envelope (2) | LFO (menus + sync menu + 2)
-    //   Wheels (2) | Chorus (3) | Delay (menu + 4) | Reverb (3) | Output (1)
+    //   Osc 1 (picture + Width) | Osc 2 (picture + Width + 4) | Amp Envelope (menu + 4 + Velocity) | Voice (menu + Glide)
+    //   Filter (menus + 6) | Filter Envelope (menu + 4) | LFO (menus + sync menu + 2)
+    //   Wheels (2) | Pitch Envelope (2) | Chorus (3) | Delay (menu + 4) | Reverb (3) | Output (1)
     // Wheels sits above the on-screen pitch and mod wheels it sets up.
     // The longest row sets the width; the last section of each row takes what's left.
     constexpr int oscW    = sectionWidth (2);   // waveform picture/menu + Width knob
-    constexpr int filterW = menuSectionWidth (5);   // type and slope menus + Cutoff, Resonance, Env Amount, Drive, Velocity
+    constexpr int filterW = menuSectionWidth (6);   // type and slope menus + Cutoff, Resonance, Env Amount, Key Track, Drive, Velocity
+    constexpr int envW    = menuSectionWidth (5);   // curve menu + Attack, Decay, Sustain, Release, Velocity
+    constexpr int filterEnvW = menuSectionWidth (4);   // curve menu + Attack, Decay, Sustain, Release
     constexpr int lfoW    = menuSectionWidth (2) + menuW;   // shape/target menus + sync menu + Rate + Depth
     constexpr int delayW  = menuSectionWidth (4);   // mode menu + Time, Feedback, Tone, Mix
     constexpr int voiceW  = menuSectionWidth (1);   // mode menu + Glide
-    constexpr int topRowW    = oscW + sectionWidth (6) + sectionWidth (5) + voiceW + 3 * gap;
-    constexpr int middleRowW = filterW + sectionWidth (4) + sectionWidth (2) + lfoW + 3 * gap;
-    constexpr int bottomRowW = sectionWidth (2) + sectionWidth (3) + delayW + sectionWidth (3) + sectionWidth (1) + 4 * gap;
+    constexpr int topRowW    = oscW + sectionWidth (6) + envW + voiceW + 3 * gap;
+    constexpr int middleRowW = filterW + filterEnvW + lfoW + 2 * gap;
+    constexpr int bottomRowW = sectionWidth (2) + sectionWidth (2) + sectionWidth (3) + delayW + sectionWidth (3) + sectionWidth (1) + 5 * gap;
     constexpr int rowW = juce::jmax (topRowW, middleRowW, bottomRowW);
 
     constexpr int editorW = 2 * margin + rowW;
@@ -57,6 +59,7 @@ NorthlightEditor::NorthlightEditor (NorthlightProcessor& p)
       osc2Semi           (p.apvts, ParamID::osc2Semi,       "Semi"),
       osc2Detune         (p.apvts, ParamID::osc2Detune,     "Detune"),
       osc2Mix            (p.apvts, ParamID::osc2Mix,        "Mix"),
+      ampEnvCurveMenu    (p.apvts, ParamID::ampEnvCurve,    "Curve"),
       attack             (p.apvts, ParamID::attack,         "Attack"),
       decay              (p.apvts, ParamID::decay,          "Decay"),
       sustain            (p.apvts, ParamID::sustain,        "Sustain"),
@@ -69,8 +72,10 @@ NorthlightEditor::NorthlightEditor (NorthlightProcessor& p)
       cutoff             (p.apvts, ParamID::cutoff,         "Cutoff"),
       resonance          (p.apvts, ParamID::resonance,      "Resonance"),
       filterEnvAmount    (p.apvts, ParamID::filterEnvAmount, "Env Amount"),
+      filterKeyTrack     (p.apvts, ParamID::filterKeyTrack, "Key Track"),
       filterDrive        (p.apvts, ParamID::filterDrive,    "Drive"),
       filterVelocity     (p.apvts, ParamID::filterVelocity, "Velocity"),
+      filterEnvCurveMenu (p.apvts, ParamID::filterEnvCurve, "Curve"),
       filterAttack       (p.apvts, ParamID::filterAttack,   "Attack"),
       filterDecay        (p.apvts, ParamID::filterDecay,    "Decay"),
       filterSustain      (p.apvts, ParamID::filterSustain,  "Sustain"),
@@ -121,6 +126,12 @@ NorthlightEditor::NorthlightEditor (NorthlightProcessor& p)
     ampVelocity.setTooltip ("How much velocity sets the volume. At 0 % every note plays at full level.");
     filterSlopeMenu.setTooltip ("How steeply the filter cuts: 12 dB per octave is soft and open, 24 dB is steeper and rounder, "
                                 "like the classic analog synths.");
+    filterKeyTrack.setTooltip ("How much the cutoff follows the note played: at 100 % it moves an octave with each octave, "
+                               "so every note has the same tone. Middle C (C4) plays at the Cutoff knob's value.");
+    ampEnvCurveMenu.setTooltip ("Linear: straight lines. Analog: falls fast right after the peak and then slows, like an "
+                                "analog synth's envelope; plucks and basses sound snappier.");
+    filterEnvCurveMenu.setTooltip ("Linear: straight lines. Analog: falls fast right after the peak and then slows, like an "
+                                   "analog synth's envelope; gives a filter sweep its bite.");
     filterDrive.setTooltip ("Saturation before the filter. Harder notes drive harder.");
     filterVelocity.setTooltip ("How much softer notes close the filter. The Cutoff knob is where the hardest notes play.");
     pitchEnvAmount.setTooltip ("How far each note starts above (or below) its pitch, in semitones. It then slides to the note: "
@@ -131,13 +142,14 @@ NorthlightEditor::NorthlightEditor (NorthlightProcessor& p)
     delaySyncMenu.setTooltip ("Off: the Time knob sets the echo time. A note length: echoes on the beat, following the "
                               "tempo (the DAW's, or 120 BPM in the standalone app). Up to 2 s.");
 
-    for (auto* menu : { &waveMenu, &osc2WaveMenu, &voiceModeMenu, &filterTypeMenu, &filterSlopeMenu,
+    for (auto* menu : { &waveMenu, &osc2WaveMenu, &ampEnvCurveMenu, &voiceModeMenu, &filterTypeMenu, &filterSlopeMenu,
+                        &filterEnvCurveMenu,
                         &lfoShapeMenu, &lfoTargetMenu, &lfoSyncMenu, &delayModeMenu, &delaySyncMenu })
         addAndMakeVisible (menu);
 
     for (auto* knob : { &pulseWidthKnob, &osc2PulseWidthKnob, &osc2Octave, &osc2Semi, &osc2Detune, &osc2Mix,
                         &attack, &decay, &sustain, &release, &ampVelocity, &glide,
-                        &cutoff, &resonance, &filterEnvAmount, &filterDrive, &filterVelocity,
+                        &cutoff, &resonance, &filterEnvAmount, &filterKeyTrack, &filterDrive, &filterVelocity,
                         &filterAttack, &filterDecay, &filterSustain, &filterRelease, &pitchEnvAmount, &pitchEnvDecay,
                         &lfoRateKnob, &lfoDepthKnob,
                         &bendRange, &vibRate, &chorusRate, &chorusDepth, &chorusMix,
@@ -382,19 +394,19 @@ void NorthlightEditor::resized()
     auto row = area.removeFromTop (sectionH);
     oscArea  = row.removeFromLeft (oscW);             row.removeFromLeft (gap);
     osc2Area = row.removeFromLeft (sectionWidth (6)); row.removeFromLeft (gap);
-    envArea  = row.removeFromLeft (sectionWidth (5)); row.removeFromLeft (gap);
+    envArea  = row.removeFromLeft (envW);             row.removeFromLeft (gap);
     voiceArea = row;
 
     area.removeFromTop (gap);
     row = area.removeFromTop (sectionH);
     filterArea    = row.removeFromLeft (filterW);          row.removeFromLeft (gap);
-    filterEnvArea = row.removeFromLeft (sectionWidth (4)); row.removeFromLeft (gap);
-    pitchEnvArea  = row.removeFromLeft (sectionWidth (2)); row.removeFromLeft (gap);
+    filterEnvArea = row.removeFromLeft (filterEnvW);       row.removeFromLeft (gap);
     lfoArea       = row;
 
     area.removeFromTop (gap);
     row = area.removeFromTop (sectionH);
-    wheelsArea = row.removeFromLeft (sectionWidth (2)); row.removeFromLeft (gap);
+    wheelsArea   = row.removeFromLeft (sectionWidth (2)); row.removeFromLeft (gap);
+    pitchEnvArea = row.removeFromLeft (sectionWidth (2)); row.removeFromLeft (gap);
     chorusArea = row.removeFromLeft (sectionWidth (3)); row.removeFromLeft (gap);
     delayArea  = row.removeFromLeft (delayW);           row.removeFromLeft (gap);
     reverbArea = row.removeFromLeft (sectionWidth (3)); row.removeFromLeft (gap);
@@ -445,7 +457,10 @@ void NorthlightEditor::resized()
         }
     };
 
-    layoutKnobs (content (envArea),       { &attack, &decay, &sustain, &release, &ampVelocity });
+    // Amp Envelope: Curve menu on the left, then the knobs
+    auto env = content (envArea);
+    layoutMenus (env.removeFromLeft (menuW), { &ampEnvCurveMenu });
+    layoutKnobs (env, { &attack, &decay, &sustain, &release, &ampVelocity });
 
     // Voice: Mode menu, then Glide
     auto voice = content (voiceArea);
@@ -455,9 +470,11 @@ void NorthlightEditor::resized()
     // Filter: Type and Slope menus on the left, then the knobs
     auto filterContent = content (filterArea);
     layoutMenus (filterContent.removeFromLeft (menuW), { &filterTypeMenu, &filterSlopeMenu });
-    layoutKnobs (filterContent, { &cutoff, &resonance, &filterEnvAmount, &filterDrive, &filterVelocity });
-    layoutKnobs (content (filterEnvArea), { &filterAttack, &filterDecay, &filterSustain, &filterRelease });
-    layoutKnobs (content (pitchEnvArea),  { &pitchEnvAmount, &pitchEnvDecay });
+    layoutKnobs (filterContent, { &cutoff, &resonance, &filterEnvAmount, &filterKeyTrack, &filterDrive, &filterVelocity });
+
+    auto filterEnvContent = content (filterEnvArea);
+    layoutMenus (filterEnvContent.removeFromLeft (menuW), { &filterEnvCurveMenu });
+    layoutKnobs (filterEnvContent, { &filterAttack, &filterDecay, &filterSustain, &filterRelease });
 
     // LFO: Shape and Target menus on the left, the Sync menu, then Rate and Depth
     // (centred: it's the row's last section, which can be wider)
@@ -468,6 +485,7 @@ void NorthlightEditor::resized()
     layoutKnobs (lfo, { &lfoRateKnob, &lfoDepthKnob });
 
     layoutKnobs (content (wheelsArea),    { &bendRange, &vibRate });
+    layoutKnobs (content (pitchEnvArea),  { &pitchEnvAmount, &pitchEnvDecay });
     layoutKnobs (content (chorusArea),    { &chorusRate, &chorusDepth, &chorusMix });
 
     // Delay: Mode and Sync menus on the left, then the knobs

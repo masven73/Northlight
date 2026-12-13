@@ -58,7 +58,10 @@
     <ClCompile Include="Tests\SyncTests.cpp" />
     <ClCompile Include="Tests\PresetTests.cpp" />
     <ClCompile Include="Tests\StateTests.cpp" />
+    <ClCompile Include="Tests\EnvelopeTests.cpp" />
+    <ClCompile Include="Tests\RenderTool.cpp" />
     <ClInclude Include="Tests\TestHelpers.h" />
+    <ClInclude Include="Tests\RenderTool.h" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="Northlight.vcxproj">

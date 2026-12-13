@@ -3,8 +3,11 @@
 //
 // Run:  bin\<Config>\Tests\Northlight_Tests.exe            all tests
 //       bin\<Config>\Tests\Northlight_Tests.exe Presets    only the tests in one category
+//       bin\<Config>\Tests\Northlight_Tests.exe --render <preset|init> <midi> <out.wav> [paramID=value ...]
+//                                                          plays a MIDI file through a preset into a WAV file
 
 #include <juce_gui_basics/juce_gui_basics.h>
+#include "RenderTool.h"
 
 namespace
 {
@@ -22,6 +25,14 @@ int main (int argc, char* argv[])
 {
     // The processor and its parameters need JUCE's message manager
     juce::ScopedJuceInitialiser_GUI juce;
+
+    if (argc > 1 && juce::String (argv[1]) == "--render")
+    {
+        juce::StringArray args;
+        for (int i = 2; i < argc; ++i)
+            args.add (juce::String::fromUTF8 (argv[i]));
+        return RenderTool::run (args);
+    }
 
     ConsoleRunner runner;
     runner.setAssertOnFailure (false);

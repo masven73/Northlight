@@ -38,17 +38,21 @@ SynthVoice::SynthVoice (juce::AudioProcessorValueTreeState& state, const float& 
     glideTime       = getRawParameter (state, ParamID::glide);
     pitchEnvAmount  = getRawParameter (state, ParamID::pitchEnvAmount);
     pitchEnvDecay   = getRawParameter (state, ParamID::pitchEnvDecay);
+    ampEnvCurve     = getRawParameter (state, ParamID::ampEnvCurve);
+    filterEnvCurve  = getRawParameter (state, ParamID::filterEnvCurve);
+    filterKeyTrack  = getRawParameter (state, ParamID::filterKeyTrack);
 }
 
 void SynthVoice::prepare (double sampleRate, int maxBlockSize)
 {
-    adsr.setSampleRate (sampleRate);
+    ampEnv.setSampleRate (sampleRate);
     filterEnv.setSampleRate (sampleRate);
     smoothedCutoff.reset (sampleRate, 0.02);   // avoids zipper noise when the Cutoff knob is turned
     smoothedMix.reset (sampleRate, 0.02);      // same for the Osc 2 Mix knob
     smoothedLevel.reset (sampleRate, 0.005);   // a Mono note with a new velocity changes level without a click
     smoothedDrive.reset (sampleRate, 0.02);
     smoothedSlope.reset (sampleRate, 0.02);
+    smoothedKeyTrack.reset (sampleRate, 0.02);
 
     juce::dsp::ProcessSpec spec { sampleRate, (juce::uint32) maxBlockSize, 1 };
     filter.prepare (spec);
@@ -94,6 +98,7 @@ void SynthVoice::startNote (int midiNote, float velocity, juce::SynthesiserSound
         smoothedCutoff.setCurrentAndTargetValue (getCutoffTarget());   // no slide from the previous note's cutoff
         smoothedMix.setCurrentAndTargetValue (osc2Mix->load());
         smoothedDrive.setCurrentAndTargetValue (filterDrive->load());
+        smoothedKeyTrack.setCurrentAndTargetValue (filterKeyTrack->load());
         smoothedSlope.setCurrentAndTargetValue (smoothedSlope.getTargetValue());
     }
     else if (retrigger)
@@ -108,8 +113,8 @@ void SynthVoice::startNote (int midiNote, float velocity, juce::SynthesiserSound
         lfo.reset();
         pitchEnvLevel = 1.0;   // the pitch envelope too (a legato note keeps sliding where it is)
 
-        // When continuing, juce::ADSR attacks from the level it's at, so there's no click
-        adsr.noteOn();
+        // When continuing, the envelopes attack from the level they're at, so there's no click
+        ampEnv.noteOn();
         filterEnv.noteOn();
     }
 }
@@ -138,7 +143,7 @@ void SynthVoice::stopNote (float, bool allowTailOff)
     if (allowTailOff)
     {
         noteReleased = true;
-        adsr.noteOff();
+        ampEnv.noteOff();
         filterEnv.noteOff();          // let the release phase ring out
     }
     else if (nextStart.continueSound)
@@ -150,7 +155,7 @@ void SynthVoice::stopNote (float, bool allowTailOff)
     else
     {
         declickOffset = lastOutput;   // cut off mid-sound: fade out from where it was (see renderNextBlock)
-        adsr.reset();
+        ampEnv.reset();
         filterEnv.reset();
         clearCurrentNote();
     }
@@ -230,8 +235,11 @@ void SynthVoice::renderNextBlock (juce::AudioBuffer<float>& output, int startSam
         if (drive > 0.0f)
             sample = saturate (sample, drive);
 
-        // 3. Filter: cutoff = knob value (lowered for softer notes by Velocity), moved by the filter envelope and LFO (in octaves)
-        const float cutoffHz = smoothedCutoff.getNextValue() * std::exp2 (filterEnv.getNextSample() * envOctaves + (float) lfoOctaves);
+        // 3. Filter: cutoff = knob value (lowered for softer notes by Velocity), moved by the filter envelope, LFO
+        //    and key tracking (in octaves; Key Track follows the note and its glide, not bends or vibrato)
+        const float keyOctaves = smoothedKeyTrack.getNextValue() * (float) ((currentNote - keyTrackCentre) / 12.0);
+        const float cutoffHz   = smoothedCutoff.getNextValue()
+                               * std::exp2 (filterEnv.getNextSample() * envOctaves + (float) lfoOctaves + keyOctaves);
         const float clampedCutoff = juce::jlimit (20.0f, maxCutoff, cutoffHz);
         filter.setCutoffFrequency (clampedCutoff);
         filter2.setCutoffFrequency (clampedCutoff);
@@ -245,7 +253,7 @@ void SynthVoice::renderNextBlock (juce::AudioBuffer<float>& output, int startSam
         sample = stage1 + smoothedSlope.getNextValue() * (stage2 - stage1);
 
         // 4. Amp envelope (and LFO tremolo)
-        data[i] = sample * adsr.getNextSample() * (float) lfoGain + declickOffset;
+        data[i] = sample * ampEnv.getNextSample() * (float) lfoGain + declickOffset;
         declickOffset *= declickCoeff;
 
         osc1.advance (increment);
@@ -262,7 +270,7 @@ void SynthVoice::renderNextBlock (juce::AudioBuffer<float>& output, int startSam
     for (int ch = 0; ch < output.getNumChannels(); ++ch)
         output.addFrom (ch, startSample, voiceBuffer, 0, 0, numSamples);
 
-    if (! adsr.isActive())
+    if (! ampEnv.isActive())
         clearCurrentNote();      // the note has faded out, the voice is free again
 }
 
@@ -288,12 +296,16 @@ void SynthVoice::renderDeclickOnly (juce::AudioBuffer<float>& output, int startS
 
 void SynthVoice::updateParameters()
 {
-    updateEnvelope (adsr,      { attack->load(),       decay->load(),       sustain->load(),       release->load() });
-    updateEnvelope (filterEnv, { filterAttack->load(), filterDecay->load(), filterSustain->load(), filterRelease->load() });
+    // A new curve waits until the envelope is silent (see Envelope)
+    ampEnv.setCurve ((int) ampEnvCurve->load());
+    filterEnv.setCurve ((int) filterEnvCurve->load());
+    ampEnv.setParameters    ({ attack->load(),       decay->load(),       sustain->load(),       release->load() });
+    filterEnv.setParameters ({ filterAttack->load(), filterDecay->load(), filterSustain->load(), filterRelease->load() });
 
     smoothedCutoff.setTargetValue (getCutoffTarget());
     filter.setResonance (resonance->load());
     smoothedDrive.setTargetValue (filterDrive->load());
+    smoothedKeyTrack.setTargetValue (filterKeyTrack->load());
     smoothedSlope.setTargetValue ((int) filterSlope->load() == FilterSlope::db24 ? 1.0f : 0.0f);
 
     // Switching type keeps the filter's state: the output just comes from a different tap
@@ -332,21 +344,4 @@ float SynthVoice::getLevel (float velocity) const
     const float sensitivity = ampVelocity->load();
     return sensitivity >= 1.0f ? velocity   // exactly the 1.0.0 level, no rounding difference
                                : 1.0f - sensitivity * (1.0f - velocity);
-}
-
-// juce::ADSR::setParameters recalculates the release speed from the sustain level, replacing
-// the one noteOff() worked out from the level the key was released at. Calling it every block
-// made releases too slow after a note let go during attack/decay, and with Sustain at 0 they
-// never ended. So: only apply changed settings, and restart a running release from the current level.
-void SynthVoice::updateEnvelope (juce::ADSR& envelope, const juce::ADSR::Parameters& p)
-{
-    const auto& current = envelope.getParameters();
-    if (juce::exactlyEqual (p.attack, current.attack) && juce::exactlyEqual (p.decay, current.decay)
-        && juce::exactlyEqual (p.sustain, current.sustain) && juce::exactlyEqual (p.release, current.release))
-        return;
-
-    envelope.setParameters (p);
-
-    if (noteReleased)
-        envelope.noteOff();
 }

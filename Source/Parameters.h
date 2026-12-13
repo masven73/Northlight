@@ -86,6 +86,11 @@ namespace ParamID
 
     // Filter slope (added in 1.2.0)
     inline constexpr const char* filterSlope    = "filterSlope";
+
+    // Envelope curves and filter key tracking (added in 1.3.0)
+    inline constexpr const char* ampEnvCurve    = "ampEnvCurve";
+    inline constexpr const char* filterEnvCurve = "filterEnvCurve";
+    inline constexpr const char* filterKeyTrack = "filterKeyTrack";
 }
 
 //==============================================================================
@@ -142,6 +147,13 @@ struct FilterSlope
 {
     enum Type : int { db12, db24, count };
     static inline const juce::StringArray names { "12 dB", "24 dB" };
+};
+
+// Envelope curve: Linear (straight lines, as before 1.3.0) or Analog (exponential, like an analog synth's)
+struct EnvCurve
+{
+    enum Type : int { linear, analog, count };
+    static inline const juce::StringArray names { "Linear", "Analog" };
 };
 
 // Tempo sync for the LFO and Delay: Off (their Rate / Time knob applies), or a note length at the host's tempo.

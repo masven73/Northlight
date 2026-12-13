@@ -4,6 +4,7 @@
 #include <juce_dsp/juce_dsp.h>
 #include "DSP/Oscillator.h"
 #include "DSP/Lfo.h"
+#include "DSP/Envelope.h"
 
 //==============================================================================
 // A "sound" that every voice can play. Applies to all notes and MIDI channels.
@@ -17,7 +18,7 @@ struct SynthSound : public juce::SynthesiserSound
 // One voice = one playing note. NorthlightSynthesiser distributes notes across the voices.
 //
 // Signal path per sample: Osc 1 + Osc 2 (crossfaded by Mix) -> velocity -> drive -> filter (12 or 24 dB) -> amp envelope.
-// The LFO, filter envelope, velocity, pitch wheel, vibrato, glide and pitch envelope modulate along the way.
+// The LFO, filter envelope, key tracking, velocity, pitch wheel, vibrato, glide and pitch envelope modulate along the way.
 class SynthVoice : public juce::SynthesiserVoice
 {
 public:
@@ -56,7 +57,6 @@ public:
 private:
     void updateParameters();
     void renderDeclickOnly (juce::AudioBuffer<float>& output, int startSample, int numSamples);
-    void updateEnvelope (juce::ADSR&, const juce::ADSR::Parameters&);
     void startGlide (int midiNote, bool allowGlide);
     float getCutoffTarget() const;
     float getLevel (float velocity) const;
@@ -71,6 +71,7 @@ private:
 
     static constexpr float maxDriveGain        = 8.0f;   // Drive at 100 %: about +18 dB into the tanh curve
     static constexpr float maxVelocityOctaves  = 4.0f;   // Velocity at 100 %: the softest notes play 4 octaves darker
+    static constexpr double keyTrackCentre     = 60.0;   // Key Track: middle C (C4) plays at the Cutoff knob's value
 
     // 24 dB slope: the second stage has a flat response (Q 0.707), so Resonance stays the first stage's.
     // Its band-pass is scaled to 0 dB at the cutoff, so Band-pass keeps its level at either slope.
@@ -123,6 +124,9 @@ private:
     std::atomic<float>* glideTime       = nullptr;
     std::atomic<float>* pitchEnvAmount  = nullptr;
     std::atomic<float>* pitchEnvDecay   = nullptr;
+    std::atomic<float>* ampEnvCurve     = nullptr;
+    std::atomic<float>* filterEnvCurve  = nullptr;
+    std::atomic<float>* filterKeyTrack  = nullptr;
 
     const float& modWheel;   // owned by NorthlightSynthesiser
     const double& tempo;     // BPM, owned by NorthlightSynthesiser
@@ -135,8 +139,8 @@ private:
     juce::SmoothedValue<float> smoothedMix;
 
     // Filter and envelopes
-    juce::ADSR adsr;          // amplitude
-    juce::ADSR filterEnv;     // filter cutoff
+    Envelope ampEnv;          // amplitude
+    Envelope filterEnv;       // filter cutoff
     juce::SmoothedValue<float, juce::ValueSmoothingTypes::Multiplicative> smoothedCutoff { 5000.0f };
     juce::dsp::StateVariableTPTFilter<float> filter;
     juce::dsp::StateVariableTPTFilter<float> filter2;   // the second stage of the 24 dB slope (flat: no resonance peak)
@@ -144,6 +148,7 @@ private:
     int   activeFilterType = -1;      // FilterType the filter is set to (-1: not yet)
     float noteVelocity     = 1.0f;    // 0..1, for Velocity -> cutoff (a legato note keeps its phrase's velocity)
     juce::SmoothedValue<float> smoothedDrive;
+    juce::SmoothedValue<float> smoothedKeyTrack;         // 0..1: how much the cutoff follows the note
 
     // Modulation
     Lfo lfo;

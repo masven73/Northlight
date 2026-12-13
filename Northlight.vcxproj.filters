@@ -33,6 +33,8 @@
     <ClInclude Include="Source\DSP\SynthVoice.h"><Filter>DSP</Filter></ClInclude>
     <ClInclude Include="Source\DSP\Oscillator.h"><Filter>DSP</Filter></ClInclude>
     <ClInclude Include="Source\DSP\Lfo.h"><Filter>DSP</Filter></ClInclude>
+    <ClInclude Include="Source\DSP\AnalogEnvelope.h"><Filter>DSP</Filter></ClInclude>
+    <ClInclude Include="Source\DSP\Envelope.h"><Filter>DSP</Filter></ClInclude>
     <ClCompile Include="Source\DSP\Effects\Chorus.cpp"><Filter>DSP\Effects</Filter></ClCompile>
     <ClInclude Include="Source\DSP\Effects\Chorus.h"><Filter>DSP\Effects</Filter></ClInclude>
     <ClCompile Include="Source\DSP\Effects\Delay.cpp"><Filter>DSP\Effects</Filter></ClCompile>

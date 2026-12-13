@@ -44,8 +44,8 @@ or `Get-FileHash <file>.zip` in PowerShell (Windows) and compare the number with
 
 ## Controls
 The window has three rows of panels: the sound source (Osc 1, Osc 2, Amp Envelope, Voice), its shaping
-(Filter, Filter Envelope, Pitch Envelope, LFO), and the wheels, effects and output (Wheels, Chorus, Delay, Reverb, Output).
-The Wheels panel sits right above the on-screen pitch and mod wheels it sets up.
+(Filter, Filter Envelope, LFO), and the wheels, pitch envelope, effects and output (Wheels, Pitch Envelope, Chorus,
+Delay, Reverb, Output). The Wheels panel sits right above the on-screen pitch and mod wheels it sets up.
 The effects run in that order after the synth: chorus → delay → reverb → Gain.
 
 ### Osc 1
@@ -63,7 +63,14 @@ Mixed in with Osc 1. It is silent until you turn up Mix.
 - **Mix**: 0 % = only Osc 1, 100 % = only Osc 2.
 
 ### Amp Envelope
-- **Attack**, **Decay**, **Sustain**, **Release**: the volume envelope of each note.
+- **Curve**: the shape of the envelope (also in the Filter Envelope panel):
+  - **Linear** (the default): straight lines, as in Northlight 1.0 to 1.2.
+  - **Analog**: curved like an analog synth's envelope. Attack rises fast and rounds off at the top; Decay and
+    Release fall fast at first and then slow down, so a pluck is about 6 dB down after a fifth of its Decay time
+    and 20 dB down after 60 %. They still end in the set time, with no long tail. Plucks and basses sound snappier;
+    the same Decay sounds shorter than with Linear. A new curve applies from the next note that starts from silence.
+- **Attack**, **Decay**, **Sustain**, **Release**: the volume envelope of each note. Attack is the time to the top,
+  Decay the time from there down to Sustain, Release the time from where the key was let go down to silence.
 - **Velocity**: how much velocity sets the volume, 0–100 %. At 100 % (the default) soft notes are quiet
   and hard notes loud; at 0 % every note plays at full level, like an organ. Takes effect from the next note.
 
@@ -91,8 +98,11 @@ A resonant filter (12 or 24 dB per octave), with drive in front of it.
 - **Cutoff**: 20 Hz – 20 kHz.
 - **Resonance**: emphasis around the cutoff frequency.
 - **Env Amount**: how far the filter envelope moves the cutoff, −5 to +5 octaves.
-  Negative values sweep the cutoff down instead of up. (The envelope, LFO and Velocity move the
+  Negative values sweep the cutoff down instead of up. (The envelope, LFO, Key Track and Velocity move the
   cutoff the same way for every type.)
+- **Key Track**: how much the cutoff follows the note played, 0–100 %. At 0 % (the default) the cutoff stays where
+  the knob is, so higher notes sound darker; at 100 % it moves an octave with each octave, so every note has the same
+  tone; 50 % is in between, as on many analog synths. Middle C (C4) always plays at the Cutoff knob's value.
 - **Drive**: saturation before the filter, 0–100 %. Thickens and roughens the sound, from a little warmth
   to heavy distortion. It doesn't make notes louder than full level, but quiet parts come up, so
   the sound gets denser. Drive comes after velocity, so harder notes drive harder.
@@ -100,6 +110,8 @@ A resonant filter (12 or 24 dB per octave), with drive in front of it.
   notes play; at 100 % the softest notes play up to 4 octaves darker. At 0 % velocity only sets the volume.
 
 ### Filter Envelope
+- **Curve**: Linear or Analog, as in the Amp Envelope. Analog closes the filter fast right after the peak: the "bite"
+  of an analog bass or pluck.
 - **Attack**, **Decay**, **Sustain**, **Release**: the cutoff envelope of each note
   (has no effect while Env Amount is 0).
 
@@ -239,12 +251,12 @@ A Visual Studio 2026 solution for Windows, and a CMake build for Linux and macOS
   - `PluginProcessor`: defines the parameters and runs the synth
   - `DSP/`: the sound. `NorthlightSynthesiser` hands notes to the voices (Poly, Mono, Legato);
     `SynthVoice` is one playing note (oscillators, filter, envelopes, modulation, glide),
-    built from `Oscillator.h` and `Lfo.h`; `Effects/` has the effects after the synth (`Chorus`, `Delay`,
+    built from `Oscillator.h`, `Lfo.h` and `Envelope.h` (Linear or `AnalogEnvelope.h` curves); `Effects/` has the effects after the synth (`Chorus`, `Delay`,
     `Reverb`) and `EffectChain`, which runs them in order and reads their parameters
   - `GUI/`: the window. `PluginEditor` lays out the panels; `PresetBar`, `Knob`, `Menu` and `Wheel` are its parts;
     `DarkLookAndFeel.h` has the colours and knob drawing
   - `Presets/`: `PresetManager` loads and saves presets; `FactoryPresets.cpp` holds the built-in ones
-- `Tests/`: the unit tests (presets, saved state, oscillator, LFO, voice modes and glide, filter, amp velocity, pitch envelope, tempo sync, chorus, delay and reverb)
+- `Tests/`: the unit tests (presets, saved state, oscillator, LFO, envelopes, voice modes and glide, filter, key tracking, amp velocity, pitch envelope, tempo sync, chorus, delay and reverb), and `RenderTool`, which plays a MIDI file through a preset into a WAV file (see Tests)
 - `docs/`: pictures: `screenshot.png` for this README, `icon.png`, and `social.png`, the GitHub social preview
 - `Resources/`: the standalone app's icon: `Northlight.ico`, built into the .exe by `Northlight.rc`, and `MakeIcon.ps1`,
   which draws it (run `powershell -ExecutionPolicy Bypass -File Resources\MakeIcon.ps1` after changing the drawing)
@@ -316,8 +328,14 @@ The plugin and app are in `build/Northlight_artefacts/Release/`:
 ## Tests
 The solution also builds `bin/<Config>/Tests/Northlight_Tests.exe`. Run it after a change: it checks every
 factory preset (values in range, renders without blowing up, clipping or hanging notes), saving and loading
-presets and plugin state, the oscillator, LFO and effects, the voice modes and glide, the filter types, drive and velocity, amp velocity, the pitch envelope and tempo sync. "ALL TESTS PASSED" and exit code 0 means everything passed.
-Pass a category to run only part of it: `Northlight_Tests.exe Presets` (or `State`, `DSP`).
+presets and plugin state, the oscillator, LFO, envelope curves and effects, the voice modes and glide, the filter types, drive, velocity and key tracking, amp velocity, the pitch envelope and tempo sync. "ALL TESTS PASSED" and exit code 0 means everything passed.
+Pass a category to run only part of it: `Northlight_Tests.exe Presets` (or `State`, `DSP`, `Voice`).
+
+The same program renders a MIDI file through a preset into a 48 kHz WAV file, to listen to a sound or compare it
+with a recording of another synth:
+`Northlight_Tests.exe --render <preset> <file.mid> <out.wav> [paramID=value ...]`. The preset is a saved
+Northlight preset (.xml), a `.vstpreset` from a DAW, or `init`; `paramID=value` pairs change parameters first, in
+real units (e.g. `cutoff=800 filterEnvCurve=1 chorusMix=0`; IDs are in `Source/Parameters.h`).
 
 ## Output
 - `bin/<Config>/Standalone/Northlight.exe`

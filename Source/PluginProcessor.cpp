@@ -28,6 +28,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout NorthlightProcessor::createP
     jassert (VoiceMode::names.size() == VoiceMode::count);
     jassert (FilterType::names.size() == FilterType::count);
     jassert (FilterSlope::names.size() == FilterSlope::count);
+    jassert (EnvCurve::names.size() == EnvCurve::count);
 
     // Readable value text (shown in the GUI and in the DAW), plus parsing of typed-in text
     const auto percentAttributes = AudioParameterFloatAttributes()
@@ -249,6 +250,17 @@ juce::AudioProcessorValueTreeState::ParameterLayout NorthlightProcessor::createP
     // Filter slope: 12 dB per octave by default, the filter as before. 24 dB adds a second filter stage.
     layout.add (std::make_unique<AudioParameterChoice> (ParameterID { ParamID::filterSlope, 3 }, "Filter Slope",
                                                          FilterSlope::names, FilterSlope::db12));
+
+    // ---- Added in 1.3.0: version hint 4 ----
+
+    // Envelope curves: Linear by default, the envelopes as before. Analog falls fast right after the peak (snappier).
+    layout.add (std::make_unique<AudioParameterChoice> (ParameterID { ParamID::ampEnvCurve, 4 }, "Amp Env Curve",
+                                                         EnvCurve::names, EnvCurve::linear));
+    layout.add (std::make_unique<AudioParameterChoice> (ParameterID { ParamID::filterEnvCurve, 4 }, "Filter Env Curve",
+                                                         EnvCurve::names, EnvCurve::linear));
+
+    // Key Track: how much the cutoff follows the played note (100 % = exactly, 0 = not at all, as before)
+    addPercent (ParamID::filterKeyTrack, 4, "Filter Key Track", 0.0f);
     return layout;
 }
 

@@ -9,7 +9,8 @@ README.md has the user-facing guide and the file overview.
 - `Source/Parameters.h`: every parameter ID (`ParamID::`) and menu choice list (`Waveform`, `LfoShape`, `LfoTarget`).
   Always use these constants, never string literals or bare menu indices.
 - `Source/PluginProcessor`: parameter layout and the audio entry point.
-- `Source/DSP/`: sound generation (`NorthlightSynthesiser`, `SynthVoice`, `Oscillator`, `Lfo`).
+- `Source/DSP/`: sound generation (`NorthlightSynthesiser`, `SynthVoice`, `Oscillator`, `Lfo`, `Envelope`, which is
+  `juce::ADSR` for the Linear curve and `AnalogEnvelope` for the Analog one).
   `NorthlightSynthesiser` (a `juce::Synthesiser`) does the voice modes: Poly is JUCE's own note handling;
   Mono/Legato use voice 0 with a note stack and pass a `SynthVoice::NoteStart` (continue/retrigger/glide)
   before `startVoice()`. Glide lives in the voice. Effects go in `DSP/Effects/` (`Chorus`, `Delay`, `Reverb`).
@@ -55,7 +56,8 @@ braces on their own line, `JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR` in clas
   then write the notes (`gh release edit vX.Y.Z --notes-file ...`) and publish it (`--draft=false`) when the user says so.
 - Delay, reverb or anything else that rings on after the input stops: `getTailLengthSeconds()` in
   `PluginProcessor.h` must return the longest possible tail, or hosts cut it off.
-- Factory presets list only the values they change; the rest load as defaults.
+- Factory presets list only the values they change; the rest load as defaults. They may be re-voiced to use new
+  features (the user's decision): DAW projects and user presets store their own values, so they keep their sound.
   The DAW sees them as programs in list order, so new ones always go at the end of the list;
   their `PresetCategory` (in `FactoryPresets.h`) puts them in the right submenu of the preset menu.
 
@@ -113,6 +115,10 @@ that links the same Northlight library as the plugin. Tests live in `Tests/`, on
   legato notes don't restart it).
 - `SyncTests.cpp`: Tempo sync (note lengths, LFO cycle and delay echo time at the host's tempo or 120 BPM without one,
   reported delay tail).
+- `EnvelopeTests.cpp`: `AnalogEnvelope` (stage timing, Polysix-like curve, no jumps), `Envelope` (Linear = `juce::ADSR`
+  sample for sample, a curve change waits for silence), and in the synth: Analog amp/filter curves and Key Track.
+- `RenderTool.cpp` is not a test: `Northlight_Tests.exe --render <preset|init> <file.mid> <out.wav> [paramID=value ...]`
+  plays a MIDI file through a preset (.xml or .vstpreset) into a 48 kHz WAV, for comparing with recordings.
 
 Run them (Debug, so assertions are on) after every change; exit code 0 and "ALL TESTS PASSED" = pass:
 
