@@ -881,6 +881,20 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                           { pitchEnvAmount, -12.0f }, { pitchEnvDecay, 5.0f },
                                           { reverbSize, 0.8f }, { reverbDamping, 0.5f }, { reverbMix, 0.4f },
                                           { gain, -16.0f } } },
+
+        // ---- Added in 1.3.0 ----
+
+        // A synthwave bass by Lukas, in the style of the Korg Polysix's "Fat Line": saw plus a square an octave down,
+        // a 24 dB filter that opens five octaves and closes with the Analog curve (bright for the first 100 ms, then
+        // the bite), lightly driven, with chorus and a very short ping-pong echo for width.
+        { "Lukas Synthwave Bass", Cat::bass, { { wave, Waveform::saw }, { osc2Wave, Waveform::square }, { osc2Octave, -1.0f }, { osc2Detune, 0.0f }, { osc2Mix, 0.4f },
+                                          { attack, 0.001f }, { decay, 0.32f }, { sustain, 0.0f }, { release, 0.21f },
+                                          { cutoff, 339.0f }, { filterSlope, FilterSlope::db24 }, { resonance, 0.707f }, { filterDrive, 0.2f },
+                                          { filterEnvAmount, 5.0f }, { filterVelocity, 0.3f }, { filterEnvCurve, EnvCurve::analog },
+                                          { filterAttack, 0.001f }, { filterDecay, 0.47f }, { filterSustain, 0.0f }, { filterRelease, 0.45f },
+                                          { chorusRate, 0.8f }, { chorusDepth, 0.3f }, { chorusMix, 0.48f },
+                                          { delayMode, DelayMode::pingPong }, { delayTime, 19.8f }, { delayFeedback, 0.35f }, { delayTone, 6100.0f }, { delayMix, 0.36f },
+                                          { gain, -10.0f } } },
     };
    #if JUCE_MSVC
     #pragma warning (pop)
