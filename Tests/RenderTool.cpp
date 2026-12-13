@@ -77,6 +77,11 @@ int RenderTool::run (const juce::StringArray& args)
         setValue (processor, id.toRawUTF8(), args[i].fromFirstOccurrenceOf ("=", false, false).getFloatValue());
     }
 
+    // Start playback again with the preset in place, so Gain, the effects' settings and the chorus mode start at
+    // their values instead of gliding there from the defaults during the first notes
+    processor.releaseResources();
+    processor.prepareToPlay (testSampleRate, testBlockSize);
+
     juce::MidiFile midiFile;
     juce::FileInputStream midiStream (juce::File::getCurrentWorkingDirectory().getChildFile (args[1]));
     if (! midiStream.openedOk() || ! midiFile.readFrom (midiStream))
