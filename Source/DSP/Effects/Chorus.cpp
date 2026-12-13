@@ -11,10 +11,11 @@ void Chorus::prepare (double newSampleRate, int maxBlockSize)
     smoothedDepth.reset (sampleRate, 0.05);
     smoothedMix.reset (sampleRate, 0.05);
 
-    fixedDelay.prepare ({ sampleRate, (juce::uint32) maxBlockSize, 1 });
+    fixedDelay.prepare ({ sampleRate, (juce::uint32) maxBlockSize, 2 });   // one per side, both fed the mono input
     fixedDelay.setMaximumDelayInSamples ((int) std::ceil (maxDelaySeconds * sampleRate) + 4);
     smoothedCentreMs.reset (sampleRate, 0.05);
     smoothedSwingMs.reset (sampleRate, 0.05);
+    smoothedRightSweep.reset (sampleRate, 0.05);
     smoothedFixedAmount.reset (sampleRate, 0.03);
 
     // Two one-pole low-passes at 8 kHz on the delayed path, like the filters around a bucket-brigade chip
@@ -32,8 +33,9 @@ void Chorus::reset()
 
     fixedDelay.reset();
     fixedPhase = 0.0;
-    lowPass1 = lowPass2 = 0.0f;
+    lowPass1 = lowPass2 = {};
     smoothedCentreMs.setCurrentAndTargetValue (smoothedCentreMs.getTargetValue());
+    smoothedRightSweep.setCurrentAndTargetValue (smoothedRightSweep.getTargetValue());
     smoothedSwingMs.setCurrentAndTargetValue (smoothedSwingMs.getTargetValue());
     smoothedFixedAmount.setCurrentAndTargetValue (smoothedFixedAmount.getTargetValue());
 }
@@ -60,11 +62,13 @@ void Chorus::setMode (int newMode)
         fixedRate = settings.rateHz;
         smoothedCentreMs.setTargetValue (0.5 * (settings.minDelayMs + settings.maxDelayMs));
         smoothedSwingMs.setTargetValue (0.5 * (settings.maxDelayMs - settings.minDelayMs));
+        smoothedRightSweep.setTargetValue (newMode == ChorusMode::oneAndTwo ? 1.0 : -1.0);
 
         if (mode == ChorusMode::classic)   // coming from Classic: start at this mode's range, no glide
         {
             smoothedCentreMs.setCurrentAndTargetValue (smoothedCentreMs.getTargetValue());
             smoothedSwingMs.setCurrentAndTargetValue (smoothedSwingMs.getTargetValue());
+            smoothedRightSweep.setCurrentAndTargetValue (smoothedRightSweep.getTargetValue());
         }
     }
 
@@ -72,10 +76,11 @@ void Chorus::setMode (int newMode)
     mode = newMode;
 }
 
-float Chorus::processFixed (float input)
+std::array<float, 2> Chorus::processFixed (float input)
 {
-    const double centre = smoothedCentreMs.getNextValue();
-    const double swing  = smoothedSwingMs.getNextValue();
+    const double centre     = smoothedCentreMs.getNextValue();
+    const double swing      = smoothedSwingMs.getNextValue();
+    const double rightSweep = smoothedRightSweep.getNextValue();
 
     // Triangle LFO, -1..1
     const double triangle = 4.0 * std::abs (fixedPhase - 0.5) - 1.0;
@@ -83,14 +88,23 @@ float Chorus::processFixed (float input)
     if (fixedPhase >= 1.0)
         fixedPhase -= 1.0;
 
-    fixedDelay.pushSample (0, input);
-    float wet = fixedDelay.popSample (0, (float) ((centre + triangle * swing) * sampleRate / 1000.0));
+    const double msToSamples = sampleRate / 1000.0;
+    const double delayMs[2]  = { centre + triangle * swing, centre + rightSweep * triangle * swing };
+    std::array<float, 2> wet {};
 
-    // Bucket-brigade colour: duller. No saturation: the chorus runs before Gain, where a held chord can peak well
-    // above full scale, so any fixed clipping point would distort chords (heard as crackle).
-    lowPass1 = wet + lowPassCoeff * (lowPass1 - wet);
-    lowPass2 = lowPass1 + lowPassCoeff * (lowPass2 - lowPass1);
-    return lowPass2;
+    for (size_t side = 0; side < 2; ++side)
+    {
+        fixedDelay.pushSample ((int) side, input);
+        const float delayed = fixedDelay.popSample ((int) side, (float) (delayMs[side] * msToSamples));
+
+        // Bucket-brigade colour: duller. No saturation: the chorus runs before Gain, where a held chord can peak well
+        // above full scale, so any fixed clipping point would distort chords (heard as crackle).
+        lowPass1[side] = delayed + lowPassCoeff * (lowPass1[side] - delayed);
+        lowPass2[side] = lowPass1[side] + lowPassCoeff * (lowPass2[side] - lowPass1[side]);
+        wet[side] = lowPass2[side];
+    }
+
+    return wet;
 }
 
 void Chorus::setParameters (float rateHz, float depth, float mix)
@@ -135,7 +149,7 @@ void Chorus::process (juce::AudioBuffer<float>& buffer)
 
         // The fixed modes' delay always runs, so a mode switch crossfades into a filled delay
         const float monoIn = numChannels > 1 ? 0.5f * (dry[0] + dry[1]) : dry[0];
-        const float fixedWet = processFixed (monoIn);
+        const auto fixedWet = processFixed (monoIn);
 
         for (int ch = 0; ch < numChannels; ++ch)
         {
@@ -145,9 +159,8 @@ void Chorus::process (juce::AudioBuffer<float>& buffer)
                 continue;
             }
 
-            // Delayed copy added on the left, subtracted on the right
-            const float wet   = ch == 0 ? fixedWet : -fixedWet;
-            const float fixed = dry[ch] + mix * (wet - dry[ch]);
+            // Each side: its dry sound and its own delayed copy (a mono buffer gets the left one)
+            const float fixed = dry[ch] + mix * (fixedWet[(size_t) ch] - dry[ch]);
             buffer.setSample (ch, i, juce::exactlyEqual (fixedAmount, 1.0f) ? fixed
                                                                             : classic[ch] + fixedAmount * (fixed - classic[ch]));
         }

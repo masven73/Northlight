@@ -172,11 +172,13 @@ A stereo chorus: it mixes in a copy delayed by a few milliseconds, with the dela
 - **Mode**: Classic, I, II or I+II.
   - **Classic** (the default): the delay sweeps over 2–12 ms with a sine LFO, set by Rate and Depth. The left and
     right sides sweep in opposite directions, which makes the sound wide.
-  - **I**, **II** and **I+II** are modelled on the Roland Juno-60's chorus buttons: one delayed copy, swept by
-    a triangle LFO, added on the left and subtracted on the right, so the sound is wide and the mono sum stays dry.
-    The delayed copy is a little darker, like the bucket-brigade chip of the original.
-    I is a slow, gentle sweep (0.5 Hz over 1.7–5.4 ms), II a faster, deeper-sounding one (0.86 Hz),
-    and I+II (both buttons pressed) a fast, shallow shimmer (9.75 Hz over 3.3–3.7 ms).
+  - **I**, **II** and **I+II** are modelled on the Roland Juno-60's chorus buttons (after measurements of the
+    original: one triangle LFO sweeping a delay line on each side). Each side mixes its sound with its own delayed
+    copy, which is a little darker, like the bucket-brigade chips of the original.
+    I is a slow, gentle sweep (0.5 Hz over 1.7–5.4 ms) and II a faster one (0.86 Hz); in both, one side's delay
+    grows while the other's shrinks, which makes them wide, and they still sound like a chorus in mono.
+    I+II (both buttons pressed) is a fast, shallow vibrato (9.75 Hz over 3.3–3.7 ms) that sweeps both sides
+    together, so it's mono, like on the original.
     Rate and Depth are fixed in these modes (dimmed); Mix still applies, and 50 % is the original's blend.
   Changing the mode while playing crossfades, so it doesn't click.
 - **Rate**: sweep speed in Classic, 0.1–5 Hz.

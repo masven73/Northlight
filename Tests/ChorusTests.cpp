@@ -19,8 +19,8 @@ namespace
     float sineAt (int sample) { return (float) std::sin (juce::MathConstants<double>::twoPi * 220.0 * sample / testSampleRate); }
 
     // The fixed modes' delay over time, measured every 10 ms with a click (Mix 1: only the delayed copy).
-    // Returns the delay in ms at each click, from the centroid of the left channel's response.
-    std::vector<double> measureDelays (int mode, double durationSeconds, float rate = 0.8f, float depth = 0.5f)
+    // Returns the delay in ms at each click, from the centroid of one channel's response (0 = left, 1 = right).
+    std::vector<double> measureDelays (int mode, double durationSeconds, float rate = 0.8f, float depth = 0.5f, int channel = 0)
     {
         Chorus chorus;
         chorus.setParameters (rate, depth, 1.0f);
@@ -47,7 +47,7 @@ namespace
             double sum = 0.0, weighted = 0.0;
             for (int i = 0; i < spacing; ++i)
             {
-                const double v = std::abs (buffer.getSample (0, click + i));
+                const double v = std::abs (buffer.getSample (channel, click + i));
                 sum += v;
                 weighted += v * i;
             }
@@ -306,29 +306,66 @@ public:
                         ChorusMode::names[mode] + " follows the knobs");
         }
 
-        beginTest ("Modes I, II, I+II: the delayed copy is added on the left and subtracted on the right");
+        beginTest ("Modes I and II: the right side's delay sweeps against the left's (stereo, and still a chorus in mono)");
         {
-            for (int mode : { (int) ChorusMode::one, (int) ChorusMode::two, (int) ChorusMode::oneAndTwo })
+            for (int mode : { (int) ChorusMode::one, (int) ChorusMode::two })
             {
+                const auto left  = measureDelays (mode, 4.0, 0.8f, 0.5f, 0);
+                const auto right = measureDelays (mode, 4.0, 0.8f, 0.5f, 1);
+
+                // Opposite sweeps: the two delays always add up to the same total (shortest + longest)
+                double lowestSum = 1.0e9, highestSum = 0.0, lowestLeft = 1.0e9, highestLeft = 0.0;
+                for (size_t k = 0; k < left.size(); ++k)
+                {
+                    lowestSum   = juce::jmin (lowestSum,  left[k] + right[k]);
+                    highestSum  = juce::jmax (highestSum, left[k] + right[k]);
+                    lowestLeft  = juce::jmin (lowestLeft,  left[k]);
+                    highestLeft = juce::jmax (highestLeft, left[k]);
+                }
+                const auto modeName = ChorusMode::names[mode];
+                expectLessThan (highestSum - lowestSum, 0.1, modeName + ": left + right delay should stay constant (ms)");
+                expectGreaterThan (highestLeft - lowestLeft, 3.0, modeName + ": the left delay should sweep (ms)");
+
+                // Mono sum, delayed copies only: they add up instead of cancelling (the one-delay design this replaced gave 0).
+                // At different delays they partly cancel now and then, as on the original: about 0.58 of one side here.
                 Chorus chorus;
-                chorus.setParameters (0.8f, 0.5f, 1.0f);   // only the delayed copy
+                chorus.setParameters (0.8f, 0.5f, 1.0f);
                 chorus.setMode (mode);
                 chorus.prepare (testSampleRate, testBlockSize);
-
-                double sum = 0.0, level = 0.0;
-                for (int block = 0; block < 50; ++block)
+                double monoLevel = 0.0, leftLevel = 0.0;
+                for (int block = 0; block < 100; ++block)
                 {
                     juce::AudioBuffer<float> buffer (2, testBlockSize);
                     fillMono (buffer, sineAt, block * testBlockSize);
                     chorus.process (buffer);
-                    for (int i = 0; i < testBlockSize; ++i)
+                    for (int n = 0; n < testBlockSize; ++n)
                     {
-                        sum   += std::abs (buffer.getSample (0, i) + buffer.getSample (1, i));
-                        level += std::abs (buffer.getSample (0, i));
+                        monoLevel += std::abs (0.5f * (buffer.getSample (0, n) + buffer.getSample (1, n)));
+                        leftLevel += std::abs (buffer.getSample (0, n));
                     }
                 }
-                expect (level > 0.0 && sum < 1.0e-6 * level, ChorusMode::names[mode] + ": left and right are not opposite");
+                expectGreaterThan (monoLevel, 0.4 * leftLevel, modeName + ": the delayed sound in mono");
             }
+        }
+
+        beginTest ("Mode I+II: both sides sweep together, so the sound stays mono");
+        {
+            Chorus chorus;
+            chorus.setParameters (0.8f, 0.5f, 0.5f);
+            chorus.setMode (ChorusMode::oneAndTwo);
+            chorus.prepare (testSampleRate, testBlockSize);
+
+            int differing = 0;
+            for (int block = 0; block < 50; ++block)
+            {
+                juce::AudioBuffer<float> buffer (2, testBlockSize);
+                fillMono (buffer, sineAt, block * testBlockSize);
+                chorus.process (buffer);
+                for (int n = 0; n < testBlockSize; ++n)
+                    if (! juce::exactlyEqual (buffer.getSample (0, n), buffer.getSample (1, n)))
+                        ++differing;
+            }
+            expectEquals (differing, 0, "samples where left and right differ");
         }
 
         beginTest ("Modes I, II, I+II: the delayed copy is duller than Classic's");

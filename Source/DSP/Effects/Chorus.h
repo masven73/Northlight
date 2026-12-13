@@ -7,10 +7,13 @@
 // with the delay time swept by a slow sine LFO. The right channel's LFO runs half a cycle
 // behind the left one, so the two sides drift apart: that's what makes a mono synth sound wide.
 //
-// Modes I, II and I+II are modelled on the Roland Juno-60's chorus: the input summed to mono runs through
-// one bucket-brigade-style delay (duller) swept by a triangle LFO at a fixed rate and
-// depth; the delayed copy is added to the left side and subtracted from the right. Rate and Depth don't
-// apply there; Mix does (0.5 = the original's equal dry/wet blend). Switching modes crossfades over 30 ms.
+// Modes I, II and I+II are modelled on the Roland Juno-60's chorus (measurements: github.com/pendragon-andyh/Juno60,
+// Chorus): the input summed to mono feeds two bucket-brigade-style delays (duller), one per side, swept by one
+// triangle LFO at a fixed rate and depth. In I and II the right side's sweep is inverted (one side's delay grows
+// while the other's shrinks), which makes them stereo; in I+II (a fast, shallow vibrato) both sides sweep together,
+// so its delayed sound is mono. Each side is its dry sound plus its delayed copy. Rate and Depth don't apply there;
+// Mix does (0.5 = the original's equal dry/wet blend). Switching between Classic and these crossfades over 30 ms;
+// between I/II and I+II the right side's sweep turns around over 50 ms.
 //
 // Call prepare() before use; process() is real-time safe (no allocation).
 class Chorus
@@ -42,7 +45,8 @@ private:
     struct FixedMode { double rateHz, minDelayMs, maxDelayMs; };
     static FixedMode fixedMode (int mode);
 
-    float processFixed (float input);   // one sample of the fixed-mode delay (the delayed copy)
+    // One sample of the fixed-mode delays: the left and right delayed copies
+    std::array<float, 2> processFixed (float input);
 
 
     juce::dsp::DelayLine<float, juce::dsp::DelayLineInterpolationTypes::Lagrange3rd> delay;
@@ -55,9 +59,11 @@ private:
     // Fixed modes (I, II, I+II)
     juce::dsp::DelayLine<float, juce::dsp::DelayLineInterpolationTypes::Lagrange3rd> fixedDelay;
     juce::SmoothedValue<double> smoothedCentreMs, smoothedSwingMs;   // the delay range, glides between modes
+    juce::SmoothedValue<double> smoothedRightSweep;                  // -1: right sweeps against the left (I, II), +1: with it (I+II)
     juce::SmoothedValue<float>  smoothedFixedAmount;                 // 0 = classic, 1 = fixed mode (crossfade)
     double fixedPhase = 0.0, fixedRate = 0.513;
-    float  lowPass1 = 0.0f, lowPass2 = 0.0f, lowPassCoeff = 0.0f;  // the bucket brigade's dull top end
+    std::array<float, 2> lowPass1 {}, lowPass2 {};                   // the bucket brigades' dull top end, per side
+    float  lowPassCoeff = 0.0f;
     int    mode = 0;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (Chorus)
