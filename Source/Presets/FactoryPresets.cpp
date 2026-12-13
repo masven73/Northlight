@@ -678,7 +678,7 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                           { lfoShape, LfoShape::sine }, { lfoTarget, LfoTarget::volume }, { lfoRate, 4.5f }, { lfoDepth, 0.2f },
                                           { chorusRate, 0.5f }, { chorusDepth, 0.4f }, { chorusMix, 0.3f },
                                           { reverbSize, 0.5f }, { reverbDamping, 0.5f }, { reverbMix, 0.15f },
-                                          { ampEnvCurve, EnvCurve::analog }, { filterEnvCurve, EnvCurve::analog }, { gain, -10.6f } } },
+                                          { ampEnvCurve, EnvCurve::analog }, { filterEnvCurve, EnvCurve::analog }, { filterKeyTrack, 1.0f }, { gain, -10.7f } } },
 
         // Narrow pulse through a resonant filter that snaps shut: the funky, percussive clavinet.
         // Velocity on the filter: play harder for more snap.
@@ -687,7 +687,7 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                           { cutoff, 1200.0f }, { resonance, 2.0f }, { filterEnvAmount, 2.0f },
                                           { filterAttack, 0.001f }, { filterDecay, 0.4f }, { filterSustain, 0.1f }, { filterRelease, 0.1f },
                                           { filterVelocity, 0.6f },
-                                          { ampEnvCurve, EnvCurve::analog }, { filterEnvCurve, EnvCurve::analog }, { gain, -20.9f } } },
+                                          { ampEnvCurve, EnvCurve::analog }, { filterEnvCurve, EnvCurve::analog }, { filterKeyTrack, 1.0f }, { gain, -21.0f } } },
 
         // Two sines an octave and a fifth apart that ring on after the key is released: bells.
         // A long, bright reverb.
@@ -741,7 +741,7 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                           { filterAttack, 0.001f }, { filterDecay, 0.4f }, { filterSustain, 0.0f }, { filterRelease, 0.6f },
                                           { filterVelocity, 0.4f },
                                           { reverbSize, 0.5f }, { reverbDamping, 0.5f }, { reverbMix, 0.2f },
-                                          { filterEnvCurve, EnvCurve::analog }, { ampEnvCurve, EnvCurve::analog }, { gain, -13.0f } } },
+                                          { filterEnvCurve, EnvCurve::analog }, { ampEnvCurve, EnvCurve::analog }, { filterKeyTrack, 1.0f }, { gain, -13.1f } } },
 
         // Triangle with a quiet sine an octave up that rings for a long time, in a large hall: a harp.
         { "Harp",           Cat::pluck, { { wave, Waveform::triangle }, { osc2Wave, Waveform::sine }, { osc2Octave, 1.0f }, { osc2Detune, 0.0f }, { osc2Mix, 0.2f },
@@ -749,7 +749,7 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                           { cutoff, 2500.0f }, { resonance, 0.707f }, { filterEnvAmount, 1.5f },
                                           { filterAttack, 0.001f }, { filterDecay, 0.8f }, { filterSustain, 0.0f }, { filterRelease, 2.4f },
                                           { reverbSize, 0.75f }, { reverbDamping, 0.5f }, { reverbMix, 0.35f },
-                                          { ampEnvCurve, EnvCurve::analog }, { filterEnvCurve, EnvCurve::analog }, { gain, -9.8f } } },
+                                          { ampEnvCurve, EnvCurve::analog }, { filterEnvCurve, EnvCurve::analog }, { filterKeyTrack, 1.0f }, { gain, -9.8f } } },
 
         // A sine with a quiet one two octaves up (the overtone of a marimba bar), short and woody.
         { "Marimba",        Cat::pluck, { { wave, Waveform::sine }, { osc2Wave, Waveform::sine }, { osc2Octave, 2.0f }, { osc2Detune, 0.0f }, { osc2Mix, 0.2f },
