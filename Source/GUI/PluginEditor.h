@@ -48,6 +48,8 @@ private:
     // Controls, panel by panel
     Menu waveMenu;
     Knob pulseWidthKnob;
+    Menu subWaveMenu, subOctaveMenu;
+    Knob subMix;
     std::atomic<float>* pulseWidthParam = nullptr;
     float shownPulseWidth = -1.0f;                   // width the waveform picture was drawn with
 

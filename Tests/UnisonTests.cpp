@@ -12,7 +12,7 @@ namespace
         float spread = 0.0f;
         int   wave   = Waveform::sine;
         int   mode   = VoiceMode::poly;
-        int   phase  = UnisonPhase::random;
+        int   phase  = UnisonPhase::randomStart;
     };
 
     void apply (NorthlightProcessor& processor, const UnisonSettings& s)
@@ -76,15 +76,15 @@ public:
             NorthlightProcessor processor;
             expectEquals ((int) getValue (processor, ParamID::unisonVoices), 1);
             expectEquals (getValue (processor, ParamID::voiceSpread), 0.0f);
-            expectEquals ((int) getValue (processor, ParamID::unisonPhase), (int) UnisonPhase::random);
+            expectEquals ((int) getValue (processor, ParamID::unisonPhase), (int) UnisonPhase::randomStart);
         }
 
         beginTest ("Phase Sync: copies start together, so identical copies add up (4 copies: twice one voice's level)");
         {
             NorthlightProcessor a, b, c;
             auto one    = holdNote (a, { 1, 0.0f, 0.0f });
-            auto sync   = holdNote (b, { 4, 0.0f, 0.0f, 0.0f, Waveform::sine, VoiceMode::poly, UnisonPhase::synced });
-            auto random = holdNote (c, { 4, 0.0f, 0.0f, 0.0f, Waveform::sine, VoiceMode::poly, UnisonPhase::random });
+            auto sync   = holdNote (b, { 4, 0.0f, 0.0f, 0.0f, Waveform::sine, VoiceMode::poly, UnisonPhase::syncedStart });
+            auto random = holdNote (c, { 4, 0.0f, 0.0f, 0.0f, Waveform::sine, VoiceMode::poly, UnisonPhase::randomStart });
 
             float largestError = 0.0f;
             for (size_t i = 0; i < one.samples.size(); ++i)
@@ -208,12 +208,13 @@ public:
             expectLessThan (chordEight.peak, chordOne.peak * 2.0f);
         }
 
-        beginTest ("CPU: 16 notes with 8 voices each, Voice Spread, drive and the 24 dB filter");
+        beginTest ("CPU: 16 notes with 8 voices each, Voice Spread, the sub, drive and the 24 dB filter");
         {
             NorthlightProcessor processor;
             apply (processor, { 8, 20.0f, 1.0f, 0.3f, Waveform::saw });
             setValue (processor, ParamID::osc2Mix, 0.5f);
             setValue (processor, ParamID::filterDrive, 0.5f);
+            setValue (processor, ParamID::subMix, 0.5f);
             setValue (processor, ParamID::filterSlope, (float) FilterSlope::db24);
             setValue (processor, ParamID::cutoff, 2000.0f);
             processor.prepareToPlay (testSampleRate, testBlockSize);

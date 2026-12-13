@@ -59,6 +59,7 @@
     <ClCompile Include="Tests\PresetTests.cpp" />
     <ClCompile Include="Tests\StateTests.cpp" />
     <ClCompile Include="Tests\EnvelopeTests.cpp" />
+    <ClCompile Include="Tests\SubOscTests.cpp" />
     <ClCompile Include="Tests\UnisonTests.cpp" />
     <ClCompile Include="Tests\RenderTool.cpp" />
     <ClInclude Include="Tests\TestHelpers.h" />

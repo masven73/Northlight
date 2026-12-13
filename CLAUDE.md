@@ -12,7 +12,8 @@ README.md has the user-facing guide and the file overview.
 - `Source/DSP/`: sound generation (`NorthlightSynthesiser`, `SynthVoice`, `Oscillator`, `Lfo`, `Svf` (the filter: JUCE's
   TPT state-variable math, with coefficients shared between filters), `Envelope`, which is `juce::ADSR` for the
   Linear curve and `AnalogEnvelope` for the Analog one). A `SynthVoice` plays up to 8 unison copies (oscillators +
-  filter each) into a stereo voice buffer; with one copy it's bit-identical to 1.2.0. Voice Spread offsets are drawn
+  filter each), plus one sub-oscillator (own filter, centred, never copied), into a stereo voice buffer; with one copy
+  and Sub Mix 0 it's bit-identical to 1.2.0. Voice Spread offsets are drawn
   once from the voice's index (reproducible).
   `NorthlightSynthesiser` (a `juce::Synthesiser`) does the voice modes: Poly is JUCE's own note handling;
   Mono/Legato use voice 0 with a note stack and pass a `SynthVoice::NoteStart` (continue/retrigger/glide)
@@ -127,6 +128,8 @@ that links the same Northlight library as the plugin. Tests live in `Tests/`, on
   Voices changes wait for the next note, Legato without clicks, a full chord) and Voice Spread (range, reproducible);
   prints the CPU load of the worst case (16 notes x 8 copies) and checks it in Release builds
   (under 50 % of a core; in the GitHub build, whose shared machines are slower, only under 100 %).
+- `SubOscTests.cpp`: the sub-oscillator (Mix 0 = unchanged, octave and level against Osc 1, square harmonics,
+  not copied by Unison and centred, follows pitch bend, no click when Sub Mix is turned up).
 - `RenderTool.cpp` is not a test: `Northlight_Tests.exe --render <preset|init> <file.mid> <out.wav> [paramID=value ...]`
   plays a MIDI file through a preset (.xml or .vstpreset) into a 48 kHz WAV, for comparing with recordings.
 

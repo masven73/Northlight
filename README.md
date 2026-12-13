@@ -43,7 +43,7 @@ To check that a download is complete and unchanged, compare it with `SHA256SUMS.
 or `Get-FileHash <file>.zip` in PowerShell (Windows) and compare the number with the file's line.
 
 ## Controls
-The window has four rows of panels: the sound sources (Osc 1, Osc 2, Voice with Unison), the envelopes
+The window has four rows of panels: the sound sources (Osc 1 with the sub-oscillator, Osc 2, Voice with Unison), the envelopes
 (Amp Envelope, Filter Envelope, Pitch Envelope), the filter, LFO and Output, and the wheels and effects (Wheels, Chorus,
 Delay, Reverb). The Wheels panel sits right above the on-screen pitch and mod wheels it sets up.
 Drag the window's corner to make it bigger or smaller (60 to 160 %); everything scales together, and a DAW project
@@ -54,6 +54,14 @@ The effects run in that order after the synth: chorus → delay → reverb → G
 - **Waveform** (menu with a picture of the wave): Sine, Saw, Square, Triangle, Pulse or Noise.
   Saw, Square, Triangle and Pulse are anti-aliased.
 - **Width**: pulse width, 5–95 %. Only active when the waveform is Pulse.
+
+The sub-oscillator plays under Osc 1, like the sub-octave on classic analog synths: a solid low end for basses
+without giving up Osc 2. It follows Osc 1's pitch (glide, bends, vibrato, LFO and pitch envelope), runs through the
+filter, starts every note at the same point in its cycle, and is never copied by Unison: there is one per note, in the
+centre, so the low end stays solid however many copies play.
+- **Sub**: Square or Sine.
+- **Sub Octave**: −1 or −2 octaves below Osc 1.
+- **Sub Mix**: the sub's level, added to Osc 1 and Osc 2. 0 % = off (the default), 100 % = as loud as Osc 1.
 
 ### Osc 2
 Mixed in with Osc 1. It is silent until you turn up Mix.
@@ -284,7 +292,7 @@ A Visual Studio 2026 solution for Windows, and a CMake build for Linux and macOS
   - `GUI/`: the window. `PluginEditor` lays out the panels; `PresetBar`, `Knob`, `Menu` and `Wheel` are its parts;
     `DarkLookAndFeel.h` has the colours and knob drawing
   - `Presets/`: `PresetManager` loads and saves presets; `FactoryPresets.cpp` holds the built-in ones
-- `Tests/`: the unit tests (presets, saved state, oscillator, LFO, envelopes, voice modes and glide, unison and voice spread, filter, key tracking, amp velocity, pitch envelope, tempo sync, chorus, delay and reverb), and `RenderTool`, which plays a MIDI file through a preset into a WAV file (see Tests)
+- `Tests/`: the unit tests (presets, saved state, oscillator, LFO, envelopes, voice modes and glide, unison and voice spread, sub-oscillator, filter, key tracking, amp velocity, pitch envelope, tempo sync, chorus, delay and reverb), and `RenderTool`, which plays a MIDI file through a preset into a WAV file (see Tests)
 - `docs/`: pictures: `screenshot.png` for this README, `icon.png`, and `social.png`, the GitHub social preview
 - `Resources/`: the standalone app's icon: `Northlight.ico`, built into the .exe by `Northlight.rc`, and `MakeIcon.ps1`,
   which draws it (run `powershell -ExecutionPolicy Bypass -File Resources\MakeIcon.ps1` after changing the drawing)

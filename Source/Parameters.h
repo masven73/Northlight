@@ -101,6 +101,11 @@ namespace ParamID
 
     // Chorus mode (added in 1.3.0)
     inline constexpr const char* chorusMode     = "chorusMode";
+
+    // Sub-oscillator (added in 1.3.0)
+    inline constexpr const char* subWave        = "subWave";
+    inline constexpr const char* subOctave      = "subOctave";
+    inline constexpr const char* subMix         = "subMix";
 }
 
 //==============================================================================
@@ -170,7 +175,7 @@ struct EnvCurve
 // or Sync (all together: a punchy attack and a solid low end, for basses and plucks)
 struct UnisonPhase
 {
-    enum Type : int { random, synced, count };   // not 'sync': that's a POSIX function
+    enum Type : int { randomStart, syncedStart, count };   // not random/sync: POSIX functions (Clang -Wshadow)
     static inline const juce::StringArray names { "Random", "Sync" };
 };
 
@@ -180,6 +185,19 @@ struct ChorusMode
 {
     enum Type : int { classic, one, two, oneAndTwo, count };
     static inline const juce::StringArray names { "Classic", "I", "II", "I+II" };
+};
+
+// Sub-oscillator waveform and how far below Osc 1 it plays
+struct SubWave
+{
+    enum Type : int { square, sine, count };
+    static inline const juce::StringArray names { "Square", "Sine" };
+};
+
+struct SubOctave
+{
+    enum Type : int { down1, down2, count };
+    static inline const juce::StringArray names { "-1 oct", "-2 oct" };
 };
 
 // Tempo sync for the LFO and Delay: Off (their Rate / Time knob applies), or a note length at the host's tempo.

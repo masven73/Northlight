@@ -25,13 +25,13 @@ namespace
     constexpr int menuSectionWidth (int numKnobs) { return menuW + sectionWidth (numKnobs); }
 
     // Four rows of sections: the sound sources, the envelopes, filter, LFO and output, then wheels and effects.
-    //   Osc 1 (picture + Width) | Osc 2 (picture + Width + 4) | Voice (menu + Glide + Unison Voices, Detune, Width, Spread)
+    //   Osc 1 (picture + Width + sub menus + Sub Mix) | Osc 2 (picture + Width + 4) | Voice (menu + Glide + Unison Voices, Detune, Width, Spread)
     //   Amp Envelope (menu + 4 + Velocity) | Filter Envelope (menu + 4) | Pitch Envelope (2)
     //   Filter (menus + 6) | LFO (menus + sync menu + 2) | Output (1)
     //   Wheels (2) | Chorus (menu + 3) | Delay (menus + 4) | Reverb (3)
     // Wheels sits above the on-screen pitch and mod wheels it sets up.
     // The longest row sets the width; the last section of each row (LFO in the third) takes what's left.
-    constexpr int oscW    = sectionWidth (2);   // waveform picture/menu + Width knob
+    constexpr int oscW    = menuSectionWidth (3);   // waveform picture/menu + Width knob, sub Wave/Octave menus + Sub Mix
     constexpr int filterW = menuSectionWidth (6);   // type and slope menus + Cutoff, Resonance, Env Amount, Key Track, Drive, Velocity
     constexpr int envW    = menuSectionWidth (5);   // curve menu + Attack, Decay, Sustain, Release, Velocity
     constexpr int filterEnvW = menuSectionWidth (4);   // curve menu + Attack, Decay, Sustain, Release
@@ -63,6 +63,9 @@ NorthlightEditor::NorthlightEditor (NorthlightProcessor& p)
       presetBar (p.presetManager),
       waveMenu           (p.apvts, ParamID::wave),
       pulseWidthKnob     (p.apvts, ParamID::pulseWidth,     "Width"),
+      subWaveMenu        (p.apvts, ParamID::subWave,        "Sub"),
+      subOctaveMenu      (p.apvts, ParamID::subOctave,      "Sub Octave"),
+      subMix             (p.apvts, ParamID::subMix,         "Sub Mix"),
       osc2WaveMenu       (p.apvts, ParamID::osc2Wave),
       osc2PulseWidthKnob (p.apvts, ParamID::osc2PulseWidth, "Width"),
       osc2Octave         (p.apvts, ParamID::osc2Octave,     "Octave"),
@@ -143,6 +146,10 @@ NorthlightEditor::NorthlightEditor (NorthlightProcessor& p)
     // Tooltips for the controls whose name doesn't say it all
     voiceModeMenu.setTooltip ("Poly: chords. Mono: one note at a time. Legato: one note, and notes played "
                               "while another key is held slide without a new attack");
+    subWaveMenu.setTooltip ("The sub-oscillator's waveform. It plays under Osc 1 (following its pitch, glide and bends), "
+                            "once per note and in the centre, also with Unison.");
+    subOctaveMenu.setTooltip ("How far below Osc 1 the sub-oscillator plays.");
+    subMix.setTooltip ("Sub-oscillator level, added to Osc 1 and Osc 2. 0 % = off; 100 % = as loud as Osc 1.");
     ampVelocity.setTooltip ("How much velocity sets the volume. At 0 % every note plays at full level.");
     filterSlopeMenu.setTooltip ("How steeply the filter cuts: 12 dB per octave is soft and open, 24 dB is steeper and rounder, "
                                 "like the classic analog synths.");
@@ -174,12 +181,12 @@ NorthlightEditor::NorthlightEditor (NorthlightProcessor& p)
     delaySyncMenu.setTooltip ("Off: the Time knob sets the echo time. A note length: echoes on the beat, following the "
                               "tempo (the DAW's, or 120 BPM in the standalone app). Up to 2 s.");
 
-    for (auto* menu : { &waveMenu, &osc2WaveMenu, &ampEnvCurveMenu, &voiceModeMenu, &unisonPhaseMenu, &filterTypeMenu, &filterSlopeMenu,
+    for (auto* menu : { &waveMenu, &subWaveMenu, &subOctaveMenu, &osc2WaveMenu, &ampEnvCurveMenu, &voiceModeMenu, &unisonPhaseMenu, &filterTypeMenu, &filterSlopeMenu,
                         &filterEnvCurveMenu,
                         &lfoShapeMenu, &lfoTargetMenu, &lfoSyncMenu, &chorusModeMenu, &delayModeMenu, &delaySyncMenu })
         canvas.addAndMakeVisible (menu);
 
-    for (auto* knob : { &pulseWidthKnob, &osc2PulseWidthKnob, &osc2Octave, &osc2Semi, &osc2Detune, &osc2Mix,
+    for (auto* knob : { &pulseWidthKnob, &subMix, &osc2PulseWidthKnob, &osc2Octave, &osc2Semi, &osc2Detune, &osc2Mix,
                         &attack, &decay, &sustain, &release, &ampVelocity,
                         &glide, &unisonVoices, &unisonDetune, &unisonWidth, &voiceSpread,
                         &cutoff, &resonance, &filterEnvAmount, &filterKeyTrack, &filterDrive, &filterVelocity,
@@ -496,8 +503,9 @@ void NorthlightEditor::layOutCanvas()
         display = r.withTrimmedTop (4);
     };
 
-    // Osc 1: picture + menu, Width knob on the right
+    // Osc 1: picture + menu and the Width knob, then the sub-oscillator's menus and Sub Mix on the right
     auto osc = content (oscArea);
+    auto subControls = osc.removeFromRight (menuW + knobW);
     pulseWidthKnob.setBounds (osc.removeFromRight (knobW));
     layoutWaveform (osc, waveMenu, waveDisplay);
 
@@ -522,6 +530,9 @@ void NorthlightEditor::layOutCanvas()
             column.removeFromTop (spacing);
         }
     };
+
+    layoutMenus (subControls.removeFromLeft (menuW), { &subWaveMenu, &subOctaveMenu });
+    subMix.setBounds (subControls.removeFromLeft (knobW));
 
     // Amp Envelope: Curve menu on the left, then the knobs
     auto env = content (envArea);

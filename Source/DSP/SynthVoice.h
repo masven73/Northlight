@@ -19,6 +19,8 @@ struct SynthSound : public juce::SynthesiserSound
 //
 // Signal path per sample, for each unison copy: Osc 1 + Osc 2 (crossfaded by Mix) -> velocity -> drive
 // -> filter (12 or 24 dB) -> panned into left and right. Then the copies' sum -> amp envelope.
+// The sub-oscillator is not copied by Unison: one per voice, in the centre, with its own drive and filter
+// (set like copy 0's), added to the copies' sum, so the low end stays solid with any Unison setting.
 // With Unison Voices at 1 there is one copy in the centre: the voice is mono, as before 1.3.0.
 // The LFO, filter envelope, key tracking, velocity, pitch wheel, vibrato, glide and pitch envelope modulate along the way.
 //
@@ -148,6 +150,9 @@ private:
     std::atomic<float>* unisonWidth     = nullptr;
     std::atomic<float>* voiceSpread     = nullptr;
     std::atomic<float>* unisonPhase     = nullptr;
+    std::atomic<float>* subWave         = nullptr;
+    std::atomic<float>* subOctave       = nullptr;
+    std::atomic<float>* subMix          = nullptr;
 
     const float& modWheel;   // owned by NorthlightSynthesiser
     const double& tempo;     // BPM, owned by NorthlightSynthesiser
@@ -180,6 +185,14 @@ private:
     double width1    = 0.5,           width2    = 0.5;   // pulse widths, 0..1 of a cycle
     double osc2Ratio = 1.0;                              // Osc 2 frequency relative to Osc 1
     juce::SmoothedValue<float> smoothedMix;
+
+    // Sub-oscillator: one per voice (not unisoned), follows Osc 1's pitch (and copy 0's Voice Spread offset)
+    Oscillator subOsc;
+    Svf subStage1, subStage2;
+    int    subShape      = Waveform::square;
+    double subRatio      = 0.5;   // frequency relative to Osc 1: 1/2 or 1/4
+    double subPitchRatio = 1.0;   // Voice Spread pitch offset (copy 0's)
+    juce::SmoothedValue<float> smoothedSub;
 
     // Filter and envelopes
     Envelope ampEnv;          // amplitude

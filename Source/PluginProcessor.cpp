@@ -31,6 +31,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout NorthlightProcessor::createP
     jassert (EnvCurve::names.size() == EnvCurve::count);
     jassert (UnisonPhase::names.size() == UnisonPhase::count);
     jassert (ChorusMode::names.size() == ChorusMode::count);
+    jassert (SubWave::names.size() == SubWave::count);
+    jassert (SubOctave::names.size() == SubOctave::count);
 
     // Readable value text (shown in the GUI and in the DAW), plus parsing of typed-in text
     const auto percentAttributes = AudioParameterFloatAttributes()
@@ -281,11 +283,18 @@ juce::AudioProcessorValueTreeState::ParameterLayout NorthlightProcessor::createP
                                                             })));
     addPercent (ParamID::unisonWidth, 4, "Unison Width", 0.5f);
     layout.add (std::make_unique<AudioParameterChoice> (ParameterID { ParamID::unisonPhase, 4 }, "Unison Phase",
-                                                         UnisonPhase::names, UnisonPhase::random));
+                                                         UnisonPhase::names, UnisonPhase::randomStart));
 
     // Chorus mode: Classic by default, the chorus as before
     layout.add (std::make_unique<AudioParameterChoice> (ParameterID { ParamID::chorusMode, 4 }, "Chorus Mode",
                                                          ChorusMode::names, ChorusMode::classic));
+
+    // Sub-oscillator: one or two octaves below Osc 1. Mix 0 by default: off, as before.
+    layout.add (std::make_unique<AudioParameterChoice> (ParameterID { ParamID::subWave, 4 }, "Sub Wave",
+                                                         SubWave::names, SubWave::square));
+    layout.add (std::make_unique<AudioParameterChoice> (ParameterID { ParamID::subOctave, 4 }, "Sub Octave",
+                                                         SubOctave::names, SubOctave::down1));
+    addPercent (ParamID::subMix, 4, "Sub Mix", 0.0f);
 
     // Voice Spread: small fixed differences between the voices (and unison copies), like an analog synth's.
     // 0 by default: every voice identical, as before.

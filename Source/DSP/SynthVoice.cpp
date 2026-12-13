@@ -47,6 +47,9 @@ SynthVoice::SynthVoice (juce::AudioProcessorValueTreeState& state, const float& 
     unisonWidth     = getRawParameter (state, ParamID::unisonWidth);
     voiceSpread     = getRawParameter (state, ParamID::voiceSpread);
     unisonPhase     = getRawParameter (state, ParamID::unisonPhase);
+    subWave         = getRawParameter (state, ParamID::subWave);
+    subOctave       = getRawParameter (state, ParamID::subOctave);
+    subMix          = getRawParameter (state, ParamID::subMix);
 
     // Voice Spread: this voice's fixed character, and each copy's, drawn once from the voice's index
     juce::Random character (voiceIndex * 1000003 + 17);
@@ -79,6 +82,9 @@ void SynthVoice::prepare (double sampleRate, int maxBlockSize)
     smoothedWidth.reset (sampleRate, 0.02);
     smoothedDetune.reset (sampleRate, 0.02);
     smoothedSpread.reset (sampleRate, 0.02);
+    smoothedSub.reset (sampleRate, 0.02);
+    subStage1.reset();
+    subStage2.reset();
 
     for (auto& copy : copies)
     {
@@ -126,6 +132,7 @@ void SynthVoice::startNote (int midiNote, float velocity, juce::SynthesiserSound
         smoothedWidth.setCurrentAndTargetValue (unisonWidth->load());
         smoothedDetune.setCurrentAndTargetValue (unisonDetune->load() / 100.0f);
         smoothedSpread.setCurrentAndTargetValue (voiceSpread->load());
+        smoothedSub.setCurrentAndTargetValue (subMix->load());
     }
     else if (retrigger)
     {
@@ -173,7 +180,7 @@ void SynthVoice::setUpUnison()
 {
     numCopies = juce::jlimit (1, maxUnison, (int) unisonVoices->load());
     copyGain  = 1.0f / std::sqrt ((float) numCopies);
-    const bool inSync = numCopies == 1 || (int) unisonPhase->load() == UnisonPhase::synced;
+    const bool inSync = numCopies == 1 || (int) unisonPhase->load() == UnisonPhase::syncedStart;
 
     for (int k = 0; k < numCopies; ++k)
     {
@@ -197,6 +204,11 @@ void SynthVoice::setUpUnison()
         copy.stage1.reset();
         copy.stage2.reset();
     }
+
+    // The sub always starts at the start of its cycle: the same punch on every note
+    subOsc.reset();
+    subStage1.reset();
+    subStage2.reset();
 }
 
 // Each copy's pitch and cutoff ratio, from Detune and Voice Spread (once per block)
@@ -209,6 +221,10 @@ void SynthVoice::updateCopyOffsets (float detuneSemitones, float spread)
         copy.pitchRatio  = juce::exactlyEqual (semitones, 0.0f) ? 1.0 : std::exp2 ((double) semitones / 12.0);
         copy.cutoffRatio = juce::exactlyEqual (spread, 0.0f) ? 1.0f : std::exp2 (spread * maxSpreadOctaves * copy.spreadCutoff);
     }
+
+    // The sub takes copy 0's Voice Spread pitch offset (without Detune): with one copy it stays exactly under Osc 1
+    const float subSemitones = spread * maxSpreadSemitones * copies[0].spreadPitch;
+    subPitchRatio = juce::exactlyEqual (subSemitones, 0.0f) ? 1.0 : std::exp2 ((double) subSemitones / 12.0);
 }
 
 void SynthVoice::stopNote (float, bool allowTailOff)
@@ -322,6 +338,8 @@ void SynthVoice::renderNextBlock (juce::AudioBuffer<float>& output, int startSam
         shared2.set (shared1.g, secondStageR2);
 
         float sumLeft = 0.0f, sumRight = 0.0f;
+        const SvfCoefficients* copy0Coeffs1 = &shared1;   // the sub's filter: set like copy 0's
+        const SvfCoefficients* copy0Coeffs2 = &shared2;
 
         for (int k = 0; k < numCopies; ++k)
         {
@@ -337,6 +355,12 @@ void SynthVoice::renderNextBlock (juce::AudioBuffer<float>& output, int startSam
                 copy.coeffs2.set (copy.coeffs1.g, secondStageR2);
                 coeffs1 = &copy.coeffs1;
                 coeffs2 = &copy.coeffs2;
+
+                if (k == 0)
+                {
+                    copy0Coeffs1 = coeffs1;
+                    copy0Coeffs2 = coeffs2;
+                }
             }
 
             // 1. Oscillators, crossfaded by Mix
@@ -368,10 +392,33 @@ void SynthVoice::renderNextBlock (juce::AudioBuffer<float>& output, int startSam
             copy.osc2.advance (increment2);   // keeps running even when Mix is 0, so turning Mix up mid-note doesn't click
         }
 
+        float copiesLeft  = sumLeft  * copyGain;
+        float copiesRight = sumRight * copyGain;
+
+        // Sub-oscillator: its own drive and filter, in the centre. Skipped while it's off; its phase keeps running.
+        const double subIncrement = increment * subPitchRatio * subRatio;
+        const float  sub = smoothedSub.getNextValue();
+        if (sub > 0.0f)
+        {
+            float subSample = sub * level * (float) subOsc.getSample (subShape, subIncrement, 0.5);
+            if (drive > 0.0f)
+                subSample = saturate (subSample, drive);
+
+            const float subStage1Out = subStage1.process (subSample, *copy0Coeffs1, svfType);
+            float subStage2Out = subStage2.process (subStage1Out, *copy0Coeffs2, svfType);
+            if (bandPass)
+                subStage2Out *= secondStageBandGain;
+
+            const float subFiltered = subStage1Out + slope * (subStage2Out - subStage1Out);
+            copiesLeft  += subFiltered;
+            copiesRight += subFiltered;
+        }
+        subOsc.advance (subIncrement);
+
         // 5. Amp envelope (and LFO tremolo)
         const float amp = ampEnv.getNextSample();
-        left[i]  = sumLeft  * copyGain * amp * (float) lfoGain + declickOffset[0];
-        right[i] = sumRight * copyGain * amp * (float) lfoGain + declickOffset[1];
+        left[i]  = copiesLeft  * amp * (float) lfoGain + declickOffset[0];
+        right[i] = copiesRight * amp * (float) lfoGain + declickOffset[1];
         declickOffset[0] *= declickCoeff;
         declickOffset[1] *= declickCoeff;
 
@@ -455,6 +502,10 @@ void SynthVoice::updateParameters()
     width2    = osc2PulseWidth->load();
     osc2Ratio = std::exp2 ((osc2Octave->load() * 12.0 + osc2Semi->load() + osc2Detune->load() / 100.0) / 12.0);
     smoothedMix.setTargetValue (osc2Mix->load());
+
+    subShape = (int) subWave->load() == SubWave::sine ? Waveform::sine : Waveform::square;
+    subRatio = (int) subOctave->load() == SubOctave::down2 ? 0.25 : 0.5;
+    smoothedSub.setTargetValue (subMix->load());
 
     lfo.setShape ((int) lfoShape->load());
 }
