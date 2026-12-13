@@ -50,7 +50,8 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                        { lfoShape, LfoShape::sine }, { lfoTarget, LfoTarget::cutoff }, { lfoRate, 0.25f }, { lfoDepth, 0.15f },
                                        { chorusRate, 0.4f }, { chorusDepth, 0.7f }, { chorusMix, 0.5f },
                                        { reverbSize, 0.8f }, { reverbDamping, 0.5f }, { reverbMix, 0.43f },
-                                       { vibRate, 4.5f }, { gain, -15.0f } } },
+                                       { voiceSpread, 0.3f },
+                                       { vibRate, 4.5f }, { gain, -14.0f } } },
 
         // Square with a quiet saw an octave up for extra bite; a dotted-eighth ping-pong echo (375 ms = 120 BPM).
         // Mono with a quick glide between every note, like a classic monosynth lead. A little drive for grit.
@@ -189,7 +190,8 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                           { lfoShape, LfoShape::triangle }, { lfoTarget, LfoTarget::pulseWidth }, { lfoRate, 0.6f }, { lfoDepth, 0.8f },
                                           { chorusRate, 0.45f }, { chorusDepth, 0.5f }, { chorusMix, 0.45f },
                                           { reverbSize, 0.7f }, { reverbDamping, 0.5f }, { reverbMix, 0.31f },
-                                          { gain, -14.0f } } },
+                                          { voiceSpread, 0.3f },
+                                          { gain, -13.6f } } },
 
         // Random LFO on a resonant filter: a new filter step every cycle (sample & hold).
         // A dark eighth-note ping-pong echo (250 ms) scatters the bleeps across the stereo field.
@@ -325,7 +327,8 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                           { filterAttack, 0.001f }, { filterDecay, 0.4f }, { filterSustain, 0.1f }, { filterRelease, 0.1f },
                                           { filterVelocity, 0.4f },
                                           { voiceMode, VoiceMode::mono },
-                                          { filterEnvCurve, EnvCurve::analog }, { gain, -10.0f } } },
+                                          { subWave, SubWave::square }, { subOctave, SubOctave::down2 }, { subMix, 0.25f },
+                                          { filterEnvCurve, EnvCurve::analog }, { gain, -10.9f } } },
 
         // A dark saw with a lot of resonance: the filter envelope makes each note "squelch" down.
         { "Resonant Bass",  Cat::bass,  { { wave, Waveform::saw }, { osc2Wave, Waveform::saw }, { osc2Octave, -1.0f }, { osc2Detune, 0.0f }, { osc2Mix, 0.2f },
@@ -420,17 +423,17 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                           { reverbSize, 0.5f }, { reverbDamping, 0.5f }, { reverbMix, 0.3f },
                                           { gain, -16.9f } } },
 
-        // The soft, warm polysynth brass chords of Toto's "Africa" (after Syntorial's recipe): one saw through a
-        // fairly dark low-pass filter that opens a little over 80 ms (the soft brassy swell) and then closes very
-        // slowly while the chord is held, plus a slow chorus and a medium room. The recipe's 10 s decays and
-        // release are 5 s here (the longest times).
-        { "Africa Brass",   Cat::brass, { { wave, Waveform::saw },
-                                          { attack, 0.001f }, { decay, 5.0f }, { sustain, 0.0f }, { release, 0.45f },
-                                          { cutoff, 1700.0f }, { filterSlope, FilterSlope::db24 }, { resonance, 0.707f }, { filterEnvAmount, 1.0f },
-                                          { filterAttack, 0.08f }, { filterDecay, 5.0f }, { filterSustain, 0.2f }, { filterRelease, 5.0f },
+        // The soft, warm polysynth brass chords of Toto's "Africa" (after Syntorial's recipe, compared with its
+        // reference recording): two saws a few cents apart through a dark 12 dB low-pass that swells open over
+        // 150 ms (the soft brassy attack) and then closes very slowly while the chord is held, plus a slow chorus
+        // and a medium room. Linear envelopes: the recipe's 10 s decays (5 s here, the longest) need them.
+        { "Africa Brass",   Cat::brass, { { wave, Waveform::saw }, { osc2Wave, Waveform::saw }, { osc2Detune, 6.0f }, { osc2Mix, 0.5f },
+                                          { attack, 0.001f }, { decay, 5.0f }, { sustain, 0.0f }, { release, 0.3f },
+                                          { cutoff, 450.0f }, { resonance, 1.0f }, { filterEnvAmount, 1.5f },
+                                          { filterAttack, 0.15f }, { filterDecay, 5.0f }, { filterSustain, 0.2f }, { filterRelease, 0.3f },
                                           { chorusRate, 0.3f }, { chorusDepth, 0.5f }, { chorusMix, 0.4f },
                                           { reverbSize, 0.5f }, { reverbDamping, 0.5f }, { reverbMix, 0.2f },
-                                          { ampEnvCurve, EnvCurve::analog }, { filterEnvCurve, EnvCurve::analog }, { gain, -11.3f } } },
+                                          { gain, -11.4f } } },
 
         // The Juno lead of a-ha's "Take On Me" (after Syntorial's recipe): two square waves an octave apart, the upper
         // one a bit louder, bright and steady, with a short release. The recipe's unison (4 voices, 9 cents; the copies
@@ -488,7 +491,8 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                           { lfoShape, LfoShape::triangle }, { lfoTarget, LfoTarget::pitch }, { lfoRate, 5.5f }, { lfoDepth, 0.008f },
                                           { delayMode, DelayMode::pingPong }, { delaySync, SyncDivision::eighthDotted }, { delayFeedback, 0.3f }, { delayMix, 0.15f },
                                           { voiceMode, VoiceMode::mono },
-                                          { gain, -6.0f } } },
+                                          { subWave, SubWave::square }, { subMix, 0.3f },
+                                          { gain, -10.7f } } },
 
         // A mellow triangle with a little saw, a soft start and a gentle vibrato, in a small room.
         { "Soft Lead",      Cat::lead,  { { wave, Waveform::triangle }, { osc2Wave, Waveform::saw }, { osc2Detune, -4.0f }, { osc2Mix, 0.3f },
@@ -523,13 +527,16 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                           { gain, -15.4f } } },
 
         // Short, punchy brass chords: the filter snaps open and falls back fast. Play harder for more bite.
+        // Four unison copies and a square sub an octave down make it full and wide.
         { "Brass Stab",     Cat::brass, { { wave, Waveform::saw }, { osc2Wave, Waveform::saw }, { osc2Detune, 8.0f }, { osc2Mix, 0.5f },
+                                          { subWave, SubWave::square }, { subMix, 0.3f },
+                                          { unisonVoices, 4.0f }, { unisonDetune, 10.0f }, { unisonWidth, 0.8f }, { voiceSpread, 0.3f },
                                           { attack, 0.005f }, { decay, 0.375f }, { sustain, 0.5f }, { release, 0.225f },
-                                          { cutoff, 700.0f }, { filterSlope, FilterSlope::db24 }, { resonance, 1.0f }, { filterEnvAmount, 3.0f },
+                                          { cutoff, 1600.0f }, { filterSlope, FilterSlope::db24 }, { resonance, 1.0f }, { filterEnvAmount, 3.0f },
                                           { filterAttack, 0.02f }, { filterDecay, 0.4f }, { filterSustain, 0.2f }, { filterRelease, 0.3f },
                                           { filterVelocity, 0.4f },
                                           { reverbSize, 0.4f }, { reverbDamping, 0.5f }, { reverbMix, 0.15f },
-                                          { filterEnvCurve, EnvCurve::analog }, { ampEnvCurve, EnvCurve::analog }, { gain, -16.5f } } },
+                                          { filterEnvCurve, EnvCurve::analog }, { ampEnvCurve, EnvCurve::analog }, { gain, -15.4f } } },
 
         // ---- Pad ----
 
@@ -540,7 +547,8 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                           { lfoShape, LfoShape::sine }, { lfoTarget, LfoTarget::cutoff }, { lfoRate, 0.1f }, { lfoDepth, 0.1f },
                                           { chorusRate, 0.3f }, { chorusDepth, 0.6f }, { chorusMix, 0.4f },
                                           { reverbSize, 0.9f }, { reverbDamping, 0.8f }, { reverbMix, 0.5f },
-                                          { gain, -10.0f } } },
+                                          { voiceSpread, 0.3f },
+                                          { gain, -9.2f } } },
 
         // Band-pass filter on two detuned saws: an "aah"-like vowel. Deep chorus makes it a choir,
         // and a slow LFO moves the vowel a little.
@@ -597,7 +605,8 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                           { filterAttack, 0.8f }, { filterDecay, 3.0f }, { filterSustain, 0.8f }, { filterRelease, 1.5f },
                                           { lfoShape, LfoShape::triangle }, { lfoTarget, LfoTarget::pitch }, { lfoRate, 0.4f }, { lfoDepth, 0.01f },
                                           { chorusMode, ChorusMode::two }, { chorusMix, 0.5f },
-                                          { gain, -14.2f } } },
+                                          { voiceSpread, 0.3f },
+                                          { gain, -13.9f } } },
 
         // Analog pads and strings (after a bank of starting points for analog synths).
         // A triangle with a saw an octave below, a slow swell, a filter that breathes slowly, chorus and hall.
@@ -608,7 +617,8 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                           { lfoShape, LfoShape::sine }, { lfoTarget, LfoTarget::cutoff }, { lfoRate, 0.3f }, { lfoDepth, 0.08f },
                                           { chorusRate, 0.5f }, { chorusDepth, 0.5f }, { chorusMix, 0.4f },
                                           { reverbSize, 0.7f }, { reverbDamping, 0.6f }, { reverbMix, 0.3f },
-                                          { gain, -15.0f } } },
+                                          { voiceSpread, 0.3f },
+                                          { gain, -14.6f } } },
 
         // Saws an octave apart behind a resonant filter that slowly opens, and an LFO that sweeps it over two
         // bars (synced to the tempo). Hold a chord and let it move.
@@ -916,6 +926,36 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                        { filterEnvAmount, 5.0f }, { filterVelocity, 0.0f }, { filterEnvCurve, EnvCurve::analog },
                                        { filterAttack, 0.001f }, { filterDecay, 0.4f }, { filterSustain, 0.0f }, { filterRelease, 0.42f },
                                        { gain, -7.7f } } },
+        // A trance-style supersaw for chords: two saws, each stacked eight times and detuned 25 cents across the
+        // stereo field, with a bright filter and a ping-pong delay.
+        { "Supersaw Chords", Cat::brass,{ { wave, Waveform::saw }, { osc2Wave, Waveform::saw }, { osc2Detune, 7.0f }, { osc2Mix, 0.5f },
+                                          { unisonVoices, 8.0f }, { unisonDetune, 25.0f }, { unisonWidth, 1.0f }, { voiceSpread, 0.2f },
+                                          { attack, 0.005f }, { decay, 0.5f }, { sustain, 0.8f }, { release, 0.4f },
+                                          { cutoff, 7000.0f }, { resonance, 0.7f }, { filterEnvAmount, 0.5f },
+                                          { filterAttack, 0.001f }, { filterDecay, 0.4f }, { filterSustain, 0.6f }, { filterRelease, 0.4f },
+                                          { delayMode, DelayMode::pingPong }, { delayTime, 375.0f }, { delayFeedback, 0.3f }, { delayTone, 5000.0f }, { delayMix, 0.15f },
+                                          { reverbSize, 0.7f }, { reverbDamping, 0.4f }, { reverbMix, 0.3f },
+                                          { gain, -13.2f } } },
+        // 80s polysynth strings: one saw per voice (two lightly detuned copies), a slow Analog attack, a soft
+        // low-pass that follows the keyboard, and Chorus II doing most of the work.
+        { "80s Strings",    Cat::pad,   { { wave, Waveform::saw },
+                                          { unisonVoices, 2.0f }, { unisonDetune, 5.0f }, { unisonWidth, 0.6f }, { voiceSpread, 0.4f },
+                                          { ampEnvCurve, EnvCurve::analog }, { attack, 0.25f }, { decay, 0.5f }, { sustain, 1.0f }, { release, 0.7f },
+                                          { cutoff, 2800.0f }, { resonance, 0.7f }, { filterKeyTrack, 0.5f },
+                                          { chorusMode, ChorusMode::two }, { chorusMix, 0.5f },
+                                          { reverbSize, 0.6f }, { reverbDamping, 0.5f }, { reverbMix, 0.3f },
+                                          { gain, -13.4f } } },
+        // Big polysynth brass in the style of the late-70s American polysynths: two saws per voice with a little
+        // unison, a 12 dB filter that opens with a short swell (the "blat"), Analog envelopes and Voice Spread so
+        // no two notes sound quite alike.
+        { "Stacked Brass",  Cat::brass, { { wave, Waveform::saw }, { osc2Wave, Waveform::saw }, { osc2Detune, 8.0f }, { osc2Mix, 0.5f },
+                                          { unisonVoices, 2.0f }, { unisonDetune, 6.0f }, { unisonWidth, 0.6f }, { voiceSpread, 0.5f },
+                                          { ampEnvCurve, EnvCurve::analog }, { attack, 0.03f }, { decay, 0.5f }, { sustain, 0.85f }, { release, 0.3f },
+                                          { cutoff, 500.0f }, { resonance, 0.8f }, { filterKeyTrack, 0.5f }, { filterEnvAmount, 3.0f },
+                                          { filterEnvCurve, EnvCurve::analog }, { filterVelocity, 0.3f },
+                                          { filterAttack, 0.08f }, { filterDecay, 0.6f }, { filterSustain, 0.5f }, { filterRelease, 0.3f },
+                                          { reverbSize, 0.5f }, { reverbDamping, 0.5f }, { reverbMix, 0.2f },
+                                          { gain, -13.0f } } },
     };
    #if JUCE_MSVC
     #pragma warning (pop)
