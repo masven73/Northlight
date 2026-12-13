@@ -24,10 +24,11 @@ namespace
     constexpr int menuW = knobW + 20;
     constexpr int menuSectionWidth (int numKnobs) { return menuW + sectionWidth (numKnobs); }
 
-    // Three rows of sections: the sound sources, shaping and modulation, then effects and output.
-    //   Osc 1 (picture + Width) | Osc 2 (picture + Width + 4) | Amp Envelope (menu + 4 + Velocity) | Voice (menu + Glide)
-    //   Filter (menus + 6) | Filter Envelope (menu + 4) | LFO (menus + sync menu + 2)
-    //   Wheels (2) | Pitch Envelope (2) | Chorus (3) | Delay (menu + 4) | Reverb (3) | Output (1)
+    // Four rows of sections: the sound sources, the envelopes, filter and LFO, then wheels, effects and output.
+    //   Osc 1 (picture + Width) | Osc 2 (picture + Width + 4) | Voice (menu + Glide + Unison Voices, Detune, Width, Spread)
+    //   Amp Envelope (menu + 4 + Velocity) | Filter Envelope (menu + 4) | Pitch Envelope (2)
+    //   Filter (menus + 6) | LFO (menus + sync menu + 2)
+    //   Wheels (2) | Chorus (3) | Delay (menu + 4) | Reverb (3) | Output (1)
     // Wheels sits above the on-screen pitch and mod wheels it sets up.
     // The longest row sets the width; the last section of each row takes what's left.
     constexpr int oscW    = sectionWidth (2);   // waveform picture/menu + Width knob
@@ -36,14 +37,22 @@ namespace
     constexpr int filterEnvW = menuSectionWidth (4);   // curve menu + Attack, Decay, Sustain, Release
     constexpr int lfoW    = menuSectionWidth (2) + menuW;   // shape/target menus + sync menu + Rate + Depth
     constexpr int delayW  = menuSectionWidth (4);   // mode menu + Time, Feedback, Tone, Mix
-    constexpr int voiceW  = menuSectionWidth (1);   // mode menu + Glide
-    constexpr int topRowW    = oscW + sectionWidth (6) + envW + voiceW + 3 * gap;
-    constexpr int middleRowW = filterW + filterEnvW + lfoW + 2 * gap;
-    constexpr int bottomRowW = sectionWidth (2) + sectionWidth (2) + sectionWidth (3) + delayW + sectionWidth (3) + sectionWidth (1) + 5 * gap;
-    constexpr int rowW = juce::jmax (topRowW, middleRowW, bottomRowW);
+    constexpr int voiceW  = menuSectionWidth (5);   // mode menu + Glide, Voices, Detune, Width, Spread
+    constexpr int row1W = oscW + sectionWidth (6) + voiceW + 2 * gap;
+    constexpr int row2W = envW + filterEnvW + sectionWidth (2) + 2 * gap;
+    constexpr int row3W = filterW + lfoW + gap;
+    constexpr int row4W = sectionWidth (2) + sectionWidth (3) + delayW + sectionWidth (3) + sectionWidth (1) + 4 * gap;
+    constexpr int rowW = juce::jmax (row1W, row2W, row3W, row4W);
+    constexpr int numRows = 4;
 
+    // The design size: the layout is worked out at this size, then scaled to the window
     constexpr int editorW = 2 * margin + rowW;
-    constexpr int editorH = headerH + margin + 3 * sectionH + 3 * gap + keyboardH + margin;
+    constexpr int editorH = headerH + margin + numRows * sectionH + numRows * gap + keyboardH + margin;
+
+    // How far the window can be scaled, and where its scale is kept (in the plugin's state, so a DAW project
+    // reopens it at the same size; presets only store parameters, so they don't carry it)
+    constexpr double minScale = 0.6, maxScale = 1.6;
+    const juce::Identifier scaleProperty ("editorScale");
 }
 
 //==============================================================================
@@ -67,6 +76,11 @@ NorthlightEditor::NorthlightEditor (NorthlightProcessor& p)
       ampVelocity        (p.apvts, ParamID::ampVelocity,    "Velocity"),
       voiceModeMenu      (p.apvts, ParamID::voiceMode,      "Mode"),
       glide              (p.apvts, ParamID::glide,          "Glide"),
+      unisonVoices       (p.apvts, ParamID::unisonVoices,   "Voices"),
+      unisonDetune       (p.apvts, ParamID::unisonDetune,   "Detune"),
+      unisonWidth        (p.apvts, ParamID::unisonWidth,    "Width"),
+      voiceSpread        (p.apvts, ParamID::voiceSpread,    "Spread"),
+      unisonPhaseMenu    (p.apvts, ParamID::unisonPhase,    "Phase"),
       filterTypeMenu     (p.apvts, ParamID::filterType,     "Type"),
       filterSlopeMenu    (p.apvts, ParamID::filterSlope,    "Slope"),
       cutoff             (p.apvts, ParamID::cutoff,         "Cutoff"),
@@ -107,15 +121,18 @@ NorthlightEditor::NorthlightEditor (NorthlightProcessor& p)
 {
     appIcon = juce::ImageCache::getFromMemory (AppIcon::png, (int) sizeof (AppIcon::png));
 
+    canvas.onPaint = [this] (juce::Graphics& g) { paintCanvas (g); };
+    addAndMakeVisible (canvas);
+
     presetBar.onDialogClosed = [this] { restoreKeyboardFocus(); };
-    addAndMakeVisible (presetBar);
+    canvas.addAndMakeVisible (presetBar);
 
     // Waveform menus redraw their picture and dim the Width knob when Pulse isn't chosen;
     // the Sync menus dim the Rate and Time knobs they replace
     pulseWidthParam     = getRawParameter (p.apvts, ParamID::pulseWidth);
     osc2PulseWidthParam = getRawParameter (p.apvts, ParamID::osc2PulseWidth);
-    waveMenu.onChange     = [this] { updateDimmedKnobs(); repaint (waveDisplay); };
-    osc2WaveMenu.onChange = [this] { updateDimmedKnobs(); repaint (osc2Display); };
+    waveMenu.onChange     = [this] { updateDimmedKnobs(); canvas.repaint (waveDisplay); };
+    osc2WaveMenu.onChange = [this] { updateDimmedKnobs(); canvas.repaint (osc2Display); };
     lfoSyncMenu.onChange   = [this] { updateDimmedKnobs(); };
     delaySyncMenu.onChange = [this] { updateDimmedKnobs(); };
     updateDimmedKnobs();
@@ -126,6 +143,16 @@ NorthlightEditor::NorthlightEditor (NorthlightProcessor& p)
     ampVelocity.setTooltip ("How much velocity sets the volume. At 0 % every note plays at full level.");
     filterSlopeMenu.setTooltip ("How steeply the filter cuts: 12 dB per octave is soft and open, 24 dB is steeper and rounder, "
                                 "like the classic analog synths.");
+    unisonVoices.setTooltip ("Unison: how many copies of the oscillators (each with its own filter) every note plays. "
+                             "Off = one, as on a normal synth. Applies from the next note.");
+    unisonDetune.setTooltip ("How far the unison copies are tuned apart: the outermost ones sit this many cents below "
+                             "and above the note.");
+    unisonWidth.setTooltip ("How far the unison copies are spread across the stereo field. 0 % keeps them in the centre.");
+    unisonPhaseMenu.setTooltip ("How the unison copies start each note. Random: each somewhere in its cycle, smooth and "
+                                "even (pads, supersaws). Sync: all together, for a punchy attack and a solid low end "
+                                "(basses, plucks); detuned copies then drift apart.");
+    voiceSpread.setTooltip ("Small fixed differences in pitch, cutoff and envelope times between the voices (and the "
+                            "unison copies), like the voices of an analog synth. 0 %: all identical.");
     filterKeyTrack.setTooltip ("How much the cutoff follows the note played: at 100 % it moves an octave with each octave, "
                                "so every note has the same tone. Middle C (C4) plays at the Cutoff knob's value.");
     ampEnvCurveMenu.setTooltip ("Linear: straight lines. Analog: falls fast right after the peak and then slows, like an "
@@ -142,19 +169,20 @@ NorthlightEditor::NorthlightEditor (NorthlightProcessor& p)
     delaySyncMenu.setTooltip ("Off: the Time knob sets the echo time. A note length: echoes on the beat, following the "
                               "tempo (the DAW's, or 120 BPM in the standalone app). Up to 2 s.");
 
-    for (auto* menu : { &waveMenu, &osc2WaveMenu, &ampEnvCurveMenu, &voiceModeMenu, &filterTypeMenu, &filterSlopeMenu,
+    for (auto* menu : { &waveMenu, &osc2WaveMenu, &ampEnvCurveMenu, &voiceModeMenu, &unisonPhaseMenu, &filterTypeMenu, &filterSlopeMenu,
                         &filterEnvCurveMenu,
                         &lfoShapeMenu, &lfoTargetMenu, &lfoSyncMenu, &delayModeMenu, &delaySyncMenu })
-        addAndMakeVisible (menu);
+        canvas.addAndMakeVisible (menu);
 
     for (auto* knob : { &pulseWidthKnob, &osc2PulseWidthKnob, &osc2Octave, &osc2Semi, &osc2Detune, &osc2Mix,
-                        &attack, &decay, &sustain, &release, &ampVelocity, &glide,
+                        &attack, &decay, &sustain, &release, &ampVelocity,
+                        &glide, &unisonVoices, &unisonDetune, &unisonWidth, &voiceSpread,
                         &cutoff, &resonance, &filterEnvAmount, &filterKeyTrack, &filterDrive, &filterVelocity,
                         &filterAttack, &filterDecay, &filterSustain, &filterRelease, &pitchEnvAmount, &pitchEnvDecay,
                         &lfoRateKnob, &lfoDepthKnob,
                         &bendRange, &vibRate, &chorusRate, &chorusDepth, &chorusMix,
                         &delayTime, &delayFeedback, &delayTone, &delayMix, &reverbSize, &reverbDamping, &reverbMix, &gain })
-        addAndMakeVisible (knob);
+        canvas.addAndMakeVisible (knob);
 
     // Pitch and mod wheels
     pitchWheel.setValue (p.getPitchWheel(), juce::dontSendNotification);
@@ -163,8 +191,8 @@ NorthlightEditor::NorthlightEditor (NorthlightProcessor& p)
     modWheel.onValueChange   = [this] { synthProcessor.setModWheelFromUI   ((int) modWheel.getValue()); };
     pitchWheel.setTooltip ("Pitch bend (range: Bend knob)");
     modWheel.setTooltip ("Vibrato amount (speed: Vib Rate knob)");
-    addAndMakeVisible (pitchWheel);
-    addAndMakeVisible (modWheel);
+    canvas.addAndMakeVisible (pitchWheel);
+    canvas.addAndMakeVisible (modWheel);
 
     // Keyboard
     using KB = juce::MidiKeyboardComponent;
@@ -177,12 +205,24 @@ NorthlightEditor::NorthlightEditor (NorthlightProcessor& p)
     keyboard.setColour (KB::keyDownOverlayColourId,       Theme::accent);
     keyboard.setColour (KB::mouseOverKeyOverlayColourId,  Theme::accent.withAlpha (0.3f));
     keyboard.setColour (KB::shadowColourId,               juce::Colours::transparentBlack);
-    addAndMakeVisible (keyboard);
+    canvas.addAndMakeVisible (keyboard);
 
     // Set after all children are added, so the knobs' text boxes also get the theme colours
     setLookAndFeel (&lookAndFeel);
 
-    setSize (editorW, editorH);
+    canvas.setBounds (0, 0, editorW, editorH);
+    layOutCanvas();
+
+    // Scalable window: drag the corner; the proportions stay. Starts at the size it last had.
+    // (Read first: setting the limits resizes the still empty window to the smallest size.)
+    const double scale = juce::jlimit (minScale, maxScale, (double) p.apvts.state.getProperty (scaleProperty, 1.0));
+    setResizable (true, true);
+    setResizeLimits (juce::roundToInt (editorW * minScale), juce::roundToInt (editorH * minScale),
+                     juce::roundToInt (editorW * maxScale), juce::roundToInt (editorH * maxScale));
+    getConstrainer()->setFixedAspectRatio ((double) editorW / (double) editorH);
+
+    setSize (juce::roundToInt (editorW * scale), juce::roundToInt (editorH * scale));
+    sizeRestored = true;
 
     // Standalone app: give the keyboard focus so the computer keyboard plays notes.
     // Not done in a DAW, where it would steal the host's keyboard shortcuts.
@@ -207,13 +247,13 @@ void NorthlightEditor::timerCallback()
     if (pulseWidthKnob.isEnabled() && ! juce::exactlyEqual (pulseWidthParam->load(), shownPulseWidth))
     {
         shownPulseWidth = pulseWidthParam->load();
-        repaint (waveDisplay);
+        canvas.repaint (waveDisplay);
     }
 
     if (osc2PulseWidthKnob.isEnabled() && ! juce::exactlyEqual (osc2PulseWidthParam->load(), shownOsc2PulseWidth))
     {
         shownOsc2PulseWidth = osc2PulseWidthParam->load();
-        repaint (osc2Display);
+        canvas.repaint (osc2Display);
     }
 
     // The host can change the preset too (program change, loading a project)
@@ -263,10 +303,15 @@ void NorthlightEditor::restoreKeyboardFocus()
 //==============================================================================
 void NorthlightEditor::paint (juce::Graphics& g)
 {
+    g.fillAll (Theme::background);   // the canvas covers it all (this only shows while resizing)
+}
+
+void NorthlightEditor::paintCanvas (juce::Graphics& g)
+{
     g.fillAll (Theme::background);
 
     // Header bar
-    auto headerArea = getLocalBounds().removeFromTop (headerH);
+    auto headerArea = canvas.getLocalBounds().removeFromTop (headerH);
     g.setColour (Theme::header);
     g.fillRect (headerArea);
     g.setColour (Theme::outline);
@@ -372,13 +417,24 @@ void NorthlightEditor::drawWaveform (juce::Graphics& g, juce::Rectangle<int> are
 }
 
 //==============================================================================
+// The window was resized: scale the canvas to fit, and remember the scale
 void NorthlightEditor::resized()
+{
+    const float scale = (float) getWidth() / (float) editorW;
+    canvas.setTransform (juce::AffineTransform::scale (scale));
+
+    if (sizeRestored)
+        synthProcessor.apvts.state.setProperty (scaleProperty, scale, nullptr);
+}
+
+// Lays out everything at the design size (once: scaling the window only changes the canvas's transform)
+void NorthlightEditor::layOutCanvas()
 {
     // Preset bar, centred in the header
     presetBar.setBounds (juce::Rectangle<int> (PresetBar::preferredWidth, PresetBar::preferredHeight)
-                             .withCentre ({ getWidth() / 2, headerH / 2 }));
+                             .withCentre ({ editorW / 2, headerH / 2 }));
 
-    auto area = getLocalBounds().withTrimmedTop (headerH).reduced (margin);
+    auto area = canvas.getLocalBounds().withTrimmedTop (headerH).reduced (margin);
 
     // Keyboard at the bottom, with the pitch and mod wheels to its left
     auto kb = area.removeFromBottom (keyboardH);
@@ -390,23 +446,26 @@ void NorthlightEditor::resized()
     keyboard.setKeyWidth ((float) kb.getWidth() / (float) numWhiteKeys);
     area.removeFromBottom (gap);
 
-    // Sections, three rows from left to right
+    // Sections, four rows from left to right
     auto row = area.removeFromTop (sectionH);
-    oscArea  = row.removeFromLeft (oscW);             row.removeFromLeft (gap);
-    osc2Area = row.removeFromLeft (sectionWidth (6)); row.removeFromLeft (gap);
-    envArea  = row.removeFromLeft (envW);             row.removeFromLeft (gap);
+    oscArea   = row.removeFromLeft (oscW);             row.removeFromLeft (gap);
+    osc2Area  = row.removeFromLeft (sectionWidth (6)); row.removeFromLeft (gap);
     voiceArea = row;
 
     area.removeFromTop (gap);
     row = area.removeFromTop (sectionH);
-    filterArea    = row.removeFromLeft (filterW);          row.removeFromLeft (gap);
+    envArea       = row.removeFromLeft (envW);             row.removeFromLeft (gap);
     filterEnvArea = row.removeFromLeft (filterEnvW);       row.removeFromLeft (gap);
-    lfoArea       = row;
+    pitchEnvArea  = row;
+
+    area.removeFromTop (gap);
+    row = area.removeFromTop (sectionH);
+    filterArea = row.removeFromLeft (filterW); row.removeFromLeft (gap);
+    lfoArea    = row;
 
     area.removeFromTop (gap);
     row = area.removeFromTop (sectionH);
     wheelsArea   = row.removeFromLeft (sectionWidth (2)); row.removeFromLeft (gap);
-    pitchEnvArea = row.removeFromLeft (sectionWidth (2)); row.removeFromLeft (gap);
     chorusArea = row.removeFromLeft (sectionWidth (3)); row.removeFromLeft (gap);
     delayArea  = row.removeFromLeft (delayW);           row.removeFromLeft (gap);
     reverbArea = row.removeFromLeft (sectionWidth (3)); row.removeFromLeft (gap);
@@ -462,11 +521,11 @@ void NorthlightEditor::resized()
     layoutMenus (env.removeFromLeft (menuW), { &ampEnvCurveMenu });
     layoutKnobs (env, { &attack, &decay, &sustain, &release, &ampVelocity });
 
-    // Voice: Mode menu, then Glide
+    // Voice: Mode and (unison) Phase menus, Glide, then the unison knobs (centred: it's the row's last section, which can be wider)
     auto voice = content (voiceArea);
-    voice = voice.withSizeKeepingCentre (menuW + knobW, voice.getHeight());
-    layoutMenus (voice.removeFromLeft (menuW), { &voiceModeMenu });
-    layoutKnobs (voice, { &glide });
+    voice = voice.withSizeKeepingCentre (menuW + 5 * knobW, voice.getHeight());
+    layoutMenus (voice.removeFromLeft (menuW), { &voiceModeMenu, &unisonPhaseMenu });
+    layoutKnobs (voice, { &glide, &unisonVoices, &unisonDetune, &unisonWidth, &voiceSpread });
     // Filter: Type and Slope menus on the left, then the knobs
     auto filterContent = content (filterArea);
     layoutMenus (filterContent.removeFromLeft (menuW), { &filterTypeMenu, &filterSlopeMenu });

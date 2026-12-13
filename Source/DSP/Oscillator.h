@@ -10,7 +10,11 @@
 class Oscillator
 {
 public:
-    void reset() noexcept { phase = 0.0; }
+    // Back to the start of a cycle, or to a given point in it (0..1): unison copies start at different points
+    void reset (double startPhase = 0.0) noexcept { phase = startPhase; }
+
+    // Unison copies playing Noise each need their own noise, or they'd add up to one louder noise
+    void setNoiseSeed (juce::int64 seed) noexcept { random.setSeed (seed); }
 
     // Output at the current phase, -1..+1.
     //   shape      : a Waveform::Type

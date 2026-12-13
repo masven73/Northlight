@@ -9,14 +9,19 @@ README.md has the user-facing guide and the file overview.
 - `Source/Parameters.h`: every parameter ID (`ParamID::`) and menu choice list (`Waveform`, `LfoShape`, `LfoTarget`).
   Always use these constants, never string literals or bare menu indices.
 - `Source/PluginProcessor`: parameter layout and the audio entry point.
-- `Source/DSP/`: sound generation (`NorthlightSynthesiser`, `SynthVoice`, `Oscillator`, `Lfo`, `Envelope`, which is
-  `juce::ADSR` for the Linear curve and `AnalogEnvelope` for the Analog one).
+- `Source/DSP/`: sound generation (`NorthlightSynthesiser`, `SynthVoice`, `Oscillator`, `Lfo`, `Svf` (the filter: JUCE's
+  TPT state-variable math, with coefficients shared between filters), `Envelope`, which is `juce::ADSR` for the
+  Linear curve and `AnalogEnvelope` for the Analog one). A `SynthVoice` plays up to 8 unison copies (oscillators +
+  filter each) into a stereo voice buffer; with one copy it's bit-identical to 1.2.0. Voice Spread offsets are drawn
+  once from the voice's index (reproducible).
   `NorthlightSynthesiser` (a `juce::Synthesiser`) does the voice modes: Poly is JUCE's own note handling;
   Mono/Legato use voice 0 with a note stack and pass a `SynthVoice::NoteStart` (continue/retrigger/glide)
   before `startVoice()`. Glide lives in the voice. Effects go in `DSP/Effects/` (`Chorus`, `Delay`, `Reverb`).
   `EffectChain` owns them, reads their parameters, runs them in order (chorus → delay → reverb) from `processBlock`
   after the synth and before Gain, and sums their tails for `getTailLengthSeconds()`. A new effect is added there.
 - `Source/GUI/`: the editor and its components (`PresetBar`, `Knob`, `Menu`, `Wheel`, `DarkLookAndFeel`).
+  The editor lays everything out at a fixed design size on a canvas component and scales the canvas to the window
+  (resizable, fixed aspect ratio; the scale is the `editorScale` property of the plugin state, never in presets).
 - `Source/Presets/`: `PresetManager` (load/save) and `FactoryPresets.cpp` (built-in presets).
 - `Resources/`: the standalone app icon (`Northlight.ico`, compiled in by `Northlight.rc`), drawn by `MakeIcon.ps1`:
   edit and rerun the script instead of editing the .ico.
@@ -117,6 +122,9 @@ that links the same Northlight library as the plugin. Tests live in `Tests/`, on
   reported delay tail).
 - `EnvelopeTests.cpp`: `AnalogEnvelope` (stage timing, Polysix-like curve, no jumps), `Envelope` (Linear = `juce::ADSR`
   sample for sample, a curve change waits for silence), and in the synth: Analog amp/filter curves and Key Track.
+- `UnisonTests.cpp`: Unison (one copy = mono and unaffected by Detune/Width, detune in cents, width, loudness,
+  Voices changes wait for the next note, Legato without clicks, a full chord) and Voice Spread (range, reproducible);
+  prints the CPU load of the worst case (16 notes x 8 copies) and checks it in Release builds.
 - `RenderTool.cpp` is not a test: `Northlight_Tests.exe --render <preset|init> <file.mid> <out.wav> [paramID=value ...]`
   plays a MIDI file through a preset (.xml or .vstpreset) into a 48 kHz WAV, for comparing with recordings.
 

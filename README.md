@@ -43,9 +43,11 @@ To check that a download is complete and unchanged, compare it with `SHA256SUMS.
 or `Get-FileHash <file>.zip` in PowerShell (Windows) and compare the number with the file's line.
 
 ## Controls
-The window has three rows of panels: the sound source (Osc 1, Osc 2, Amp Envelope, Voice), its shaping
-(Filter, Filter Envelope, LFO), and the wheels, pitch envelope, effects and output (Wheels, Pitch Envelope, Chorus,
+The window has four rows of panels: the sound sources (Osc 1, Osc 2, Voice with Unison), the envelopes
+(Amp Envelope, Filter Envelope, Pitch Envelope), the filter and LFO, and the wheels, effects and output (Wheels, Chorus,
 Delay, Reverb, Output). The Wheels panel sits right above the on-screen pitch and mod wheels it sets up.
+Drag the window's corner to make it bigger or smaller (60 to 160 %); everything scales together, and a DAW project
+remembers the size.
 The effects run in that order after the synth: chorus → delay → reverb → Gain.
 
 ### Osc 1
@@ -86,6 +88,22 @@ How notes are played.
     Play overlapping notes for slides, separate notes for plucks: the classic acid bass line technique.
 - **Glide**: Off up to 2 s. The time the pitch takes to slide to a new note, the same for any interval.
   In Poly each voice slides from the note it played last, so chords slide into the next chord.
+- **Voices** (unison): how many copies of the oscillators each note plays, Off (one) to 8. Each copy has its own
+  filter. More copies sound thicker and, with Width, wider; the level stays about the same. Works in every Mode
+  (in Mono it's the classic "unison" of an analog polysynth: all voices on one note). A change applies from the next
+  note. Up to 16 notes still play at once.
+- **Detune**: 0–50 cents. The copies are spread evenly in pitch, the outermost this far below and above the note.
+  A few cents give a slow, warm movement; 15–30 cents a supersaw. Only with 2 or more Voices.
+- **Width**: 0–100 %. How far the copies are spread across the stereo field (neighbours in pitch go to opposite
+  sides). 0 % keeps them in the centre. Only with 2 or more Voices.
+- **Phase** (menu under Mode): how the unison copies start each note. **Random** (the default): each somewhere in
+  its cycle, for an even, smooth sound (pads, supersaws). **Sync**: all together, so they add up at the attack and in
+  the low end: punchier, for basses and plucks (detuned copies then drift apart, a short "whoosh"). Random can thin
+  out a bass, because copies at nearly the same pitch partly cancel each other's low end. Only with 2 or more Voices.
+- **Spread**: 0–100 %. Voice spread: small fixed differences between the voices, and between the unison copies,
+  like the voices of an analog synth: pitch (up to ±15 cents at 100 %), cutoff (up to ±half an octave) and
+  envelope times (up to ±25 %). A little (10–20 %) makes chords and unison sound alive; at 0 % every voice is
+  identical, as before 1.3.0. The differences are the same every time you play.
 
 ### Filter
 A resonant filter (12 or 24 dB per octave), with drive in front of it.
@@ -251,12 +269,13 @@ A Visual Studio 2026 solution for Windows, and a CMake build for Linux and macOS
   - `PluginProcessor`: defines the parameters and runs the synth
   - `DSP/`: the sound. `NorthlightSynthesiser` hands notes to the voices (Poly, Mono, Legato);
     `SynthVoice` is one playing note (oscillators, filter, envelopes, modulation, glide),
-    built from `Oscillator.h`, `Lfo.h` and `Envelope.h` (Linear or `AnalogEnvelope.h` curves); `Effects/` has the effects after the synth (`Chorus`, `Delay`,
+    built from `Oscillator.h`, `Lfo.h`, `Svf.h` (the filter) and `Envelope.h` (Linear or `AnalogEnvelope.h` curves);
+    with Unison it plays several copies of its oscillators and filter; `Effects/` has the effects after the synth (`Chorus`, `Delay`,
     `Reverb`) and `EffectChain`, which runs them in order and reads their parameters
   - `GUI/`: the window. `PluginEditor` lays out the panels; `PresetBar`, `Knob`, `Menu` and `Wheel` are its parts;
     `DarkLookAndFeel.h` has the colours and knob drawing
   - `Presets/`: `PresetManager` loads and saves presets; `FactoryPresets.cpp` holds the built-in ones
-- `Tests/`: the unit tests (presets, saved state, oscillator, LFO, envelopes, voice modes and glide, filter, key tracking, amp velocity, pitch envelope, tempo sync, chorus, delay and reverb), and `RenderTool`, which plays a MIDI file through a preset into a WAV file (see Tests)
+- `Tests/`: the unit tests (presets, saved state, oscillator, LFO, envelopes, voice modes and glide, unison and voice spread, filter, key tracking, amp velocity, pitch envelope, tempo sync, chorus, delay and reverb), and `RenderTool`, which plays a MIDI file through a preset into a WAV file (see Tests)
 - `docs/`: pictures: `screenshot.png` for this README, `icon.png`, and `social.png`, the GitHub social preview
 - `Resources/`: the standalone app's icon: `Northlight.ico`, built into the .exe by `Northlight.rc`, and `MakeIcon.ps1`,
   which draws it (run `powershell -ExecutionPolicy Bypass -File Resources\MakeIcon.ps1` after changing the drawing)
@@ -328,7 +347,7 @@ The plugin and app are in `build/Northlight_artefacts/Release/`:
 ## Tests
 The solution also builds `bin/<Config>/Tests/Northlight_Tests.exe`. Run it after a change: it checks every
 factory preset (values in range, renders without blowing up, clipping or hanging notes), saving and loading
-presets and plugin state, the oscillator, LFO, envelope curves and effects, the voice modes and glide, the filter types, drive, velocity and key tracking, amp velocity, the pitch envelope and tempo sync. "ALL TESTS PASSED" and exit code 0 means everything passed.
+presets and plugin state, the oscillator, LFO, envelope curves and effects, the voice modes and glide, unison and voice spread, the filter types, drive, velocity and key tracking, amp velocity, the pitch envelope and tempo sync. "ALL TESTS PASSED" and exit code 0 means everything passed.
 Pass a category to run only part of it: `Northlight_Tests.exe Presets` (or `State`, `DSP`, `Voice`).
 
 The same program renders a MIDI file through a preset into a 48 kHz WAV file, to listen to a sound or compare it

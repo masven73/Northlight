@@ -1,10 +1,10 @@
 #pragma once
 
 #include <juce_audio_utils/juce_audio_utils.h>
-#include <juce_dsp/juce_dsp.h>
 #include "DSP/Oscillator.h"
 #include "DSP/Lfo.h"
 #include "DSP/Envelope.h"
+#include "DSP/Svf.h"
 
 //==============================================================================
 // A "sound" that every voice can play. Applies to all notes and MIDI channels.
@@ -17,12 +17,20 @@ struct SynthSound : public juce::SynthesiserSound
 //==============================================================================
 // One voice = one playing note. NorthlightSynthesiser distributes notes across the voices.
 //
-// Signal path per sample: Osc 1 + Osc 2 (crossfaded by Mix) -> velocity -> drive -> filter (12 or 24 dB) -> amp envelope.
+// Signal path per sample, for each unison copy: Osc 1 + Osc 2 (crossfaded by Mix) -> velocity -> drive
+// -> filter (12 or 24 dB) -> panned into left and right. Then the copies' sum -> amp envelope.
+// With Unison Voices at 1 there is one copy in the centre: the voice is mono, as before 1.3.0.
 // The LFO, filter envelope, key tracking, velocity, pitch wheel, vibrato, glide and pitch envelope modulate along the way.
+//
+// Voice Spread gives every voice (and every copy) small fixed offsets in pitch, cutoff and envelope times, drawn
+// once from the voice's index: like the slightly different voices of an analog synth, and the same on every run.
 class SynthVoice : public juce::SynthesiserVoice
 {
 public:
-    SynthVoice (juce::AudioProcessorValueTreeState& state, const float& modWheelSource, const double& tempoSource);
+    SynthVoice (juce::AudioProcessorValueTreeState& state, const float& modWheelSource, const double& tempoSource,
+                int voiceIndex);
+
+    static constexpr int maxUnison = 8;
 
     void prepare (double sampleRate, int maxBlockSize);
 
@@ -57,9 +65,12 @@ public:
 private:
     void updateParameters();
     void renderDeclickOnly (juce::AudioBuffer<float>& output, int startSample, int numSamples);
+    void addToOutput (juce::AudioBuffer<float>& output, int startSample, int numSamples);
     void startGlide (int midiNote, bool allowGlide);
     float getCutoffTarget() const;
     float getLevel (float velocity) const;
+    void setUpUnison();
+    void updateCopyOffsets (float detuneSemitones, float spread);
 
     // Drive: soft saturation, tanh (g x) / tanh (g). As g goes to 0 this becomes x itself, so the knob fades in
     // from a clean signal; a full-level peak (x = 1) stays at 1 whatever the drive, so it thickens rather than boosts.
@@ -88,6 +99,11 @@ private:
 
     // Vibrato depth with the mod wheel fully up: +/- half a semitone (50 cents)
     static constexpr float maxVibratoSemitones = 0.5f;
+
+    // Voice Spread at 100 %: the largest offsets a voice or copy can get
+    static constexpr float maxSpreadSemitones = 0.15f;   // pitch, +/- 15 cents
+    static constexpr float maxSpreadOctaves   = 0.5f;    // cutoff, +/- half an octave
+    static constexpr float maxSpreadEnvTime   = 0.25f;   // envelope times, +/- 25 %
 
     // Parameters (owned by the processor's AudioProcessorValueTreeState)
     std::atomic<float>* wave            = nullptr;
@@ -127,12 +143,39 @@ private:
     std::atomic<float>* ampEnvCurve     = nullptr;
     std::atomic<float>* filterEnvCurve  = nullptr;
     std::atomic<float>* filterKeyTrack  = nullptr;
+    std::atomic<float>* unisonVoices    = nullptr;
+    std::atomic<float>* unisonDetune    = nullptr;
+    std::atomic<float>* unisonWidth     = nullptr;
+    std::atomic<float>* voiceSpread     = nullptr;
+    std::atomic<float>* unisonPhase     = nullptr;
 
     const float& modWheel;   // owned by NorthlightSynthesiser
     const double& tempo;     // BPM, owned by NorthlightSynthesiser
 
-    // Oscillators
-    Oscillator osc1, osc2;
+    // Unison copies: each has its own oscillators and filter. Copy 0 alone is the classic voice.
+    struct Copy
+    {
+        Oscillator osc1, osc2;
+        Svf stage1, stage2;           // the filter: stage 2 only adds to it at 24 dB
+        float detuneSlot  = 0.0f;     // -1..+1: where this copy sits in the Detune spread
+        float panSlot     = 0.0f;     // -1..+1: where it sits in the stereo spread (times Width)
+        float spreadPitch = 0.0f;     // -1..+1, fixed: its Voice Spread offsets
+        float spreadCutoff = 0.0f;
+        double pitchRatio = 1.0;      // frequency ratio from Detune and Spread (updated every block)
+        float  cutoffRatio = 1.0f;    // cutoff ratio from Spread
+        SvfCoefficients coeffs1, coeffs2;
+    };
+
+    std::array<Copy, maxUnison> copies;
+    int   numCopies  = 1;              // copies playing the current note (Unison Voices, set when a note starts)
+    float copyGain   = 1.0f;           // 1/sqrt (copies): about the same loudness with any number of copies
+    float spreadEnv  = 0.0f;           // -1..+1, fixed: this voice's Voice Spread envelope-time offset
+    juce::Random random;               // start phases of unison copies (seeded from the voice index: reproducible)
+    juce::SmoothedValue<float> smoothedWidth;
+    juce::SmoothedValue<float> smoothedDetune;   // semitones from the centre to the outermost copy
+    juce::SmoothedValue<float> smoothedSpread;   // 0..1
+
+    // Oscillators (shared settings; each copy has its own oscillators)
     int    waveform1 = Waveform::saw, waveform2 = Waveform::saw;
     double width1    = 0.5,           width2    = 0.5;   // pulse widths, 0..1 of a cycle
     double osc2Ratio = 1.0;                              // Osc 2 frequency relative to Osc 1
@@ -142,10 +185,10 @@ private:
     Envelope ampEnv;          // amplitude
     Envelope filterEnv;       // filter cutoff
     juce::SmoothedValue<float, juce::ValueSmoothingTypes::Multiplicative> smoothedCutoff { 5000.0f };
-    juce::dsp::StateVariableTPTFilter<float> filter;
-    juce::dsp::StateVariableTPTFilter<float> filter2;   // the second stage of the 24 dB slope (flat: no resonance peak)
     juce::SmoothedValue<float> smoothedSlope;            // 0 = 12 dB, 1 = 24 dB: switching crossfades the stages
-    int   activeFilterType = -1;      // FilterType the filter is set to (-1: not yet)
+    Svf::Type svfType = Svf::Type::lowPass;
+    bool  bandPass    = false;
+    float filterResonance = 0.707f;
     float noteVelocity     = 1.0f;    // 0..1, for Velocity -> cutoff (a legato note keeps its phrase's velocity)
     juce::SmoothedValue<float> smoothedDrive;
     juce::SmoothedValue<float> smoothedKeyTrack;         // 0..1: how much the cutoff follows the note
@@ -172,8 +215,8 @@ private:
 
     // De-click: when a sounding note is cut off without its release (its voice is taken for a new note, or a hard
     // stop), the level it had fades out over a few milliseconds instead of jumping to 0, which would crackle
-    float lastOutput    = 0.0f;   // the last sample this voice produced
-    float declickOffset = 0.0f;   // what is still fading out, added to the output
+    std::array<float, 2> lastOutput    {};   // the last sample this voice produced, left and right
+    std::array<float, 2> declickOffset {};   // what is still fading out, added to the output
     float declickCoeff  = 0.0f;
     juce::AudioBuffer<float> voiceBuffer;
 

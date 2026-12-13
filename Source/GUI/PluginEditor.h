@@ -19,7 +19,17 @@ public:
     void resized() override;
 
 private:
+    // Everything is laid out at the design size (designWidth x designHeight) on this canvas, which is then
+    // scaled to the window: dragging the window's corner makes everything bigger or smaller together.
+    struct Canvas : public juce::Component
+    {
+        std::function<void (juce::Graphics&)> onPaint;
+        void paint (juce::Graphics& g) override { if (onPaint) onPaint (g); }
+    };
+
     void timerCallback() override;
+    void layOutCanvas();
+    void paintCanvas (juce::Graphics&);
     void parentHierarchyChanged() override;
     void restoreKeyboardFocus();
     void updateDimmedKnobs();
@@ -29,6 +39,7 @@ private:
     DarkLookAndFeel lookAndFeel;   // first: must outlive all components
 
     NorthlightProcessor& synthProcessor;
+    Canvas canvas;
     juce::TooltipWindow tooltipWindow { this, 600 };   // shows setTooltip() texts on hover
 
     PresetBar presetBar;   // in the header
@@ -47,8 +58,8 @@ private:
 
     Menu ampEnvCurveMenu;
     Knob attack, decay, sustain, release, ampVelocity;
-    Menu voiceModeMenu;
-    Knob glide;
+    Menu voiceModeMenu, unisonPhaseMenu;
+    Knob glide, unisonVoices, unisonDetune, unisonWidth, voiceSpread;
 
     Menu filterTypeMenu, filterSlopeMenu;
     Knob cutoff, resonance, filterEnvAmount, filterKeyTrack, filterDrive, filterVelocity;
@@ -69,6 +80,7 @@ private:
     juce::MidiKeyboardComponent keyboard;
 
     const bool isStandalone;
+    bool sizeRestored = false;   // the window has its saved size: from now on, resizing saves the scale
     int focusCountdown = 0;   // timer ticks until the keyboard grabs focus (standalone only)
 
     juce::Rectangle<int> oscArea, osc2Area, envArea, voiceArea;

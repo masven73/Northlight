@@ -91,6 +91,13 @@ namespace ParamID
     inline constexpr const char* ampEnvCurve    = "ampEnvCurve";
     inline constexpr const char* filterEnvCurve = "filterEnvCurve";
     inline constexpr const char* filterKeyTrack = "filterKeyTrack";
+
+    // Unison and voice spread (added in 1.3.0)
+    inline constexpr const char* unisonVoices   = "unisonVoices";
+    inline constexpr const char* unisonDetune   = "unisonDetune";
+    inline constexpr const char* unisonWidth    = "unisonWidth";
+    inline constexpr const char* voiceSpread    = "voiceSpread";
+    inline constexpr const char* unisonPhase    = "unisonPhase";
 }
 
 //==============================================================================
@@ -154,6 +161,14 @@ struct EnvCurve
 {
     enum Type : int { linear, analog, count };
     static inline const juce::StringArray names { "Linear", "Analog" };
+};
+
+// How unison copies start a note: Random (each somewhere in its cycle: smooth, for pads and supersaws)
+// or Sync (all together: a punchy attack and a solid low end, for basses and plucks)
+struct UnisonPhase
+{
+    enum Type : int { random, sync, count };
+    static inline const juce::StringArray names { "Random", "Sync" };
 };
 
 // Tempo sync for the LFO and Delay: Off (their Rate / Time knob applies), or a note length at the host's tempo.

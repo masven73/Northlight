@@ -9,7 +9,7 @@ NorthlightProcessor::NorthlightProcessor()
     gain = getRawParameter (apvts, ParamID::gain);
 
     for (int i = 0; i < numVoices; ++i)
-        synth.addVoice (new SynthVoice (apvts, synth.getModWheel(), synth.getTempo()));
+        synth.addVoice (new SynthVoice (apvts, synth.getModWheel(), synth.getTempo(), i));
 
     synth.addSound (new SynthSound());
 }
@@ -29,6 +29,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout NorthlightProcessor::createP
     jassert (FilterType::names.size() == FilterType::count);
     jassert (FilterSlope::names.size() == FilterSlope::count);
     jassert (EnvCurve::names.size() == EnvCurve::count);
+    jassert (UnisonPhase::names.size() == UnisonPhase::count);
 
     // Readable value text (shown in the GUI and in the DAW), plus parsing of typed-in text
     const auto percentAttributes = AudioParameterFloatAttributes()
@@ -261,6 +262,29 @@ juce::AudioProcessorValueTreeState::ParameterLayout NorthlightProcessor::createP
 
     // Key Track: how much the cutoff follows the played note (100 % = exactly, 0 = not at all, as before)
     addPercent (ParamID::filterKeyTrack, 4, "Filter Key Track", 0.0f);
+
+    // Unison: copies of the oscillators (and filter) per note. 1 by default: off, as before.
+    // Detune and Width only act with 2 or more copies, so their defaults are set to sound good straight away.
+    layout.add (std::make_unique<AudioParameterInt> (ParameterID { ParamID::unisonVoices, 4 }, "Unison Voices", 1, 8, 1,
+                                                      AudioParameterIntAttributes()
+                                                          .withStringFromValueFunction ([] (int v, int)
+                                                          {
+                                                              return v <= 1 ? String ("Off") : String (v);
+                                                          })));
+    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::unisonDetune, 4 }, "Unison Detune",
+                                                        NormalisableRange<float> (0.0f, 50.0f, 0.1f, 0.5f), 15.0f,
+                                                        AudioParameterFloatAttributes()
+                                                            .withStringFromValueFunction ([] (float v, int)
+                                                            {
+                                                                return String (v, 1) + " ct";
+                                                            })));
+    addPercent (ParamID::unisonWidth, 4, "Unison Width", 0.5f);
+    layout.add (std::make_unique<AudioParameterChoice> (ParameterID { ParamID::unisonPhase, 4 }, "Unison Phase",
+                                                         UnisonPhase::names, UnisonPhase::random));
+
+    // Voice Spread: small fixed differences between the voices (and unison copies), like an analog synth's.
+    // 0 by default: every voice identical, as before.
+    addPercent (ParamID::voiceSpread, 4, "Voice Spread", 0.0f);
     return layout;
 }
 

@@ -57,6 +57,7 @@
     <ClInclude Include="Source\DSP\Lfo.h" />
     <ClInclude Include="Source\DSP\AnalogEnvelope.h" />
     <ClInclude Include="Source\DSP\Envelope.h" />
+    <ClInclude Include="Source\DSP\Svf.h" />
     <ClCompile Include="Source\DSP\Effects\Chorus.cpp" />
     <ClInclude Include="Source\DSP\Effects\Chorus.h" />
     <ClCompile Include="Source\DSP\Effects\Delay.cpp" />

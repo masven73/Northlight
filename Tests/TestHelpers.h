@@ -168,7 +168,7 @@ namespace TestHelpers
         }
     };
 
-    // Plays notes through the processor and records the left channel
+    // Plays notes through the processor and records the left channel (and the right one, in 'right')
     struct Recorder : Recording
     {
         explicit Recorder (NorthlightProcessor& p) : processor (p) {}
@@ -187,10 +187,12 @@ namespace TestHelpers
                 processor.processBlock (buffer, midi);
                 midi.clear();
                 samples.insert (samples.end(), buffer.getReadPointer (0), buffer.getReadPointer (0) + n);
+                right.samples.insert (right.samples.end(), buffer.getReadPointer (1), buffer.getReadPointer (1) + n);
             }
             return start;
         }
 
         NorthlightProcessor& processor;
+        Recording right;
     };
 }
