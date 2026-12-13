@@ -111,7 +111,8 @@ that links the same Northlight library as the plugin. Tests live in `Tests/`, on
   no click when switched), Drive (harmonics, fades in from clean, no level boost) and Velocity -> cutoff.
 - `TestHelpers.h` has `Recorder` (plays notes through the processor, records) and `Recording` (pitch, tone level,
   peak and click measurements) for tests that listen to the output.
-- `ChorusTests.cpp`: `Chorus` on its own (mix 0 untouched, delay, stereo width, tail) and in the synth.
+- `ChorusTests.cpp`: `Chorus` on its own (mix 0 untouched, delay, stereo width, tail), the I/II/I+II modes (sweep rate and
+  range, knobs ignored, opposite wet polarity L/R, duller wet, mode switch without clicks, tail) and in the synth.
 - `DelayTests.cpp`: `Delay` (mix 0 untouched, echo timing, feedback, ping-pong, Tone, stability, tail, smooth time changes).
 - `ReverbTests.cpp`: `Reverb` (mix 0 untouched, width, Size, no runaway, tail, Size 50 % identical to 1.0.0,
   level about constant across Size/Damping) and `EffectChain` (reported tail, Mix 0 changes nothing).
@@ -124,7 +125,8 @@ that links the same Northlight library as the plugin. Tests live in `Tests/`, on
   sample for sample, a curve change waits for silence), and in the synth: Analog amp/filter curves and Key Track.
 - `UnisonTests.cpp`: Unison (one copy = mono and unaffected by Detune/Width, detune in cents, width, loudness,
   Voices changes wait for the next note, Legato without clicks, a full chord) and Voice Spread (range, reproducible);
-  prints the CPU load of the worst case (16 notes x 8 copies) and checks it in Release builds.
+  prints the CPU load of the worst case (16 notes x 8 copies) and checks it in Release builds
+  (under 50 % of a core; in the GitHub build, whose shared machines are slower, only under 100 %).
 - `RenderTool.cpp` is not a test: `Northlight_Tests.exe --render <preset|init> <file.mid> <out.wav> [paramID=value ...]`
   plays a MIDI file through a preset (.xml or .vstpreset) into a 48 kHz WAV, for comparing with recordings.
 

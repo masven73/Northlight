@@ -44,8 +44,8 @@ or `Get-FileHash <file>.zip` in PowerShell (Windows) and compare the number with
 
 ## Controls
 The window has four rows of panels: the sound sources (Osc 1, Osc 2, Voice with Unison), the envelopes
-(Amp Envelope, Filter Envelope, Pitch Envelope), the filter and LFO, and the wheels, effects and output (Wheels, Chorus,
-Delay, Reverb, Output). The Wheels panel sits right above the on-screen pitch and mod wheels it sets up.
+(Amp Envelope, Filter Envelope, Pitch Envelope), the filter, LFO and Output, and the wheels and effects (Wheels, Chorus,
+Delay, Reverb). The Wheels panel sits right above the on-screen pitch and mod wheels it sets up.
 Drag the window's corner to make it bigger or smaller (60 to 160 %); everything scales together, and a DAW project
 remembers the size.
 The effects run in that order after the synth: chorus → delay → reverb → Gain.
@@ -160,10 +160,19 @@ A low-frequency oscillator that restarts with every note.
 - **Vib Rate**: vibrato speed for the mod wheel, 1–12 Hz.
 
 ### Chorus
-A stereo chorus: it mixes in a copy delayed by 2–12 ms, with the delay swept by a slow LFO.
-The left and right sides sweep in opposite directions, which makes the sound wide.
-- **Rate**: sweep speed, 0.1–5 Hz.
-- **Depth**: how far the delay sweeps. 0 % gives a fixed delay (no movement).
+A stereo chorus: it mixes in a copy delayed by a few milliseconds, with the delay swept by an LFO.
+- **Mode**: Classic, I, II or I+II.
+  - **Classic** (the default): the delay sweeps over 2–12 ms with a sine LFO, set by Rate and Depth. The left and
+    right sides sweep in opposite directions, which makes the sound wide.
+  - **I**, **II** and **I+II** are modelled on the Roland Juno-60's chorus buttons: one delayed copy, swept by
+    a triangle LFO, added on the left and subtracted on the right, so the sound is wide and the mono sum stays dry.
+    The delayed copy is a little darker and softer, like the bucket-brigade chip of the original.
+    I is a slow, gentle sweep (0.5 Hz over 1.7–5.4 ms), II a faster, deeper-sounding one (0.86 Hz),
+    and I+II (both buttons pressed) a fast, shallow shimmer (9.75 Hz over 3.3–3.7 ms).
+    Rate and Depth are fixed in these modes (dimmed); Mix still applies, and 50 % is the original's blend.
+  Changing the mode while playing crossfades, so it doesn't click.
+- **Rate**: sweep speed in Classic, 0.1–5 Hz.
+- **Depth**: how far the delay sweeps in Classic. 0 % gives a fixed delay (no movement).
 - **Mix**: 0 % turns the chorus off, around 50 % is the classic chorus sound, 100 % is only the
   delayed copy (pitch wobble without the dry sound).
 

@@ -173,7 +173,7 @@ void SynthVoice::setUpUnison()
 {
     numCopies = juce::jlimit (1, maxUnison, (int) unisonVoices->load());
     copyGain  = 1.0f / std::sqrt ((float) numCopies);
-    const bool inSync = numCopies == 1 || (int) unisonPhase->load() == UnisonPhase::sync;
+    const bool inSync = numCopies == 1 || (int) unisonPhase->load() == UnisonPhase::synced;
 
     for (int k = 0; k < numCopies; ++k)
     {

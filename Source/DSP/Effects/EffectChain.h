@@ -39,6 +39,7 @@ private:
     std::atomic<float>* chorusRate    = nullptr;
     std::atomic<float>* chorusDepth   = nullptr;
     std::atomic<float>* chorusMix     = nullptr;
+    std::atomic<float>* chorusMode    = nullptr;
     std::atomic<float>* delayMode     = nullptr;
     std::atomic<float>* delayTime     = nullptr;
     std::atomic<float>* delayFeedback = nullptr;

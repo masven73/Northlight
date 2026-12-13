@@ -70,6 +70,7 @@ private:
     Knob lfoRateKnob, lfoDepthKnob;
 
     Knob bendRange, vibRate;
+    Menu chorusModeMenu;
     Knob chorusRate, chorusDepth, chorusMix;
     Menu delayModeMenu, delaySyncMenu;
     Knob delayTime, delayFeedback, delayTone, delayMix;

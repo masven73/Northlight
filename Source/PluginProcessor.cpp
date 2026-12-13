@@ -30,6 +30,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout NorthlightProcessor::createP
     jassert (FilterSlope::names.size() == FilterSlope::count);
     jassert (EnvCurve::names.size() == EnvCurve::count);
     jassert (UnisonPhase::names.size() == UnisonPhase::count);
+    jassert (ChorusMode::names.size() == ChorusMode::count);
 
     // Readable value text (shown in the GUI and in the DAW), plus parsing of typed-in text
     const auto percentAttributes = AudioParameterFloatAttributes()
@@ -281,6 +282,10 @@ juce::AudioProcessorValueTreeState::ParameterLayout NorthlightProcessor::createP
     addPercent (ParamID::unisonWidth, 4, "Unison Width", 0.5f);
     layout.add (std::make_unique<AudioParameterChoice> (ParameterID { ParamID::unisonPhase, 4 }, "Unison Phase",
                                                          UnisonPhase::names, UnisonPhase::random));
+
+    // Chorus mode: Classic by default, the chorus as before
+    layout.add (std::make_unique<AudioParameterChoice> (ParameterID { ParamID::chorusMode, 4 }, "Chorus Mode",
+                                                         ChorusMode::names, ChorusMode::classic));
 
     // Voice Spread: small fixed differences between the voices (and unison copies), like an analog synth's.
     // 0 by default: every voice identical, as before.

@@ -24,24 +24,25 @@ namespace
     constexpr int menuW = knobW + 20;
     constexpr int menuSectionWidth (int numKnobs) { return menuW + sectionWidth (numKnobs); }
 
-    // Four rows of sections: the sound sources, the envelopes, filter and LFO, then wheels, effects and output.
+    // Four rows of sections: the sound sources, the envelopes, filter, LFO and output, then wheels and effects.
     //   Osc 1 (picture + Width) | Osc 2 (picture + Width + 4) | Voice (menu + Glide + Unison Voices, Detune, Width, Spread)
     //   Amp Envelope (menu + 4 + Velocity) | Filter Envelope (menu + 4) | Pitch Envelope (2)
-    //   Filter (menus + 6) | LFO (menus + sync menu + 2)
-    //   Wheels (2) | Chorus (3) | Delay (menu + 4) | Reverb (3) | Output (1)
+    //   Filter (menus + 6) | LFO (menus + sync menu + 2) | Output (1)
+    //   Wheels (2) | Chorus (menu + 3) | Delay (menus + 4) | Reverb (3)
     // Wheels sits above the on-screen pitch and mod wheels it sets up.
-    // The longest row sets the width; the last section of each row takes what's left.
+    // The longest row sets the width; the last section of each row (LFO in the third) takes what's left.
     constexpr int oscW    = sectionWidth (2);   // waveform picture/menu + Width knob
     constexpr int filterW = menuSectionWidth (6);   // type and slope menus + Cutoff, Resonance, Env Amount, Key Track, Drive, Velocity
     constexpr int envW    = menuSectionWidth (5);   // curve menu + Attack, Decay, Sustain, Release, Velocity
     constexpr int filterEnvW = menuSectionWidth (4);   // curve menu + Attack, Decay, Sustain, Release
     constexpr int lfoW    = menuSectionWidth (2) + menuW;   // shape/target menus + sync menu + Rate + Depth
     constexpr int delayW  = menuSectionWidth (4);   // mode menu + Time, Feedback, Tone, Mix
+    constexpr int chorusW = menuSectionWidth (3);   // mode menu + Rate, Depth, Mix
     constexpr int voiceW  = menuSectionWidth (5);   // mode menu + Glide, Voices, Detune, Width, Spread
     constexpr int row1W = oscW + sectionWidth (6) + voiceW + 2 * gap;
     constexpr int row2W = envW + filterEnvW + sectionWidth (2) + 2 * gap;
-    constexpr int row3W = filterW + lfoW + gap;
-    constexpr int row4W = sectionWidth (2) + sectionWidth (3) + delayW + sectionWidth (3) + sectionWidth (1) + 4 * gap;
+    constexpr int row3W = filterW + lfoW + sectionWidth (1) + 2 * gap;
+    constexpr int row4W = sectionWidth (2) + chorusW + delayW + sectionWidth (3) + 3 * gap;
     constexpr int rowW = juce::jmax (row1W, row2W, row3W, row4W);
     constexpr int numRows = 4;
 
@@ -75,12 +76,12 @@ NorthlightEditor::NorthlightEditor (NorthlightProcessor& p)
       release            (p.apvts, ParamID::release,        "Release"),
       ampVelocity        (p.apvts, ParamID::ampVelocity,    "Velocity"),
       voiceModeMenu      (p.apvts, ParamID::voiceMode,      "Mode"),
+      unisonPhaseMenu    (p.apvts, ParamID::unisonPhase,    "Phase"),
       glide              (p.apvts, ParamID::glide,          "Glide"),
       unisonVoices       (p.apvts, ParamID::unisonVoices,   "Voices"),
       unisonDetune       (p.apvts, ParamID::unisonDetune,   "Detune"),
       unisonWidth        (p.apvts, ParamID::unisonWidth,    "Width"),
       voiceSpread        (p.apvts, ParamID::voiceSpread,    "Spread"),
-      unisonPhaseMenu    (p.apvts, ParamID::unisonPhase,    "Phase"),
       filterTypeMenu     (p.apvts, ParamID::filterType,     "Type"),
       filterSlopeMenu    (p.apvts, ParamID::filterSlope,    "Slope"),
       cutoff             (p.apvts, ParamID::cutoff,         "Cutoff"),
@@ -103,6 +104,7 @@ NorthlightEditor::NorthlightEditor (NorthlightProcessor& p)
       lfoDepthKnob       (p.apvts, ParamID::lfoDepth,       "Depth"),
       bendRange          (p.apvts, ParamID::bendRange,      "Bend"),
       vibRate            (p.apvts, ParamID::vibRate,        "Vib Rate"),
+      chorusModeMenu     (p.apvts, ParamID::chorusMode,     "Mode"),
       chorusRate         (p.apvts, ParamID::chorusRate,     "Rate"),
       chorusDepth        (p.apvts, ParamID::chorusDepth,    "Depth"),
       chorusMix          (p.apvts, ParamID::chorusMix,      "Mix"),
@@ -135,6 +137,7 @@ NorthlightEditor::NorthlightEditor (NorthlightProcessor& p)
     osc2WaveMenu.onChange = [this] { updateDimmedKnobs(); canvas.repaint (osc2Display); };
     lfoSyncMenu.onChange   = [this] { updateDimmedKnobs(); };
     delaySyncMenu.onChange = [this] { updateDimmedKnobs(); };
+    chorusModeMenu.onChange = [this] { updateDimmedKnobs(); };
     updateDimmedKnobs();
 
     // Tooltips for the controls whose name doesn't say it all
@@ -166,12 +169,14 @@ NorthlightEditor::NorthlightEditor (NorthlightProcessor& p)
     pitchEnvDecay.setTooltip ("How long the pitch takes to reach the note.");
     lfoSyncMenu.setTooltip ("Off: the Rate knob sets the speed. A note length: one LFO cycle per note length, following the "
                             "tempo (the DAW's, or 120 BPM in the standalone app).");
+    chorusModeMenu.setTooltip ("Classic: the Rate and Depth knobs set the sweep. I, II and I+II: the fixed modes of a classic "
+                               "80s polysynth's chorus (slow, faster, fast and shallow), with its darker tone and wide stereo.");
     delaySyncMenu.setTooltip ("Off: the Time knob sets the echo time. A note length: echoes on the beat, following the "
                               "tempo (the DAW's, or 120 BPM in the standalone app). Up to 2 s.");
 
     for (auto* menu : { &waveMenu, &osc2WaveMenu, &ampEnvCurveMenu, &voiceModeMenu, &unisonPhaseMenu, &filterTypeMenu, &filterSlopeMenu,
                         &filterEnvCurveMenu,
-                        &lfoShapeMenu, &lfoTargetMenu, &lfoSyncMenu, &delayModeMenu, &delaySyncMenu })
+                        &lfoShapeMenu, &lfoTargetMenu, &lfoSyncMenu, &chorusModeMenu, &delayModeMenu, &delaySyncMenu })
         canvas.addAndMakeVisible (menu);
 
     for (auto* knob : { &pulseWidthKnob, &osc2PulseWidthKnob, &osc2Octave, &osc2Semi, &osc2Detune, &osc2Mix,
@@ -268,7 +273,7 @@ void NorthlightEditor::timerCallback()
 }
 
 // Dim the knobs that do nothing with the current settings: each Width knob unless its oscillator plays Pulse,
-// LFO Rate and Delay Time while synced to the tempo
+// LFO Rate and Delay Time while synced to the tempo, Chorus Rate and Depth in the fixed chorus modes
 void NorthlightEditor::updateDimmedKnobs()
 {
     auto update = [] (Knob& knob, bool isActive)
@@ -284,6 +289,8 @@ void NorthlightEditor::updateDimmedKnobs()
     update (osc2PulseWidthKnob, osc2WaveMenu.getSelectedIndex() == Waveform::pulse);
     update (lfoRateKnob,        lfoSyncMenu.getSelectedIndex()   == SyncDivision::off);
     update (delayTime,          delaySyncMenu.getSelectedIndex() == SyncDivision::off);
+    update (chorusRate,         chorusModeMenu.getSelectedIndex() == ChorusMode::classic);
+    update (chorusDepth,        chorusModeMenu.getSelectedIndex() == ChorusMode::classic);
 }
 
 // The standalone app's window draws its own title bar: give it the app icon too (a DAW's window is left alone)
@@ -460,20 +467,20 @@ void NorthlightEditor::layOutCanvas()
 
     area.removeFromTop (gap);
     row = area.removeFromTop (sectionH);
-    filterArea = row.removeFromLeft (filterW); row.removeFromLeft (gap);
+    filterArea = row.removeFromLeft (filterW);           row.removeFromLeft (gap);
+    outArea    = row.removeFromRight (sectionWidth (1)); row.removeFromRight (gap);
     lfoArea    = row;
 
     area.removeFromTop (gap);
     row = area.removeFromTop (sectionH);
     wheelsArea   = row.removeFromLeft (sectionWidth (2)); row.removeFromLeft (gap);
-    chorusArea = row.removeFromLeft (sectionWidth (3)); row.removeFromLeft (gap);
+    chorusArea = row.removeFromLeft (chorusW);          row.removeFromLeft (gap);
     delayArea  = row.removeFromLeft (delayW);           row.removeFromLeft (gap);
-    reverbArea = row.removeFromLeft (sectionWidth (3)); row.removeFromLeft (gap);
-    outArea    = row;
+    reverbArea = row;
 
     auto content = [] (juce::Rectangle<int> section) { return section.reduced (pad).withTrimmedTop (titleH); };
 
-    // Knobs side by side, centred in the section (matters for the wider Output section)
+    // Knobs side by side, centred in the section (matters for a row's last section, which can be wider)
     auto layoutKnobs = [&] (juce::Rectangle<int> r, std::initializer_list<Knob*> knobs)
     {
         r = r.withSizeKeepingCentre ((int) knobs.size() * knobW, r.getHeight());
@@ -545,7 +552,10 @@ void NorthlightEditor::layOutCanvas()
 
     layoutKnobs (content (wheelsArea),    { &bendRange, &vibRate });
     layoutKnobs (content (pitchEnvArea),  { &pitchEnvAmount, &pitchEnvDecay });
-    layoutKnobs (content (chorusArea),    { &chorusRate, &chorusDepth, &chorusMix });
+    // Chorus: Mode menu on the left, then the knobs
+    auto chorus = content (chorusArea);
+    layoutMenus (chorus.removeFromLeft (menuW), { &chorusModeMenu });
+    layoutKnobs (chorus, { &chorusRate, &chorusDepth, &chorusMix });
 
     // Delay: Mode and Sync menus on the left, then the knobs
     auto delay = content (delayArea);

@@ -6,6 +6,7 @@ EffectChain::EffectChain (juce::AudioProcessorValueTreeState& state)
     chorusRate    = getRawParameter (state, ParamID::chorusRate);
     chorusDepth   = getRawParameter (state, ParamID::chorusDepth);
     chorusMix     = getRawParameter (state, ParamID::chorusMix);
+    chorusMode    = getRawParameter (state, ParamID::chorusMode);
     delayMode     = getRawParameter (state, ParamID::delayMode);
     delayTime     = getRawParameter (state, ParamID::delayTime);
     delayFeedback = getRawParameter (state, ParamID::delayFeedback);
@@ -32,6 +33,7 @@ void EffectChain::prepare (double sampleRate, int maxBlockSize)
 void EffectChain::updateParameters()
 {
     chorus.setParameters (chorusRate->load(), chorusDepth->load(), chorusMix->load());
+    chorus.setMode ((int) chorusMode->load());
     delay.setParameters ((int) delayMode->load(), getDelayTimeMs(), delayFeedback->load(), delayTone->load(), delayMix->load());
     reverb.setParameters (reverbSize->load(), reverbDamping->load(), reverbMix->load());
 }

@@ -98,6 +98,9 @@ namespace ParamID
     inline constexpr const char* unisonWidth    = "unisonWidth";
     inline constexpr const char* voiceSpread    = "voiceSpread";
     inline constexpr const char* unisonPhase    = "unisonPhase";
+
+    // Chorus mode (added in 1.3.0)
+    inline constexpr const char* chorusMode     = "chorusMode";
 }
 
 //==============================================================================
@@ -167,8 +170,16 @@ struct EnvCurve
 // or Sync (all together: a punchy attack and a solid low end, for basses and plucks)
 struct UnisonPhase
 {
-    enum Type : int { random, sync, count };
+    enum Type : int { random, synced, count };   // not 'sync': that's a POSIX function
     static inline const juce::StringArray names { "Random", "Sync" };
+};
+
+// Chorus: Classic (the Rate and Depth knobs), or one of three fixed modes modelled on the Roland Juno-60's
+// chorus buttons (I, II, and both pressed together)
+struct ChorusMode
+{
+    enum Type : int { classic, one, two, oneAndTwo, count };
+    static inline const juce::StringArray names { "Classic", "I", "II", "I+II" };
 };
 
 // Tempo sync for the LFO and Delay: Off (their Rate / Time knob applies), or a note length at the host's tempo.
