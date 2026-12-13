@@ -113,7 +113,8 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                           { delayMode, DelayMode::pingPong }, { delayTime, 250.0f }, { delayFeedback, 0.3f }, { delayTone, 5000.0f }, { delayMix, 0.2f },
                                           { reverbSize, 0.6f }, { reverbDamping, 0.4f }, { reverbMix, 0.22f },
                                           { voiceMode, VoiceMode::legato }, { glide, 0.1f },
-                                          { vibRate, 5.5f }, { gain, -15.0f } } },
+                                          { unisonVoices, 7.0f }, { unisonDetune, 20.0f }, { unisonWidth, 1.0f },
+                                          { vibRate, 5.5f }, { gain, -13.2f } } },
 
         // Square an octave below the saw adds weight underneath. Mono: a bass line never muddies into chords.
         // Velocity on the filter: soft notes round, hard notes punchy.
@@ -221,7 +222,8 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                           { delayMode, DelayMode::pingPong }, { delayTime, 375.0f }, { delayFeedback, 0.3f }, { delayTone, 4000.0f }, { delayMix, 0.2f },
                                           { reverbSize, 0.5f }, { reverbDamping, 0.5f }, { reverbMix, 0.2f },
                                           { voiceMode, VoiceMode::legato }, { glide, 0.07f },
-                                          { vibRate, 5.5f }, { gain, -16.0f } } },   // the resonant band-pass peak is loud
+                                          { unisonVoices, 2.0f }, { unisonDetune, 6.0f }, { unisonWidth, 0.5f },
+                                          { vibRate, 5.5f }, { gain, -14.1f } } },   // the resonant band-pass peak is loud
 
         // Added in 1.2.0
 
@@ -548,7 +550,8 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                           { lfoShape, LfoShape::triangle }, { lfoTarget, LfoTarget::cutoff }, { lfoRate, 0.3f }, { lfoDepth, 0.1f },
                                           { chorusRate, 0.5f }, { chorusDepth, 0.7f }, { chorusMix, 0.5f },
                                           { reverbSize, 0.8f }, { reverbDamping, 0.5f }, { reverbMix, 0.45f },
-                                          { vibRate, 5.0f }, { gain, -10.0f } } },
+                                          { unisonVoices, 3.0f }, { unisonDetune, 7.0f }, { unisonWidth, 0.7f }, { voiceSpread, 0.3f },
+                                          { vibRate, 5.0f }, { gain, -7.1f } } },
 
         // A slow filter envelope: every chord starts dark and opens over several seconds. Hold the keys.
         { "Sweep Pad",      Cat::pad,   { { wave, Waveform::saw }, { osc2Wave, Waveform::pulse }, { osc2PulseWidth, 0.3f }, { osc2Detune, 8.0f }, { osc2Mix, 0.5f },
@@ -571,7 +574,8 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                           { chorusRate, 0.5f }, { chorusDepth, 0.6f }, { chorusMix, 0.45f },
                                           { delayMode, DelayMode::pingPong }, { delayTime, 375.0f }, { delayFeedback, 0.25f }, { delayTone, 3000.0f }, { delayMix, 0.1f },
                                           { reverbSize, 0.8f }, { reverbDamping, 0.4f }, { reverbMix, 0.4f },
-                                          { gain, -14.0f } } },
+                                          { unisonVoices, 4.0f }, { unisonDetune, 10.0f }, { unisonWidth, 1.0f }, { voiceSpread, 0.3f },
+                                          { gain, -10.7f } } },
 
         // The Prophet-5 chords of Spandau Ballet's "True" (after Syntorial's recipe): two saws 9 cents apart, a soft
         // 60 ms start, and a filter that blooms and then slowly settles while the chord fades over several seconds,
@@ -646,7 +650,8 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                           { filterAttack, 0.3f }, { filterDecay, 0.5f }, { filterSustain, 0.8f }, { filterRelease, 0.8f },
                                           { chorusRate, 0.6f }, { chorusDepth, 0.8f }, { chorusMix, 0.5f },
                                           { reverbSize, 0.6f }, { reverbDamping, 0.5f }, { reverbMix, 0.3f },
-                                          { gain, -15.0f } } },
+                                          { unisonVoices, 4.0f }, { unisonDetune, 8.0f }, { unisonWidth, 0.8f }, { voiceSpread, 0.3f },
+                                          { gain, -11.8f } } },
 
         // Short string chords with an octave on top: the filter opens on each hit and settles back.
         { "String Stab",    Cat::pad,   { { wave, Waveform::saw }, { osc2Wave, Waveform::saw }, { osc2Octave, 1.0f }, { osc2Detune, 6.0f }, { osc2Mix, 0.4f },
