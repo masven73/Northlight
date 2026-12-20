@@ -9,18 +9,21 @@ README.md has the user-facing guide and the file overview.
 - `Source/Parameters.h`: every parameter ID (`ParamID::`) and menu choice list (`Waveform`, `LfoShape`, `LfoTarget`).
   Always use these constants, never string literals or bare menu indices.
 - `Source/PluginProcessor`: parameter layout and the audio entry point.
-- `Source/DSP/`: sound generation (`NorthlightSynthesiser`, `SynthVoice`, `Oscillator`, `Lfo`, `Svf` (the filter: JUCE's
-  TPT state-variable math, with coefficients shared between filters), `Envelope`, which is `juce::ADSR` for the
+- `Source/DSP/`: sound generation (`NorthlightSynthesiser`, `SynthVoice`, `Oscillator`, `Lfo`, `VoiceFilter` (drive into
+  two `Svf` stages, 12/24 dB), `Svf` (JUCE's TPT state-variable math, with coefficients shared between filters), `Envelope`, which is `juce::ADSR` for the
   Linear curve and `AnalogEnvelope` for the Analog one). A `SynthVoice` plays up to 8 unison copies (oscillators +
   filter each), plus one sub-oscillator (own filter, centred, never copied), into a stereo voice buffer; with one copy
-  and Sub Mix 0 it's bit-identical to 1.2.0. Voice Spread offsets are drawn
+  and Sub Mix 0 it's bit-identical to 1.2.0. All voices read their parameters from one shared `VoiceParameters`
+  (owned by the processor); the per-sample pitch/cutoff modulation is `getNextModulation()`. Voice Spread offsets are drawn
   once from the voice's index (reproducible).
   `NorthlightSynthesiser` (a `juce::Synthesiser`) does the voice modes: Poly is JUCE's own note handling;
   Mono/Legato use voice 0 with a note stack and pass a `SynthVoice::NoteStart` (continue/retrigger/glide)
   before `startVoice()`. Glide lives in the voice. Effects go in `DSP/Effects/` (`Chorus`, `Delay`, `Reverb`).
   `EffectChain` owns them, reads their parameters, runs them in order (chorus → delay → reverb) from `processBlock`
   after the synth and before Gain, and sums their tails for `getTailLengthSeconds()`. A new effect is added there.
-- `Source/GUI/`: the editor and its components (`PresetBar`, `Knob`, `Menu`, `Wheel`, `DarkLookAndFeel`).
+- `Source/GUI/`: the editor and its components (`Panel`, `PresetBar`, `Knob`, `Menu`, `Wheel`, `DarkLookAndFeel`).
+  `PluginEditor::createPanels()` builds the panels row by row; a `Panel` owns its knobs, menus and waveform pictures,
+  lays them out as columns, and dims knobs that do nothing (`dimUnless`).
   The editor lays everything out at a fixed design size on a canvas component and scales the canvas to the window
   (resizable, fixed aspect ratio; the scale is the `editorScale` property of the plugin state, never in presets).
 - `Source/Presets/`: `PresetManager` (load/save) and `FactoryPresets.cpp` (built-in presets).
@@ -72,8 +75,8 @@ braces on their own line, `JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR` in clas
 1. `ParamID` constant in `Parameters.h` (plus an enum + names if it's a menu).
 2. Add it to `createParameterLayout()` in `PluginProcessor.cpp`.
 3. Read it where it's used: fetch its pointer once with `getRawParameter (state, ParamID::...)` (in `Parameters.h`),
-   e.g. in the `SynthVoice` or `EffectChain` constructor.
-4. Add its control in `GUI/PluginEditor` and update the README's section for that panel.
+   e.g. in `VoiceParameters` (for the voice) or the `EffectChain` constructor.
+4. Add its control to its panel in `PluginEditor::createPanels()` and update the README's section for that panel.
 
 ## Building
 

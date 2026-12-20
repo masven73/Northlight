@@ -58,6 +58,8 @@
     <ClInclude Include="Source\DSP\AnalogEnvelope.h" />
     <ClInclude Include="Source\DSP\Envelope.h" />
     <ClInclude Include="Source\DSP\Svf.h" />
+    <ClInclude Include="Source\DSP\VoiceFilter.h" />
+    <ClInclude Include="Source\DSP\VoiceParameters.h" />
     <ClCompile Include="Source\DSP\Effects\Chorus.cpp" />
     <ClInclude Include="Source\DSP\Effects\Chorus.h" />
     <ClCompile Include="Source\DSP\Effects\Delay.cpp" />
@@ -69,6 +71,8 @@
     <!-- GUI -->
     <ClCompile Include="Source\GUI\Menu.cpp" />
     <ClInclude Include="Source\GUI\Menu.h" />
+    <ClCompile Include="Source\GUI\Panel.cpp" />
+    <ClInclude Include="Source\GUI\Panel.h" />
     <ClCompile Include="Source\GUI\PluginEditor.cpp" />
     <ClInclude Include="Source\GUI\PluginEditor.h" />
     <ClCompile Include="Source\GUI\PresetBar.cpp" />

@@ -3,8 +3,7 @@
 #include "PluginProcessor.h"
 #include "GUI/DarkLookAndFeel.h"
 #include "GUI/PresetBar.h"
-#include "GUI/Knob.h"
-#include "GUI/Menu.h"
+#include "GUI/Panel.h"
 #include "GUI/Wheel.h"
 
 //==============================================================================
@@ -28,13 +27,12 @@ private:
     };
 
     void timerCallback() override;
+    void createPanels();
+    Panel& addPanel (size_t row, const juce::String& title, bool takesRestOfRow = false);
     void layOutCanvas();
     void paintCanvas (juce::Graphics&);
     void parentHierarchyChanged() override;
     void restoreKeyboardFocus();
-    void updateDimmedKnobs();
-    void drawSection (juce::Graphics&, juce::Rectangle<int> area, const juce::String& title) const;
-    void drawWaveform (juce::Graphics&, juce::Rectangle<int> area, int waveform, float pulseWidth) const;
 
     DarkLookAndFeel lookAndFeel;   // first: must outlive all components
 
@@ -45,39 +43,16 @@ private:
     PresetBar presetBar;   // in the header
     juce::Image appIcon;   // next to the title, and in the standalone window's title bar
 
-    // Controls, panel by panel
-    Menu waveMenu;
-    Knob pulseWidthKnob;
-    Menu subWaveMenu, subOctaveMenu;
-    Knob subMix;
-    std::atomic<float>* pulseWidthParam = nullptr;
-    float shownPulseWidth = -1.0f;                   // width the waveform picture was drawn with
+    // The panels (Osc 1, Filter, ...) in four rows, left to right. One panel per row takes the width left over.
+    static constexpr size_t numRows = 4;
+    struct Row
+    {
+        std::vector<Panel*> panels;
+        Panel* stretched = nullptr;
+    };
 
-    Menu osc2WaveMenu;
-    Knob osc2PulseWidthKnob, osc2Octave, osc2Semi, osc2Detune, osc2Mix;
-    std::atomic<float>* osc2PulseWidthParam = nullptr;
-    float shownOsc2PulseWidth = -1.0f;
-
-    Menu ampEnvCurveMenu;
-    Knob attack, decay, sustain, release, ampVelocity;
-    Menu voiceModeMenu, unisonPhaseMenu;
-    Knob glide, unisonVoices, unisonDetune, unisonWidth, voiceSpread;
-
-    Menu filterTypeMenu, filterSlopeMenu;
-    Knob cutoff, resonance, filterEnvAmount, filterKeyTrack, filterDrive, filterVelocity;
-    Menu filterEnvCurveMenu;
-    Knob filterAttack, filterDecay, filterSustain, filterRelease;
-    Knob pitchEnvAmount, pitchEnvDecay;
-    Menu lfoShapeMenu, lfoTargetMenu, lfoSyncMenu;
-    Knob lfoRateKnob, lfoDepthKnob;
-
-    Knob bendRange, vibRate;
-    Menu chorusModeMenu;
-    Knob chorusRate, chorusDepth, chorusMix;
-    Menu delayModeMenu, delaySyncMenu;
-    Knob delayTime, delayFeedback, delayTone, delayMix;
-    Knob reverbSize, reverbDamping, reverbMix;
-    Knob gain;
+    juce::OwnedArray<Panel> panels;
+    std::array<Row, numRows> rows;
 
     Wheel pitchWheel { true }, modWheel { false };
     juce::MidiKeyboardComponent keyboard;
@@ -86,10 +61,8 @@ private:
     bool sizeRestored = false;   // the window has its saved size: from now on, resizing saves the scale
     int focusCountdown = 0;   // timer ticks until the keyboard grabs focus (standalone only)
 
-    juce::Rectangle<int> oscArea, osc2Area, envArea, voiceArea;
-    juce::Rectangle<int> filterArea, filterEnvArea, lfoArea;
-    juce::Rectangle<int> wheelsArea, pitchEnvArea, chorusArea, delayArea, reverbArea, outArea;
-    juce::Rectangle<int> waveDisplay, osc2Display;
+    // The design size: everything is laid out at this size, then scaled to the window. Set by the panels' widths.
+    int designWidth = 0, designHeight = 0;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (NorthlightEditor)
 };

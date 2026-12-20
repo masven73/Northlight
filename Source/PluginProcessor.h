@@ -65,6 +65,7 @@ private:
 
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
 
+    VoiceParameters voiceParameters { apvts };   // shared by all voices
     NorthlightSynthesiser synth;
     EffectChain effects { apvts };   // chorus, delay, reverb
 

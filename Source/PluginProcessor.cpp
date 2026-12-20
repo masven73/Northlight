@@ -9,7 +9,7 @@ NorthlightProcessor::NorthlightProcessor()
     gain = getRawParameter (apvts, ParamID::gain);
 
     for (int i = 0; i < numVoices; ++i)
-        synth.addVoice (new SynthVoice (apvts, synth.getModWheel(), synth.getTempo(), i));
+        synth.addVoice (new SynthVoice (voiceParameters, synth.getModWheel(), synth.getTempo(), i));
 
     synth.addSound (new SynthSound());
 }

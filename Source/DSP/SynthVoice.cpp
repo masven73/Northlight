@@ -1,56 +1,10 @@
 #include "DSP/SynthVoice.h"
 #include "Parameters.h"
 
-SynthVoice::SynthVoice (juce::AudioProcessorValueTreeState& state, const float& modWheelSource, const double& tempoSource,
+SynthVoice::SynthVoice (const VoiceParameters& parameters, const float& modWheelSource, const double& tempoSource,
                         int voiceIndex)
-    : modWheel (modWheelSource), tempo (tempoSource), random ((voiceIndex + 1) * 7919)
+    : params (parameters), modWheel (modWheelSource), tempo (tempoSource), random ((voiceIndex + 1) * 7919)
 {
-    wave            = getRawParameter (state, ParamID::wave);
-    pulseWidth      = getRawParameter (state, ParamID::pulseWidth);
-    osc2Wave        = getRawParameter (state, ParamID::osc2Wave);
-    osc2PulseWidth  = getRawParameter (state, ParamID::osc2PulseWidth);
-    osc2Octave      = getRawParameter (state, ParamID::osc2Octave);
-    osc2Semi        = getRawParameter (state, ParamID::osc2Semi);
-    osc2Detune      = getRawParameter (state, ParamID::osc2Detune);
-    osc2Mix         = getRawParameter (state, ParamID::osc2Mix);
-    attack          = getRawParameter (state, ParamID::attack);
-    decay           = getRawParameter (state, ParamID::decay);
-    sustain         = getRawParameter (state, ParamID::sustain);
-    release         = getRawParameter (state, ParamID::release);
-    cutoff          = getRawParameter (state, ParamID::cutoff);
-    resonance       = getRawParameter (state, ParamID::resonance);
-    filterEnvAmount = getRawParameter (state, ParamID::filterEnvAmount);
-    filterType      = getRawParameter (state, ParamID::filterType);
-    filterSlope     = getRawParameter (state, ParamID::filterSlope);
-    filterDrive     = getRawParameter (state, ParamID::filterDrive);
-    filterVelocity  = getRawParameter (state, ParamID::filterVelocity);
-    ampVelocity     = getRawParameter (state, ParamID::ampVelocity);
-    filterAttack    = getRawParameter (state, ParamID::filterAttack);
-    filterDecay     = getRawParameter (state, ParamID::filterDecay);
-    filterSustain   = getRawParameter (state, ParamID::filterSustain);
-    filterRelease   = getRawParameter (state, ParamID::filterRelease);
-    lfoShape        = getRawParameter (state, ParamID::lfoShape);
-    lfoTarget       = getRawParameter (state, ParamID::lfoTarget);
-    lfoRate         = getRawParameter (state, ParamID::lfoRate);
-    lfoDepth        = getRawParameter (state, ParamID::lfoDepth);
-    lfoSync         = getRawParameter (state, ParamID::lfoSync);
-    bendRange       = getRawParameter (state, ParamID::bendRange);
-    vibRate         = getRawParameter (state, ParamID::vibRate);
-    glideTime       = getRawParameter (state, ParamID::glide);
-    pitchEnvAmount  = getRawParameter (state, ParamID::pitchEnvAmount);
-    pitchEnvDecay   = getRawParameter (state, ParamID::pitchEnvDecay);
-    ampEnvCurve     = getRawParameter (state, ParamID::ampEnvCurve);
-    filterEnvCurve  = getRawParameter (state, ParamID::filterEnvCurve);
-    filterKeyTrack  = getRawParameter (state, ParamID::filterKeyTrack);
-    unisonVoices    = getRawParameter (state, ParamID::unisonVoices);
-    unisonDetune    = getRawParameter (state, ParamID::unisonDetune);
-    unisonWidth     = getRawParameter (state, ParamID::unisonWidth);
-    voiceSpread     = getRawParameter (state, ParamID::voiceSpread);
-    unisonPhase     = getRawParameter (state, ParamID::unisonPhase);
-    subWave         = getRawParameter (state, ParamID::subWave);
-    subOctave       = getRawParameter (state, ParamID::subOctave);
-    subMix          = getRawParameter (state, ParamID::subMix);
-
     // Voice Spread: this voice's fixed character, and each copy's, drawn once from the voice's index
     juce::Random character (voiceIndex * 1000003 + 17);
     auto nextOffset = [&character] { return character.nextFloat() * 2.0f - 1.0f; };   // -1..+1
@@ -83,14 +37,10 @@ void SynthVoice::prepare (double sampleRate, int maxBlockSize)
     smoothedDetune.reset (sampleRate, 0.02);
     smoothedSpread.reset (sampleRate, 0.02);
     smoothedSub.reset (sampleRate, 0.02);
-    subStage1.reset();
-    subStage2.reset();
+    subFilter.reset();
 
     for (auto& copy : copies)
-    {
-        copy.stage1.reset();
-        copy.stage2.reset();
-    }
+        copy.filter.reset();
 
     voiceBuffer.setSize (2, maxBlockSize);
 
@@ -125,14 +75,14 @@ void SynthVoice::startNote (int midiNote, float velocity, juce::SynthesiserSound
         vibratoDepth.setCurrentAndTargetValue (modWheel * maxVibratoSemitones);
         updateParameters();
         smoothedCutoff.setCurrentAndTargetValue (getCutoffTarget());   // no slide from the previous note's cutoff
-        smoothedMix.setCurrentAndTargetValue (osc2Mix->load());
-        smoothedDrive.setCurrentAndTargetValue (filterDrive->load());
-        smoothedKeyTrack.setCurrentAndTargetValue (filterKeyTrack->load());
+        smoothedMix.setCurrentAndTargetValue (params.osc2Mix->load());
+        smoothedDrive.setCurrentAndTargetValue (params.filterDrive->load());
+        smoothedKeyTrack.setCurrentAndTargetValue (params.filterKeyTrack->load());
         smoothedSlope.setCurrentAndTargetValue (smoothedSlope.getTargetValue());
-        smoothedWidth.setCurrentAndTargetValue (unisonWidth->load());
-        smoothedDetune.setCurrentAndTargetValue (unisonDetune->load() / 100.0f);
-        smoothedSpread.setCurrentAndTargetValue (voiceSpread->load());
-        smoothedSub.setCurrentAndTargetValue (subMix->load());
+        smoothedWidth.setCurrentAndTargetValue (params.unisonWidth->load());
+        smoothedDetune.setCurrentAndTargetValue (params.unisonDetune->load() / 100.0f);
+        smoothedSpread.setCurrentAndTargetValue (params.voiceSpread->load());
+        smoothedSub.setCurrentAndTargetValue (params.subMix->load());
     }
     else if (retrigger)
     {
@@ -157,7 +107,7 @@ void SynthVoice::startNote (int midiNote, float velocity, juce::SynthesiserSound
 void SynthVoice::startGlide (int midiNote, bool allowGlide)
 {
     targetNote = midiNote;
-    const double seconds = glideTime->load();
+    const double seconds = params.glideTime->load();
 
     if (allowGlide && currentNote >= 0.0 && seconds > 0.0 && ! juce::exactlyEqual (currentNote, targetNote))
     {
@@ -178,9 +128,9 @@ void SynthVoice::startGlide (int midiNote, bool allowGlide)
 // start (Sync): they add up at the attack and in the low end, for punch. A sounding note (Mono, Legato) keeps going.
 void SynthVoice::setUpUnison()
 {
-    numCopies = juce::jlimit (1, maxUnison, (int) unisonVoices->load());
+    numCopies = juce::jlimit (1, maxUnison, (int) params.unisonVoices->load());
     copyGain  = 1.0f / std::sqrt ((float) numCopies);
-    const bool inSync = numCopies == 1 || (int) unisonPhase->load() == UnisonPhase::syncedStart;
+    const bool inSync = numCopies == 1 || (int) params.unisonPhase->load() == UnisonPhase::syncedStart;
 
     for (int k = 0; k < numCopies; ++k)
     {
@@ -201,14 +151,12 @@ void SynthVoice::setUpUnison()
             copy.osc2.reset (random.nextDouble());
         }
 
-        copy.stage1.reset();
-        copy.stage2.reset();
+        copy.filter.reset();
     }
 
     // The sub always starts at the start of its cycle: the same punch on every note
     subOsc.reset();
-    subStage1.reset();
-    subStage2.reset();
+    subFilter.reset();
 }
 
 // Each copy's pitch and cutoff ratio, from Detune and Voice Spread (once per block)
@@ -265,125 +213,64 @@ void SynthVoice::renderNextBlock (juce::AudioBuffer<float>& output, int startSam
     auto* left  = voiceBuffer.getWritePointer (0);
     auto* right = voiceBuffer.getWritePointer (1);
 
-    const double sampleRate       = getSampleRate();
-    const double bendSemitones    = pitchWheel * bendRange->load();
-    const double vibratoIncrement = vibRate->load() / sampleRate;
-    vibratoDepth.setTargetValue (modWheel * maxVibratoSemitones);
-
-    const float maxCutoff  = (float) sampleRate * 0.45f;
-    const float envOctaves = filterEnvAmount->load();
-
-    // LFO speed: the Rate knob, or synced to a note length at the host's tempo
-    const int    lfoDivision  = (int) lfoSync->load();
-    const double lfoHz        = lfoDivision != SyncDivision::off ? SyncDivision::getHz (lfoDivision, tempo) : (double) lfoRate->load();
-    const double lfoIncrement = lfoHz / sampleRate;
-    const double depth        = lfoDepth->load();
-    const int    target       = (int) lfoTarget->load();
-
-    // Pitch envelope: exponential, down to 1 % of Amount after the Decay time (an analog kick drum's quick drop)
-    const double pitchEnvSemitones = pitchEnvAmount->load();
-    const double pitchEnvCoeff     = std::exp (std::log (0.01) / (juce::jmax (0.001, (double) pitchEnvDecay->load()) * sampleRate));
+    const auto   block      = getBlockModulation();
+    const double sampleRate = block.sampleRate;
+    const float  maxCutoff  = (float) sampleRate * 0.45f;
 
     // Unison copies: their pitch and cutoff offsets move once per block (Detune and Spread are slow knobs)
-    smoothedDetune.setTargetValue (unisonDetune->load() / 100.0f);
-    smoothedSpread.setTargetValue (voiceSpread->load());
-    smoothedWidth.setTargetValue (unisonWidth->load());
+    smoothedDetune.setTargetValue (params.unisonDetune->load() / 100.0f);
+    smoothedSpread.setTargetValue (params.voiceSpread->load());
+    smoothedWidth.setTargetValue (params.unisonWidth->load());
     updateCopyOffsets (smoothedDetune.skip (numSamples), smoothedSpread.skip (numSamples));
-
-    // The 24 dB slope's second stage: flat (no resonance peak), at the same cutoff as the first
-    const float secondStageR2 = static_cast<float> (1.0 / secondStageQ);
 
     // Everything per sample, so pitch and filter sweeps are smooth
     for (int i = 0; i < numSamples; ++i)
     {
-        // 0. LFO: -depth..+depth, sent to one target
-        const double lfoValue  = lfo.getNextSample (lfoIncrement);
-        const double lfoAmount = lfoValue * depth;
-
-        const double lfoSemitones = target == LfoTarget::pitch      ? lfoAmount * maxLfoSemitones : 0.0;
-        const double lfoOctaves   = target == LfoTarget::cutoff     ? lfoAmount * maxLfoOctaves   : 0.0;
-        const double lfoWidth     = target == LfoTarget::pulseWidth ? lfoAmount * maxLfoWidth     : 0.0;
-        const double lfoGain      = target == LfoTarget::volume     ? 1.0 - depth * 0.5 * (1.0 - lfoValue) : 1.0;   // dips, never boosts
-
-        if (glideSamplesLeft > 0)
-        {
-            currentNote += glideStep;
-            if (--glideSamplesLeft == 0)
-                currentNote = targetNote;   // exactly on pitch, no rounding drift
-        }
-
-        const double vibrato    = std::sin (juce::MathConstants<double>::twoPi * vibratoPhase) * vibratoDepth.getNextValue();
-        const double pitchEnv   = pitchEnvSemitones * pitchEnvLevel;
-        pitchEnvLevel = pitchEnvLevel > 1.0e-6 ? pitchEnvLevel * pitchEnvCoeff : 0.0;   // 0 once done (no denormals)
-
-        // Pitch = note or glide + pitch bend + vibrato + LFO + pitch envelope (each copy then adds its own offset)
-        const double semitones  = currentNote - 69.0 + bendSemitones + vibrato + lfoSemitones + pitchEnv;   // from A4
-        const double increment  = 440.0 * std::exp2 (semitones / 12.0) / sampleRate;
+        const auto mod = getNextModulation (block);
 
         const float mix   = smoothedMix.getNextValue();
         const float level = smoothedLevel.getNextValue();
-        const float drive = smoothedDrive.getNextValue();
-        const float slope = smoothedSlope.getNextValue();
         const float width = smoothedWidth.getNextValue();
 
-        // Filter cutoff = knob value (lowered for softer notes by Velocity), moved by the filter envelope, LFO
-        // and key tracking (in octaves; Key Track follows the note and its glide, not bends or vibrato).
-        // Copies at this cutoff share one set of coefficients; Voice Spread moves each copy's a little.
-        const float keyOctaves = smoothedKeyTrack.getNextValue() * (float) ((currentNote - keyTrackCentre) / 12.0);
-        const float cutoffHz   = smoothedCutoff.getNextValue()
-                               * std::exp2 (filterEnv.getNextSample() * envOctaves + (float) lfoOctaves + keyOctaves);
+        VoiceFilter::Settings filterSettings;
+        filterSettings.type     = svfType;
+        filterSettings.bandPass = bandPass;
+        filterSettings.drive    = smoothedDrive.getNextValue();   // after velocity: harder notes drive harder
+        filterSettings.slope    = smoothedSlope.getNextValue();
 
-        SvfCoefficients shared1, shared2;
-        shared1.set ((double) juce::jlimit (20.0f, maxCutoff, cutoffHz), sampleRate, filterResonance);
-        shared2.set (shared1.g, secondStageR2);
+        // Copies at this cutoff share one set of coefficients; Voice Spread moves each copy's a little
+        VoiceFilter::Coefficients shared;
+        shared.set ((double) juce::jlimit (20.0f, maxCutoff, mod.cutoffHz), sampleRate, filterResonance);
 
         float sumLeft = 0.0f, sumRight = 0.0f;
-        const SvfCoefficients* copy0Coeffs1 = &shared1;   // the sub's filter: set like copy 0's
-        const SvfCoefficients* copy0Coeffs2 = &shared2;
+        const VoiceFilter::Coefficients* copy0Coeffs = &shared;   // the sub's filter: set like copy 0's
 
         for (int k = 0; k < numCopies; ++k)
         {
             auto& copy = copies[(size_t) k];
-            const double increment1 = increment * copy.pitchRatio;
+            const double increment1 = mod.increment * copy.pitchRatio;
             const double increment2 = increment1 * osc2Ratio;   // Osc 2: shifted by octave/semi/detune
 
-            const SvfCoefficients* coeffs1 = &shared1;
-            const SvfCoefficients* coeffs2 = &shared2;
+            const VoiceFilter::Coefficients* coeffs = &shared;
             if (! juce::exactlyEqual (copy.cutoffRatio, 1.0f))
             {
-                copy.coeffs1.set ((double) juce::jlimit (20.0f, maxCutoff, cutoffHz * copy.cutoffRatio), sampleRate, filterResonance);
-                copy.coeffs2.set (copy.coeffs1.g, secondStageR2);
-                coeffs1 = &copy.coeffs1;
-                coeffs2 = &copy.coeffs2;
+                copy.coeffs.set ((double) juce::jlimit (20.0f, maxCutoff, mod.cutoffHz * copy.cutoffRatio), sampleRate, filterResonance);
+                coeffs = &copy.coeffs;
 
                 if (k == 0)
-                {
-                    copy0Coeffs1 = coeffs1;
-                    copy0Coeffs2 = coeffs2;
-                }
+                    copy0Coeffs = coeffs;
             }
 
             // 1. Oscillators, crossfaded by Mix
-            float sample = (float) copy.osc1.getSample (waveform1, increment1, clampWidth (width1 + lfoWidth));
+            float sample = (float) copy.osc1.getSample (waveform1, increment1, clampWidth (width1 + mod.lfoWidth));
 
             if (mix > 0.0f)   // skip Osc 2 entirely while it's not heard
-                sample += mix * ((float) copy.osc2.getSample (waveform2, increment2, clampWidth (width2 + lfoWidth)) - sample);
+                sample += mix * ((float) copy.osc2.getSample (waveform2, increment2, clampWidth (width2 + mod.lfoWidth)) - sample);
 
-            sample *= level;
+            // 2. Velocity, then drive and filter
+            const float filtered = copy.filter.process (sample * level, *coeffs, filterSettings);
 
-            // 2. Drive, after velocity: harder notes drive harder
-            if (drive > 0.0f)
-                sample = saturate (sample, drive);
-
-            // 3. Filter. 24 dB: a second stage after the first. It always runs, so switching Slope crossfades without a click.
-            const float stage1 = copy.stage1.process (sample, *coeffs1, svfType);
-            float stage2 = copy.stage2.process (stage1, *coeffs2, svfType);
-            if (bandPass)
-                stage2 *= secondStageBandGain;
-
-            const float filtered = stage1 + slope * (stage2 - stage1);
-
-            // 4. Pan: the far side fades out, the near side stays at full level (one copy in the centre: unchanged)
+            // 3. Pan: the far side fades out, the near side stays at full level (one copy in the centre: unchanged)
             const float pan = width * copy.panSlot;
             sumLeft  += filtered * (pan > 0.0f ? 1.0f - pan : 1.0f);
             sumRight += filtered * (pan < 0.0f ? 1.0f + pan : 1.0f);
@@ -396,45 +283,97 @@ void SynthVoice::renderNextBlock (juce::AudioBuffer<float>& output, int startSam
         float copiesRight = sumRight * copyGain;
 
         // Sub-oscillator: its own drive and filter, in the centre. Skipped while it's off; its phase keeps running.
-        const double subIncrement = increment * subPitchRatio * subRatio;
+        const double subIncrement = mod.increment * subPitchRatio * subRatio;
         const float  sub = smoothedSub.getNextValue();
         if (sub > 0.0f)
         {
-            float subSample = sub * level * (float) subOsc.getSample (subShape, subIncrement, 0.5);
-            if (drive > 0.0f)
-                subSample = saturate (subSample, drive);
-
-            const float subStage1Out = subStage1.process (subSample, *copy0Coeffs1, svfType);
-            float subStage2Out = subStage2.process (subStage1Out, *copy0Coeffs2, svfType);
-            if (bandPass)
-                subStage2Out *= secondStageBandGain;
-
-            const float subFiltered = subStage1Out + slope * (subStage2Out - subStage1Out);
+            const float subFiltered = subFilter.process (sub * level * (float) subOsc.getSample (subShape, subIncrement, 0.5),
+                                                         *copy0Coeffs, filterSettings);
             copiesLeft  += subFiltered;
             copiesRight += subFiltered;
         }
         subOsc.advance (subIncrement);
 
-        // 5. Amp envelope (and LFO tremolo)
+        // 4. Amp envelope (and LFO tremolo)
         const float amp = ampEnv.getNextSample();
-        left[i]  = copiesLeft  * amp * (float) lfoGain + declickOffset[0];
-        right[i] = copiesRight * amp * (float) lfoGain + declickOffset[1];
+        left[i]  = copiesLeft  * amp * (float) mod.lfoGain + declickOffset[0];
+        right[i] = copiesRight * amp * (float) mod.lfoGain + declickOffset[1];
         declickOffset[0] *= declickCoeff;
         declickOffset[1] *= declickCoeff;
-
-        vibratoPhase += vibratoIncrement;
-        if (vibratoPhase >= 1.0)
-            vibratoPhase -= 1.0;
     }
 
     if (numSamples > 0)
         lastOutput = { left[numSamples - 1], right[numSamples - 1] };
 
-    // 6. Mix into the output buffer: left and right, or both averaged for a mono output
+    // 5. Mix into the output buffer: left and right, or both averaged for a mono output
     addToOutput (output, startSample, numSamples);
 
     if (! ampEnv.isActive())
         clearCurrentNote();      // the note has faded out, the voice is free again
+}
+
+SynthVoice::BlockModulation SynthVoice::getBlockModulation()
+{
+    BlockModulation block;
+    block.sampleRate       = getSampleRate();
+    block.bendSemitones    = pitchWheel * params.bendRange->load();
+    block.vibratoIncrement = params.vibRate->load() / block.sampleRate;
+    vibratoDepth.setTargetValue (modWheel * maxVibratoSemitones);
+
+    block.envOctaves = params.filterEnvAmount->load();
+
+    // LFO speed: the Rate knob, or synced to a note length at the host's tempo
+    const int    lfoDivision = (int) params.lfoSync->load();
+    const double lfoHz       = lfoDivision != SyncDivision::off ? SyncDivision::getHz (lfoDivision, tempo) : (double) params.lfoRate->load();
+    block.lfoIncrement = lfoHz / block.sampleRate;
+    block.lfoDepth     = params.lfoDepth->load();
+    block.lfoTarget    = (int) params.lfoTarget->load();
+
+    // Pitch envelope: exponential, down to 1 % of Amount after the Decay time (an analog kick drum's quick drop)
+    block.pitchEnvSemitones = params.pitchEnvAmount->load();
+    block.pitchEnvCoeff     = std::exp (std::log (0.01) / (juce::jmax (0.001, (double) params.pitchEnvDecay->load()) * block.sampleRate));
+    return block;
+}
+
+SynthVoice::SampleModulation SynthVoice::getNextModulation (const BlockModulation& block)
+{
+    SampleModulation mod;
+
+    // LFO: -depth..+depth, sent to one target
+    const double lfoValue  = lfo.getNextSample (block.lfoIncrement);
+    const double lfoAmount = lfoValue * block.lfoDepth;
+    const int    target    = block.lfoTarget;
+
+    const double lfoSemitones = target == LfoTarget::pitch  ? lfoAmount * maxLfoSemitones : 0.0;
+    const double lfoOctaves   = target == LfoTarget::cutoff ? lfoAmount * maxLfoOctaves   : 0.0;
+    mod.lfoWidth = target == LfoTarget::pulseWidth ? lfoAmount * maxLfoWidth : 0.0;
+    mod.lfoGain  = target == LfoTarget::volume ? 1.0 - block.lfoDepth * 0.5 * (1.0 - lfoValue) : 1.0;   // dips, never boosts
+
+    if (glideSamplesLeft > 0)
+    {
+        currentNote += glideStep;
+        if (--glideSamplesLeft == 0)
+            currentNote = targetNote;   // exactly on pitch, no rounding drift
+    }
+
+    const double vibrato  = std::sin (juce::MathConstants<double>::twoPi * vibratoPhase) * vibratoDepth.getNextValue();
+    const double pitchEnv = block.pitchEnvSemitones * pitchEnvLevel;
+    pitchEnvLevel = pitchEnvLevel > 1.0e-6 ? pitchEnvLevel * block.pitchEnvCoeff : 0.0;   // 0 once done (no denormals)
+
+    vibratoPhase += block.vibratoIncrement;
+    if (vibratoPhase >= 1.0)
+        vibratoPhase -= 1.0;
+
+    // Pitch = note or glide + pitch bend + vibrato + LFO + pitch envelope (each copy then adds its own offset)
+    const double semitones = currentNote - 69.0 + block.bendSemitones + vibrato + lfoSemitones + pitchEnv;   // from A4
+    mod.increment = 440.0 * std::exp2 (semitones / 12.0) / block.sampleRate;
+
+    // Filter cutoff = knob value (lowered for softer notes by Velocity), moved by the filter envelope, LFO
+    // and key tracking (in octaves; Key Track follows the note and its glide, not bends or vibrato).
+    const float keyOctaves = smoothedKeyTrack.getNextValue() * (float) ((currentNote - keyTrackCentre) / 12.0);
+    mod.cutoffHz = smoothedCutoff.getNextValue()
+                 * std::exp2 (filterEnv.getNextSample() * block.envOctaves + (float) lfoOctaves + keyOctaves);
+    return mod;
 }
 
 void SynthVoice::addToOutput (juce::AudioBuffer<float>& output, int startSample, int numSamples)
@@ -477,51 +416,51 @@ void SynthVoice::renderDeclickOnly (juce::AudioBuffer<float>& output, int startS
 void SynthVoice::updateParameters()
 {
     // A new curve waits until the envelope is silent (see Envelope)
-    ampEnv.setCurve ((int) ampEnvCurve->load());
-    filterEnv.setCurve ((int) filterEnvCurve->load());
+    ampEnv.setCurve ((int) params.ampEnvCurve->load());
+    filterEnv.setCurve ((int) params.filterEnvCurve->load());
     // Voice Spread: this voice's envelopes run a little faster or slower (exactly 1 at Spread 0)
-    const float t = 1.0f + voiceSpread->load() * maxSpreadEnvTime * spreadEnv;
-    ampEnv.setParameters    ({ attack->load() * t,       decay->load() * t,       sustain->load(),       release->load() * t });
-    filterEnv.setParameters ({ filterAttack->load() * t, filterDecay->load() * t, filterSustain->load(), filterRelease->load() * t });
+    const float t = 1.0f + params.voiceSpread->load() * maxSpreadEnvTime * spreadEnv;
+    ampEnv.setParameters    ({ params.attack->load() * t,       params.decay->load() * t,       params.sustain->load(),       params.release->load() * t });
+    filterEnv.setParameters ({ params.filterAttack->load() * t, params.filterDecay->load() * t, params.filterSustain->load(), params.filterRelease->load() * t });
 
     smoothedCutoff.setTargetValue (getCutoffTarget());
-    filterResonance = resonance->load();
-    smoothedDrive.setTargetValue (filterDrive->load());
-    smoothedKeyTrack.setTargetValue (filterKeyTrack->load());
-    smoothedSlope.setTargetValue ((int) filterSlope->load() == FilterSlope::db24 ? 1.0f : 0.0f);
+    filterResonance = params.resonance->load();
+    smoothedDrive.setTargetValue (params.filterDrive->load());
+    smoothedKeyTrack.setTargetValue (params.filterKeyTrack->load());
+    smoothedSlope.setTargetValue ((int) params.filterSlope->load() == FilterSlope::db24 ? 1.0f : 0.0f);
 
     // Switching type keeps the filter's state: the output just comes from a different tap
-    const int type = (int) filterType->load();
+    const int type = (int) params.filterType->load();
     svfType  = type == FilterType::highPass ? Svf::Type::highPass : type == FilterType::bandPass ? Svf::Type::bandPass : Svf::Type::lowPass;
     bandPass = type == FilterType::bandPass;
 
-    waveform1 = (int) wave->load();
-    width1    = pulseWidth->load();
+    waveform1 = (int) params.wave->load();
+    width1    = params.pulseWidth->load();
 
-    waveform2 = (int) osc2Wave->load();
-    width2    = osc2PulseWidth->load();
-    osc2Ratio = std::exp2 ((osc2Octave->load() * 12.0 + osc2Semi->load() + osc2Detune->load() / 100.0) / 12.0);
-    smoothedMix.setTargetValue (osc2Mix->load());
+    waveform2 = (int) params.osc2Wave->load();
+    width2    = params.osc2PulseWidth->load();
+    osc2Ratio = std::exp2 ((params.osc2Octave->load() * 12.0 + params.osc2Semi->load() + params.osc2Detune->load() / 100.0) / 12.0);
+    smoothedMix.setTargetValue (params.osc2Mix->load());
 
-    subShape = (int) subWave->load() == SubWave::sine ? Waveform::sine : Waveform::square;
-    subRatio = (int) subOctave->load() == SubOctave::down2 ? 0.25 : 0.5;
-    smoothedSub.setTargetValue (subMix->load());
+    subShape = (int) params.subWave->load() == SubWave::sine ? Waveform::sine : Waveform::square;
+    subRatio = (int) params.subOctave->load() == SubOctave::down2 ? 0.25 : 0.5;
+    smoothedSub.setTargetValue (params.subMix->load());
 
-    lfo.setShape ((int) lfoShape->load());
+    lfo.setShape ((int) params.lfoShape->load());
 }
 
 // Cutoff knob, lowered for softer notes: at Velocity 100 % the hardest note plays at the knob's value
 // and the softest 4 octaves below it. At Velocity 0 every note plays at the knob's value.
 float SynthVoice::getCutoffTarget() const
 {
-    return cutoff->load() * std::exp2 (filterVelocity->load() * maxVelocityOctaves * (noteVelocity - 1.0f));
+    return params.cutoff->load() * std::exp2 (params.filterVelocity->load() * maxVelocityOctaves * (noteVelocity - 1.0f));
 }
 
 // Note level from velocity, set when the note starts. Amp Velocity 100 %: the level is the velocity
 // (as in 1.0.0); 0 %: every note plays at full level; in between, soft notes are less quiet.
 float SynthVoice::getLevel (float velocity) const
 {
-    const float sensitivity = ampVelocity->load();
+    const float sensitivity = params.ampVelocity->load();
     return sensitivity >= 1.0f ? velocity   // exactly the 1.0.0 level, no rounding difference
                                : 1.0f - sensitivity * (1.0f - velocity);
 }

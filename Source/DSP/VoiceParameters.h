@@ -1,0 +1,106 @@
+#pragma once
+
+#include "Parameters.h"
+
+//==============================================================================
+// The parameters every voice reads, fetched once from the processor's AudioProcessorValueTreeState and shared by
+// all voices (the processor owns it). Each is the parameter's raw value: read it with load() on the audio thread.
+struct VoiceParameters
+{
+    explicit VoiceParameters (juce::AudioProcessorValueTreeState& state)
+        : wave            (getRawParameter (state, ParamID::wave)),
+          pulseWidth      (getRawParameter (state, ParamID::pulseWidth)),
+          osc2Wave        (getRawParameter (state, ParamID::osc2Wave)),
+          osc2PulseWidth  (getRawParameter (state, ParamID::osc2PulseWidth)),
+          osc2Octave      (getRawParameter (state, ParamID::osc2Octave)),
+          osc2Semi        (getRawParameter (state, ParamID::osc2Semi)),
+          osc2Detune      (getRawParameter (state, ParamID::osc2Detune)),
+          osc2Mix         (getRawParameter (state, ParamID::osc2Mix)),
+          attack          (getRawParameter (state, ParamID::attack)),
+          decay           (getRawParameter (state, ParamID::decay)),
+          sustain         (getRawParameter (state, ParamID::sustain)),
+          release         (getRawParameter (state, ParamID::release)),
+          cutoff          (getRawParameter (state, ParamID::cutoff)),
+          resonance       (getRawParameter (state, ParamID::resonance)),
+          filterEnvAmount (getRawParameter (state, ParamID::filterEnvAmount)),
+          filterType      (getRawParameter (state, ParamID::filterType)),
+          filterSlope     (getRawParameter (state, ParamID::filterSlope)),
+          filterDrive     (getRawParameter (state, ParamID::filterDrive)),
+          filterVelocity  (getRawParameter (state, ParamID::filterVelocity)),
+          ampVelocity     (getRawParameter (state, ParamID::ampVelocity)),
+          filterAttack    (getRawParameter (state, ParamID::filterAttack)),
+          filterDecay     (getRawParameter (state, ParamID::filterDecay)),
+          filterSustain   (getRawParameter (state, ParamID::filterSustain)),
+          filterRelease   (getRawParameter (state, ParamID::filterRelease)),
+          lfoShape        (getRawParameter (state, ParamID::lfoShape)),
+          lfoTarget       (getRawParameter (state, ParamID::lfoTarget)),
+          lfoRate         (getRawParameter (state, ParamID::lfoRate)),
+          lfoDepth        (getRawParameter (state, ParamID::lfoDepth)),
+          lfoSync         (getRawParameter (state, ParamID::lfoSync)),
+          bendRange       (getRawParameter (state, ParamID::bendRange)),
+          vibRate         (getRawParameter (state, ParamID::vibRate)),
+          glideTime       (getRawParameter (state, ParamID::glide)),
+          pitchEnvAmount  (getRawParameter (state, ParamID::pitchEnvAmount)),
+          pitchEnvDecay   (getRawParameter (state, ParamID::pitchEnvDecay)),
+          ampEnvCurve     (getRawParameter (state, ParamID::ampEnvCurve)),
+          filterEnvCurve  (getRawParameter (state, ParamID::filterEnvCurve)),
+          filterKeyTrack  (getRawParameter (state, ParamID::filterKeyTrack)),
+          unisonVoices    (getRawParameter (state, ParamID::unisonVoices)),
+          unisonDetune    (getRawParameter (state, ParamID::unisonDetune)),
+          unisonWidth     (getRawParameter (state, ParamID::unisonWidth)),
+          voiceSpread     (getRawParameter (state, ParamID::voiceSpread)),
+          unisonPhase     (getRawParameter (state, ParamID::unisonPhase)),
+          subWave         (getRawParameter (state, ParamID::subWave)),
+          subOctave       (getRawParameter (state, ParamID::subOctave)),
+          subMix          (getRawParameter (state, ParamID::subMix))
+    {
+    }
+
+    std::atomic<float>* const wave;
+    std::atomic<float>* const pulseWidth;
+    std::atomic<float>* const osc2Wave;
+    std::atomic<float>* const osc2PulseWidth;
+    std::atomic<float>* const osc2Octave;
+    std::atomic<float>* const osc2Semi;
+    std::atomic<float>* const osc2Detune;
+    std::atomic<float>* const osc2Mix;
+    std::atomic<float>* const attack;
+    std::atomic<float>* const decay;
+    std::atomic<float>* const sustain;
+    std::atomic<float>* const release;
+    std::atomic<float>* const cutoff;
+    std::atomic<float>* const resonance;
+    std::atomic<float>* const filterEnvAmount;
+    std::atomic<float>* const filterType;
+    std::atomic<float>* const filterSlope;
+    std::atomic<float>* const filterDrive;
+    std::atomic<float>* const filterVelocity;
+    std::atomic<float>* const ampVelocity;
+    std::atomic<float>* const filterAttack;
+    std::atomic<float>* const filterDecay;
+    std::atomic<float>* const filterSustain;
+    std::atomic<float>* const filterRelease;
+    std::atomic<float>* const lfoShape;
+    std::atomic<float>* const lfoTarget;
+    std::atomic<float>* const lfoRate;
+    std::atomic<float>* const lfoDepth;
+    std::atomic<float>* const lfoSync;
+    std::atomic<float>* const bendRange;
+    std::atomic<float>* const vibRate;
+    std::atomic<float>* const glideTime;
+    std::atomic<float>* const pitchEnvAmount;
+    std::atomic<float>* const pitchEnvDecay;
+    std::atomic<float>* const ampEnvCurve;
+    std::atomic<float>* const filterEnvCurve;
+    std::atomic<float>* const filterKeyTrack;
+    std::atomic<float>* const unisonVoices;
+    std::atomic<float>* const unisonDetune;
+    std::atomic<float>* const unisonWidth;
+    std::atomic<float>* const voiceSpread;
+    std::atomic<float>* const unisonPhase;
+    std::atomic<float>* const subWave;
+    std::atomic<float>* const subOctave;
+    std::atomic<float>* const subMix;
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (VoiceParameters)
+};

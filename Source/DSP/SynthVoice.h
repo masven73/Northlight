@@ -4,7 +4,8 @@
 #include "DSP/Oscillator.h"
 #include "DSP/Lfo.h"
 #include "DSP/Envelope.h"
-#include "DSP/Svf.h"
+#include "DSP/VoiceFilter.h"
+#include "DSP/VoiceParameters.h"
 
 //==============================================================================
 // A "sound" that every voice can play. Applies to all notes and MIDI channels.
@@ -29,8 +30,7 @@ struct SynthSound : public juce::SynthesiserSound
 class SynthVoice : public juce::SynthesiserVoice
 {
 public:
-    SynthVoice (juce::AudioProcessorValueTreeState& state, const float& modWheelSource, const double& tempoSource,
-                int voiceIndex);
+    SynthVoice (const VoiceParameters& parameters, const float& modWheelSource, const double& tempoSource, int voiceIndex);
 
     static constexpr int maxUnison = 8;
 
@@ -74,22 +74,34 @@ private:
     void setUpUnison();
     void updateCopyOffsets (float detuneSemitones, float spread);
 
-    // Drive: soft saturation, tanh (g x) / tanh (g). As g goes to 0 this becomes x itself, so the knob fades in
-    // from a clean signal; a full-level peak (x = 1) stays at 1 whatever the drive, so it thickens rather than boosts.
-    static float saturate (float x, float drive)
+    // Modulation settings that stay the same for a whole block (read from the parameters at its start)
+    struct BlockModulation
     {
-        const float g = drive * maxDriveGain;
-        return g < 1.0e-3f ? x : std::tanh (g * x) / std::tanh (g);
-    }
+        double sampleRate        = 44100.0;
+        double bendSemitones     = 0.0;   // pitch wheel times Bend Range
+        double vibratoIncrement  = 0.0;   // vibrato phase step per sample
+        float  envOctaves        = 0.0f;  // Filter Env Amount
+        double lfoIncrement      = 0.0;   // LFO phase step per sample
+        double lfoDepth          = 0.0;
+        int    lfoTarget         = LfoTarget::cutoff;
+        double pitchEnvSemitones = 0.0;   // Pitch Env Amount
+        double pitchEnvCoeff     = 0.0;   // pitch envelope fall per sample
+    };
 
-    static constexpr float maxDriveGain        = 8.0f;   // Drive at 100 %: about +18 dB into the tanh curve
+    // Where the modulation puts the voice for one sample
+    struct SampleModulation
+    {
+        double increment = 0.0;   // Osc 1 phase step (before each copy's own pitch offset)
+        float  cutoffHz  = 0.0f;  // filter cutoff (before each copy's Voice Spread offset)
+        double lfoWidth  = 0.0;   // pulse width offset from the LFO
+        double lfoGain   = 1.0;   // level from the LFO (tremolo)
+    };
+
+    BlockModulation getBlockModulation();
+    SampleModulation getNextModulation (const BlockModulation&);   // advances the LFO, glide, envelopes and vibrato
+
     static constexpr float maxVelocityOctaves  = 4.0f;   // Velocity at 100 %: the softest notes play 4 octaves darker
     static constexpr double keyTrackCentre     = 60.0;   // Key Track: middle C (C4) plays at the Cutoff knob's value
-
-    // 24 dB slope: the second stage has a flat response (Q 0.707), so Resonance stays the first stage's.
-    // Its band-pass is scaled to 0 dB at the cutoff, so Band-pass keeps its level at either slope.
-    static constexpr float secondStageQ        = juce::MathConstants<float>::sqrt2 * 0.5f;
-    static constexpr float secondStageBandGain = juce::MathConstants<float>::sqrt2;
 
     // Pulse width after LFO modulation, kept inside the knob's range
     static double clampWidth (double w) { return juce::jlimit (0.05, 0.95, w); }
@@ -107,53 +119,7 @@ private:
     static constexpr float maxSpreadOctaves   = 0.5f;    // cutoff, +/- half an octave
     static constexpr float maxSpreadEnvTime   = 0.25f;   // envelope times, +/- 25 %
 
-    // Parameters (owned by the processor's AudioProcessorValueTreeState)
-    std::atomic<float>* wave            = nullptr;
-    std::atomic<float>* pulseWidth      = nullptr;
-    std::atomic<float>* osc2Wave        = nullptr;
-    std::atomic<float>* osc2PulseWidth  = nullptr;
-    std::atomic<float>* osc2Octave      = nullptr;
-    std::atomic<float>* osc2Semi        = nullptr;
-    std::atomic<float>* osc2Detune      = nullptr;
-    std::atomic<float>* osc2Mix         = nullptr;
-    std::atomic<float>* attack          = nullptr;
-    std::atomic<float>* decay           = nullptr;
-    std::atomic<float>* sustain         = nullptr;
-    std::atomic<float>* release         = nullptr;
-    std::atomic<float>* cutoff          = nullptr;
-    std::atomic<float>* resonance       = nullptr;
-    std::atomic<float>* filterEnvAmount = nullptr;
-    std::atomic<float>* filterType      = nullptr;
-    std::atomic<float>* filterSlope     = nullptr;
-    std::atomic<float>* filterDrive     = nullptr;
-    std::atomic<float>* filterVelocity  = nullptr;
-    std::atomic<float>* ampVelocity     = nullptr;
-    std::atomic<float>* filterAttack    = nullptr;
-    std::atomic<float>* filterDecay     = nullptr;
-    std::atomic<float>* filterSustain   = nullptr;
-    std::atomic<float>* filterRelease   = nullptr;
-    std::atomic<float>* lfoShape        = nullptr;
-    std::atomic<float>* lfoTarget       = nullptr;
-    std::atomic<float>* lfoRate         = nullptr;
-    std::atomic<float>* lfoDepth        = nullptr;
-    std::atomic<float>* lfoSync         = nullptr;
-    std::atomic<float>* bendRange       = nullptr;
-    std::atomic<float>* vibRate         = nullptr;
-    std::atomic<float>* glideTime       = nullptr;
-    std::atomic<float>* pitchEnvAmount  = nullptr;
-    std::atomic<float>* pitchEnvDecay   = nullptr;
-    std::atomic<float>* ampEnvCurve     = nullptr;
-    std::atomic<float>* filterEnvCurve  = nullptr;
-    std::atomic<float>* filterKeyTrack  = nullptr;
-    std::atomic<float>* unisonVoices    = nullptr;
-    std::atomic<float>* unisonDetune    = nullptr;
-    std::atomic<float>* unisonWidth     = nullptr;
-    std::atomic<float>* voiceSpread     = nullptr;
-    std::atomic<float>* unisonPhase     = nullptr;
-    std::atomic<float>* subWave         = nullptr;
-    std::atomic<float>* subOctave       = nullptr;
-    std::atomic<float>* subMix          = nullptr;
-
+    const VoiceParameters& params;   // shared by all voices, owned by the processor
     const float& modWheel;   // owned by NorthlightSynthesiser
     const double& tempo;     // BPM, owned by NorthlightSynthesiser
 
@@ -161,14 +127,14 @@ private:
     struct Copy
     {
         Oscillator osc1, osc2;
-        Svf stage1, stage2;           // the filter: stage 2 only adds to it at 24 dB
+        VoiceFilter filter;
         float detuneSlot  = 0.0f;     // -1..+1: where this copy sits in the Detune spread
         float panSlot     = 0.0f;     // -1..+1: where it sits in the stereo spread (times Width)
         float spreadPitch = 0.0f;     // -1..+1, fixed: its Voice Spread offsets
         float spreadCutoff = 0.0f;
         double pitchRatio = 1.0;      // frequency ratio from Detune and Spread (updated every block)
         float  cutoffRatio = 1.0f;    // cutoff ratio from Spread
-        SvfCoefficients coeffs1, coeffs2;
+        VoiceFilter::Coefficients coeffs;   // used when Voice Spread moves this copy's cutoff
     };
 
     std::array<Copy, maxUnison> copies;
@@ -188,7 +154,7 @@ private:
 
     // Sub-oscillator: one per voice (not unisoned), follows Osc 1's pitch (and copy 0's Voice Spread offset)
     Oscillator subOsc;
-    Svf subStage1, subStage2;
+    VoiceFilter subFilter;
     int    subShape      = Waveform::square;
     double subRatio      = 0.5;   // frequency relative to Osc 1: 1/2 or 1/4
     double subPitchRatio = 1.0;   // Voice Spread pitch offset (copy 0's)

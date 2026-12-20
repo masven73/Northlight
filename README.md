@@ -288,10 +288,12 @@ A Visual Studio 2026 solution for Windows, and a CMake build for Linux and macOS
   - `PluginProcessor`: defines the parameters and runs the synth
   - `DSP/`: the sound. `NorthlightSynthesiser` hands notes to the voices (Poly, Mono, Legato);
     `SynthVoice` is one playing note (oscillators, filter, envelopes, modulation, glide),
-    built from `Oscillator.h`, `Lfo.h`, `Svf.h` (the filter) and `Envelope.h` (Linear or `AnalogEnvelope.h` curves);
-    with Unison it plays several copies of its oscillators and filter; `Effects/` has the effects after the synth (`Chorus`, `Delay`,
+    built from `Oscillator.h`, `Lfo.h`, `VoiceFilter.h` (drive and the filter, made of `Svf.h` stages) and `Envelope.h`
+    (Linear or `AnalogEnvelope.h` curves); with Unison it plays several copies of its oscillators and filter.
+    `VoiceParameters.h` holds the parameters all voices read. `Effects/` has the effects after the synth (`Chorus`, `Delay`,
     `Reverb`) and `EffectChain`, which runs them in order and reads their parameters
-  - `GUI/`: the window. `PluginEditor` lays out the panels; `PresetBar`, `Knob`, `Menu` and `Wheel` are its parts;
+  - `GUI/`: the window. `PluginEditor` creates the panels and lays them out; a `Panel` (Osc 1, Filter, ...) owns its
+    controls and lays them out; `PresetBar`, `Knob`, `Menu` and `Wheel` are the parts;
     `DarkLookAndFeel.h` has the colours and knob drawing
   - `Presets/`: `PresetManager` loads and saves presets; `FactoryPresets.cpp` holds the built-in ones
 - `Tests/`: the unit tests (presets, saved state, oscillator, LFO, envelopes, voice modes and glide, unison and voice spread, sub-oscillator, filter, key tracking, amp velocity, pitch envelope, tempo sync, chorus, delay and reverb), and `RenderTool`, which plays a MIDI file through a preset into a WAV file (see Tests)
