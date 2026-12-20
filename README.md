@@ -3,11 +3,11 @@
 [![Build](https://github.com/masven73/Northlight/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/masven73/Northlight/actions/workflows/build.yml)
 
 A polyphonic synth (16 voices, or mono/legato with glide) for Windows, macOS and Linux, as a VST3 plugin
-(also an Audio Unit on macOS) and a standalone app (with ASIO support on Windows). Two oscillators,
-a low-, high- or band-pass filter with drive and its own envelope, an LFO, chorus, delay and reverb, presets,
-and a dark UI with an on-screen keyboard and pitch/mod wheels.
+(also an Audio Unit on macOS) and a standalone app (with ASIO support on Windows). Two oscillators and a
+sub-oscillator, unison up to 8 copies per note, a low-, high- or band-pass filter with drive and its own
+envelope, an LFO, chorus, delay and reverb, presets, and a dark UI with an on-screen keyboard and pitch/mod wheels.
 
-![Northlight 1.2.0 with the Plucky Bass preset](docs/screenshot.png)
+![Northlight 1.3.0 with the Fat Line Bass preset](docs/screenshot.png)
 
 ## Download
 Ready-built versions are on the [Releases page](https://github.com/masven73/Northlight/releases).
@@ -43,9 +43,9 @@ To check that a download is complete and unchanged, compare it with `SHA256SUMS.
 or `Get-FileHash <file>.zip` in PowerShell (Windows) and compare the number with the file's line.
 
 ## Controls
-The window has four rows of panels: the sound sources (Osc 1 with the sub-oscillator, Osc 2, Voice with Unison), the envelopes
-(Amp Envelope, Filter Envelope, Pitch Envelope), the filter, LFO and Output, and the wheels and effects (Wheels, Chorus,
-Delay, Reverb). The Wheels panel sits right above the on-screen pitch and mod wheels it sets up.
+The window has four rows of panels, in the order the sound flows: the sound sources (Osc 1, Sub, Osc 2, Unison),
+the filter with the envelope and LFO that move it (Filter, Filter Envelope, LFO), the other envelopes and how notes are
+played (Amp Envelope, Pitch Envelope, Voice), and the effects with the master volume (Chorus, Delay, Reverb, Output).
 Drag the window's corner to make it bigger or smaller (60 to 160 %); everything scales together, and a DAW project
 remembers the size.
 The effects run in that order after the synth: chorus → delay → reverb → Gain.
@@ -53,50 +53,30 @@ The effects run in that order after the synth: chorus → delay → reverb → G
 ### Osc 1
 - **Waveform** (menu with a picture of the wave): Sine, Saw, Square, Triangle, Pulse or Noise.
   Saw, Square, Triangle and Pulse are anti-aliased.
-- **Width**: pulse width, 5–95 %. Only active when the waveform is Pulse.
+- **PW**: pulse width, 5–95 %. Only active when the waveform is Pulse.
 
+### Sub
 The sub-oscillator plays under Osc 1, like the sub-octave on classic analog synths: a solid low end for basses
 without giving up Osc 2. It follows Osc 1's pitch (glide, bends, vibrato, LFO and pitch envelope), runs through the
 filter, starts every note at the same point in its cycle, and is never copied by Unison: there is one per note, in the
 centre, so the low end stays solid however many copies play.
-- **Sub**: Square or Sine.
-- **Sub Octave**: −1 or −2 octaves below Osc 1.
-- **Sub Mix**: the sub's level, added to Osc 1 and Osc 2. 0 % = off (the default), 100 % = as loud as Osc 1.
+- **Wave**: Square or Sine.
+- **Octave**: −1 or −2 octaves below Osc 1.
+- **Mix**: the sub's level, added to Osc 1 and Osc 2. 0 % = off (the default), 100 % = as loud as Osc 1.
 
 ### Osc 2
 Mixed in with Osc 1. It is silent until you turn up Mix.
 - **Waveform**: same choices as Osc 1.
-- **Width**: Osc 2's own pulse width. Only active when Osc 2 plays Pulse.
+- **PW**: Osc 2's own pulse width. Only active when Osc 2 plays Pulse.
 - **Octave**: −2 to +2 octaves.
 - **Semi**: −12 to +12 semitones (e.g. +7 for a fifth).
 - **Detune**: −50 to +50 cents. A few cents give a fat, chorus-like sound.
 - **Mix**: 0 % = only Osc 1, 100 % = only Osc 2.
 
-### Amp Envelope
-- **Curve**: the shape of the envelope (also in the Filter Envelope panel):
-  - **Linear** (the default): straight lines, as in Northlight 1.0 to 1.2.
-  - **Analog**: curved like an analog synth's envelope. Attack rises fast and rounds off at the top; Decay and
-    Release fall fast at first and then slow down, so a pluck is about 6 dB down after a fifth of its Decay time
-    and 20 dB down after 60 %. They still end in the set time, with no long tail. Plucks and basses sound snappier;
-    the same Decay sounds shorter than with Linear. A new curve applies from the next note that starts from silence.
-- **Attack**, **Decay**, **Sustain**, **Release**: the volume envelope of each note. Attack is the time to the top,
-  Decay the time from there down to Sustain, Release the time from where the key was let go down to silence.
-- **Velocity**: how much velocity sets the volume, 0–100 %. At 100 % (the default) soft notes are quiet
-  and hard notes loud; at 0 % every note plays at full level, like an organ. Takes effect from the next note.
-
-### Voice
-How notes are played.
-- **Mode**:
-  - **Poly**: up to 16 notes at once (chords), counting notes still in their release. When all are busy, the
-    oldest note fades out quickly to make room.
-  - **Mono**: one note at a time. The newest key sounds; let it go and the key you're still holding
-    sounds again. Every note restarts the envelopes.
-  - **Legato**: like Mono, but a note played while another key is held only changes the pitch: no new
-    attack, and it glides. A detached note (no key held) attacks again and doesn't glide.
-    Play overlapping notes for slides, separate notes for plucks: the classic acid bass line technique.
-- **Glide**: Off up to 2 s. The time the pitch takes to slide to a new note, the same for any interval.
-  In Poly each voice slides from the note it played last, so chords slide into the next chord.
-- **Voices** (unison): how many copies of the oscillators each note plays, Off (one) to 8. Each copy has its own
+### Unison
+Plays several copies of the oscillators for every note, detuned and spread in stereo: supersaws, wide pads
+and thick basses.
+- **Voices**: how many copies of the oscillators each note plays, Off (one) to 8. Each copy has its own
   filter. More copies sound thicker and, with Width, wider; the level stays about the same. Works in every Mode
   (in Mono it's the classic "unison" of an analog polysynth: all voices on one note). A change applies from the next
   note. Up to 16 notes still play at once.
@@ -104,7 +84,7 @@ How notes are played.
   A few cents give a slow, warm movement; 15–30 cents a supersaw. Only with 2 or more Voices.
 - **Width**: 0–100 %. How far the copies are spread across the stereo field (neighbours in pitch go to opposite
   sides). 0 % keeps them in the centre. Only with 2 or more Voices.
-- **Phase** (menu under Mode): how the unison copies start each note. **Random** (the default): each somewhere in
+- **Phase**: how the unison copies start each note. **Random** (the default): each somewhere in
   its cycle, for an even, smooth sound (pads, supersaws). **Sync**: all together, so they add up at the attack and in
   the low end: punchier, for basses and plucks (detuned copies then drift apart, a short "whoosh"). Random can thin
   out a bass, because copies at nearly the same pitch partly cancel each other's low end. Only with 2 or more Voices.
@@ -121,17 +101,14 @@ A resonant filter (12 or 24 dB per octave), with drive in front of it.
   - **Band-pass**: keeps only a band around the cutoff, for nasal, vocal or telephone-like sounds.
 - **Slope**: 12 dB per octave (soft and open, as in 1.0 and 1.1) or 24 dB (twice as steep: rounder and darker,
   like the classic analog synths; Band-pass gets narrower). Resonance works the same at both.
-- **Cutoff**: 20 Hz – 20 kHz.
-- **Resonance**: emphasis around the cutoff frequency.
-- **Env Amount**: how far the filter envelope moves the cutoff, −5 to +5 octaves.
-  Negative values sweep the cutoff down instead of up. (The envelope, LFO, Key Track and Velocity move the
-  cutoff the same way for every type.)
-- **Key Track**: how much the cutoff follows the note played, 0–100 %. At 0 % (the default) the cutoff stays where
-  the knob is, so higher notes sound darker; at 100 % it moves an octave with each octave, so every note has the same
-  tone; 50 % is in between, as on many analog synths. Middle C (C4) always plays at the Cutoff knob's value.
 - **Drive**: saturation before the filter, 0–100 %. Thickens and roughens the sound, from a little warmth
   to heavy distortion. It doesn't make notes louder than full level, but quiet parts come up, so
   the sound gets denser. Drive comes after velocity, so harder notes drive harder.
+- **Cutoff**: 20 Hz – 20 kHz.
+- **Resonance**: emphasis around the cutoff frequency.
+- **Key Track**: how much the cutoff follows the note played, 0–100 %. At 0 % (the default) the cutoff stays where
+  the knob is, so higher notes sound darker; at 100 % it moves an octave with each octave, so every note has the same
+  tone; 50 % is in between, as on many analog synths. Middle C (C4) always plays at the Cutoff knob's value.
 - **Velocity**: how much softer notes close the filter, 0–100 %. The Cutoff knob is where the hardest
   notes play; at 100 % the softest notes play up to 4 octaves darker. At 0 % velocity only sets the volume.
 
@@ -139,15 +116,10 @@ A resonant filter (12 or 24 dB per octave), with drive in front of it.
 - **Curve**: Linear or Analog, as in the Amp Envelope. Analog closes the filter fast right after the peak: the "bite"
   of an analog bass or pluck.
 - **Attack**, **Decay**, **Sustain**, **Release**: the cutoff envelope of each note
-  (has no effect while Env Amount is 0).
-
-### Pitch Envelope
-Bends each note at its start: it begins away from its pitch and slides to it. Off while Amount is 0.
-- **Amount**: where the note starts, -48 to +48 semitones (negative = below the note). +24 with a short
-  Decay gives an analog kick drum; a few semitones give toms, zaps or a brassy "blip" at the attack.
-- **Decay**: how long the slide takes, 1 ms - 5 s. The pitch moves quickly at first, then settles.
-
-The envelope restarts with each new note; in Legato, overlapping notes keep sliding where they are.
+  (has no effect while Amount is 0).
+- **Amount**: how far the envelope moves the cutoff, −5 to +5 octaves.
+  Negative values sweep the cutoff down instead of up. (The envelope, LFO, Key Track and Velocity move the
+  cutoff the same way for every type.)
 
 ### LFO
 A low-frequency oscillator that restarts with every note.
@@ -163,7 +135,38 @@ A low-frequency oscillator that restarts with every note.
   Dimmed while Sync is on.
 - **Depth**: 0 % turns the LFO off.
 
-### Wheels
+### Amp Envelope
+- **Curve**: the shape of the envelope (also in the Filter Envelope panel):
+  - **Linear** (the default): straight lines, as in Northlight 1.0 to 1.2.
+  - **Analog**: curved like an analog synth's envelope. Attack rises fast and rounds off at the top; Decay and
+    Release fall fast at first and then slow down, so a pluck is about 6 dB down after a fifth of its Decay time
+    and 20 dB down after 60 %. They still end in the set time, with no long tail. Plucks and basses sound snappier;
+    the same Decay sounds shorter than with Linear. A new curve applies from the next note that starts from silence.
+- **Attack**, **Decay**, **Sustain**, **Release**: the volume envelope of each note. Attack is the time to the top,
+  Decay the time from there down to Sustain, Release the time from where the key was let go down to silence.
+- **Velocity**: how much velocity sets the volume, 0–100 %. At 100 % (the default) soft notes are quiet
+  and hard notes loud; at 0 % every note plays at full level, like an organ. Takes effect from the next note.
+
+### Pitch Envelope
+Bends each note at its start: it begins away from its pitch and slides to it. Off while Amount is 0.
+- **Amount**: where the note starts, -48 to +48 semitones (negative = below the note). +24 with a short
+  Decay gives an analog kick drum; a few semitones give toms, zaps or a brassy "blip" at the attack.
+- **Decay**: how long the slide takes, 1 ms - 5 s. The pitch moves quickly at first, then settles.
+
+The envelope restarts with each new note; in Legato, overlapping notes keep sliding where they are.
+
+### Voice
+How notes are played.
+- **Mode**:
+  - **Poly**: up to 16 notes at once (chords), counting notes still in their release. When all are busy, the
+    oldest note fades out quickly to make room.
+  - **Mono**: one note at a time. The newest key sounds; let it go and the key you're still holding
+    sounds again. Every note restarts the envelopes.
+  - **Legato**: like Mono, but a note played while another key is held only changes the pitch: no new
+    attack, and it glides. A detached note (no key held) attacks again and doesn't glide.
+    Play overlapping notes for slides, separate notes for plucks: the classic acid bass line technique.
+- **Glide**: Off up to 2 s. The time the pitch takes to slide to a new note, the same for any interval.
+  In Poly each voice slides from the note it played last, so chords slide into the next chord.
 - **Bend**: pitch wheel range, 1–24 semitones.
 - **Vib Rate**: vibrato speed for the mod wheel, 1–12 Hz.
 
@@ -385,6 +388,26 @@ Release builds link the C++ runtime in (`/MT`, set in `Northlight.props`), so th
 Windows PC without the Visual C++ Redistributable. Debug builds still use the runtime DLLs.
 
 ## Version history
+
+**1.3.0**
+- Analog envelope curves: a Curve menu in the Amp and Filter Envelope panels (Linear or Analog). Analog is shaped
+  like an analog synth's envelope, for snappier plucks and basses.
+- Filter Key Track: the cutoff can follow the note played, so high notes don't get darker.
+- Unison panel: up to 8 copies of the oscillators per note, with Detune, Width and Phase, for supersaws,
+  wide pads and thick basses.
+- Voice Spread: small fixed differences between voices in pitch, cutoff and envelope times, like an analog polysynth.
+- Sub-oscillator (Sub panel): a square or sine one or two octaves below Osc 1, with its own Mix.
+- Chorus modes I, II and I+II, modelled on the Juno-60's chorus, next to the Classic chorus.
+- The window can be resized (60 to 160 %), and the panels are arranged in four rows in the order the sound flows:
+  sources, filter, envelopes and voice, effects. Env Amount moved to the Filter Envelope panel (as Amount), Bend and
+  Vib Rate to the Voice panel, and the oscillators' Width knobs are now called PW.
+- The factory presets were improved: many use the new features (analog curves, Key Track, unison, the sub-oscillator,
+  the Juno chorus), each matched in level to its old sound. Africa Brass and Brass Stab were reworked.
+- 10 new presets: Synthwave Bass, Fat Line Bass, Supersaw Chords, 80s Strings, Stacked Brass, Rave Hoover,
+  Deep Sub Bass, Vibrato Keys, Future Pluck and Vintage Poly. In a DAW they come after the older presets,
+  so every program number stays the same.
+- Projects and user presets saved with earlier versions load with the same settings and sound, since the new
+  controls default to off. Only a factory preset loaded again from the menu gets its new sound.
 
 **1.2.0**
 - Pitch Envelope panel (Amount, Decay): notes can start above or below their pitch and slide to it.

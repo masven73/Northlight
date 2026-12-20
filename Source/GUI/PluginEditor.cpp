@@ -69,8 +69,8 @@ NorthlightEditor::NorthlightEditor (NorthlightProcessor& p)
     int rowWidth = 0;
     for (const auto& row : rows)
     {
-        int width = ((int) row.panels.size() - 1) * gap;
-        for (auto* panel : row.panels)
+        int width = ((int) row.size() - 1) * gap;
+        for (auto* panel : row)
             width += panel->getPreferredWidth();
 
         rowWidth = juce::jmax (rowWidth, width);
@@ -101,69 +101,65 @@ NorthlightEditor::NorthlightEditor (NorthlightProcessor& p)
     startTimerHz (30);
 }
 
-Panel& NorthlightEditor::addPanel (size_t row, const juce::String& title, bool takesRestOfRow)
+Panel& NorthlightEditor::addPanel (size_t row, const juce::String& title)
 {
     auto* panel = panels.add (new Panel (synthProcessor.apvts, title));
     canvas.addAndMakeVisible (panel);
-    rows[row].panels.push_back (panel);
-
-    if (takesRestOfRow)
-        rows[row].stretched = panel;
-
+    rows[row].push_back (panel);
     return *panel;
 }
 
-// The panels and their controls, row by row from left to right:
-//   Osc 1 | Osc 2 | Voice
-//   Amp Envelope | Filter Envelope | Pitch Envelope
-//   Filter | LFO | Output
-//   Wheels | Chorus | Delay | Reverb
-// Wheels sits above the on-screen pitch and mod wheels it sets up.
+// The panels and their controls, row by row from left to right, in the order the sound flows:
+//   Osc 1 | Sub | Osc 2 | Unison                 the sound sources
+//   Filter | Filter Envelope | LFO               the filter, with the envelope and LFO that move it
+//   Amp Envelope | Pitch Envelope | Voice        the envelopes, and how notes are played
+//   Chorus | Delay | Reverb | Output             the effects in their order, then the master volume
 void NorthlightEditor::createPanels()
 {
     using namespace ParamID;
 
-    // Row 1: the sound sources. Each Width knob only does something on the Pulse waveform.
+    // Row 1: the sound sources. Each PW knob only does something on the Pulse waveform.
     auto& osc1 = addPanel (0, "Osc 1");
     auto& osc1Wave = osc1.addWaveform (wave, pulseWidth);
-    osc1.dimUnless (osc1.addKnob (pulseWidth, "Width"), osc1Wave, Waveform::pulse);
-    osc1.addMenu (subWave, "Sub", "The sub-oscillator's waveform. It plays under Osc 1 (following its pitch, glide and bends), "
+    osc1.dimUnless (osc1.addKnob (pulseWidth, "PW", "Pulse width (Pulse waveform only)."), osc1Wave, Waveform::pulse);
+
+    auto& sub = addPanel (0, "Sub");
+    sub.addMenu (subWave, "Wave", "The sub-oscillator's waveform. It plays under Osc 1 (following its pitch, glide and bends), "
                                   "once per note and in the centre, also with Unison.");
-    osc1.addMenu (subOctave, "Sub Octave", "How far below Osc 1 the sub-oscillator plays.");
-    osc1.addKnob (subMix, "Sub Mix", "Sub-oscillator level, added to Osc 1 and Osc 2. 0 % = off; 100 % = as loud as Osc 1.");
+    sub.addMenu (subOctave, "Octave", "How far below Osc 1 the sub-oscillator plays.");
+    sub.addKnob (subMix, "Mix", "Sub-oscillator level, added to Osc 1 and Osc 2. 0 % = off; 100 % = as loud as Osc 1.");
 
     auto& osc2 = addPanel (0, "Osc 2");
     auto& osc2WaveMenu = osc2.addWaveform (osc2Wave, osc2PulseWidth);
-    osc2.dimUnless (osc2.addKnob (osc2PulseWidth, "Width"), osc2WaveMenu, Waveform::pulse);
+    osc2.dimUnless (osc2.addKnob (osc2PulseWidth, "PW", "Osc 2's pulse width (Pulse waveform only)."), osc2WaveMenu, Waveform::pulse);
     osc2.addKnob (osc2Octave, "Octave");
     osc2.addKnob (osc2Semi,   "Semi");
     osc2.addKnob (osc2Detune, "Detune");
     osc2.addKnob (osc2Mix,    "Mix");
 
-    auto& voice = addPanel (0, "Voice", true);
-    voice.addMenu (voiceMode, "Mode", "Poly: chords. Mono: one note at a time. Legato: one note, and notes played "
-                                      "while another key is held slide without a new attack");
-    voice.addMenu (unisonPhase, "Phase", "How the unison copies start each note. Random: each somewhere in its cycle, smooth and "
-                                         "even (pads, supersaws). Sync: all together, for a punchy attack and a solid low end "
-                                         "(basses, plucks); detuned copies then drift apart.");
-    voice.addKnob (glide, "Glide");
-    voice.addKnob (unisonVoices, "Voices", "Unison: how many copies of the oscillators (each with its own filter) every note plays. "
-                                           "Off = one, as on a normal synth. Applies from the next note.");
-    voice.addKnob (unisonDetune, "Detune", "How far the unison copies are tuned apart: the outermost ones sit this many cents below "
-                                           "and above the note.");
-    voice.addKnob (unisonWidth, "Width", "How far the unison copies are spread across the stereo field. 0 % keeps them in the centre.");
-    voice.addKnob (voiceSpread, "Spread", "Small fixed differences in pitch, cutoff and envelope times between the voices (and the "
-                                          "unison copies), like the voices of an analog synth. 0 %: all identical.");
+    auto& unison = addPanel (0, "Unison");
+    unison.addMenu (unisonPhase, "Phase", "How the unison copies start each note. Random: each somewhere in its cycle, smooth and "
+                                          "even (pads, supersaws). Sync: all together, for a punchy attack and a solid low end "
+                                          "(basses, plucks); detuned copies then drift apart.");
+    unison.addKnob (unisonVoices, "Voices", "How many copies of the oscillators (each with its own filter) every note plays. "
+                                            "Off = one, as on a normal synth. Applies from the next note.");
+    unison.addKnob (unisonDetune, "Detune", "How far the unison copies are tuned apart: the outermost ones sit this many cents below "
+                                            "and above the note.");
+    unison.addKnob (unisonWidth, "Width", "How far the unison copies are spread across the stereo field. 0 % keeps them in the centre.");
+    unison.addKnob (voiceSpread, "Spread", "Small fixed differences in pitch, cutoff and envelope times between the voices (and the "
+                                           "unison copies), like the voices of an analog synth. 0 %: all identical.");
 
-    // Row 2: the envelopes
-    auto& ampEnv = addPanel (1, "Amp Envelope");
-    ampEnv.addMenu (ampEnvCurve, "Curve", "Linear: straight lines. Analog: falls fast right after the peak and then slows, like an "
-                                          "analog synth's envelope; plucks and basses sound snappier.");
-    ampEnv.addKnob (attack,  "Attack");
-    ampEnv.addKnob (decay,   "Decay");
-    ampEnv.addKnob (sustain, "Sustain");
-    ampEnv.addKnob (release, "Release");
-    ampEnv.addKnob (ampVelocity, "Velocity", "How much velocity sets the volume. At 0 % every note plays at full level.");
+    // Row 2: the filter (Drive first: it comes before the filter), its envelope and the LFO
+    auto& filter = addPanel (1, "Filter");
+    filter.addMenu (filterType, "Type");
+    filter.addMenu (filterSlope, "Slope", "How steeply the filter cuts: 12 dB per octave is soft and open, 24 dB is steeper and rounder, "
+                                          "like the classic analog synths.");
+    filter.addKnob (filterDrive, "Drive", "Saturation before the filter. Harder notes drive harder.");
+    filter.addKnob (cutoff, "Cutoff");
+    filter.addKnob (resonance, "Resonance");
+    filter.addKnob (filterKeyTrack, "Key Track", "How much the cutoff follows the note played: at 100 % it moves an octave with each octave, "
+                                                 "so every note has the same tone. Middle C (C4) plays at the Cutoff knob's value.");
+    filter.addKnob (filterVelocity, "Velocity", "How much softer notes close the filter. The Cutoff knob is where the hardest notes play.");
 
     auto& filterEnv = addPanel (1, "Filter Envelope");
     filterEnv.addMenu (filterEnvCurve, "Curve", "Linear: straight lines. Analog: falls fast right after the peak and then slows, like an "
@@ -172,27 +168,10 @@ void NorthlightEditor::createPanels()
     filterEnv.addKnob (filterDecay,   "Decay");
     filterEnv.addKnob (filterSustain, "Sustain");
     filterEnv.addKnob (filterRelease, "Release");
-
-    auto& pitchEnv = addPanel (1, "Pitch Envelope", true);
-    pitchEnv.addKnob (pitchEnvAmount, "Amount", "How far each note starts above (or below) its pitch, in semitones. It then slides to the note: "
-                                                "+24 with a short Decay gives an analog kick drum.");
-    pitchEnv.addKnob (pitchEnvDecay, "Decay", "How long the pitch takes to reach the note.");
-
-    // Row 3: filter, LFO and output
-    auto& filter = addPanel (2, "Filter");
-    filter.addMenu (filterType, "Type");
-    filter.addMenu (filterSlope, "Slope", "How steeply the filter cuts: 12 dB per octave is soft and open, 24 dB is steeper and rounder, "
-                                          "like the classic analog synths.");
-    filter.addKnob (cutoff, "Cutoff");
-    filter.addKnob (resonance, "Resonance");
-    filter.addKnob (filterEnvAmount, "Env Amount");
-    filter.addKnob (filterKeyTrack, "Key Track", "How much the cutoff follows the note played: at 100 % it moves an octave with each octave, "
-                                                 "so every note has the same tone. Middle C (C4) plays at the Cutoff knob's value.");
-    filter.addKnob (filterDrive, "Drive", "Saturation before the filter. Harder notes drive harder.");
-    filter.addKnob (filterVelocity, "Velocity", "How much softer notes close the filter. The Cutoff knob is where the hardest notes play.");
+    filterEnv.addKnob (filterEnvAmount, "Amount", "How far the envelope moves the cutoff, in octaves. Negative values sweep it down.");
 
     // The Sync menus dim the Rate and Time knobs they replace
-    auto& lfo = addPanel (2, "LFO", true);
+    auto& lfo = addPanel (1, "LFO");
     lfo.addMenu (lfoShape, "Shape");
     lfo.addMenu (lfoTarget, "Target");
     auto& lfoSyncMenu = lfo.addMenu (lfoSync, "Sync", "Off: the Rate knob sets the speed. A note length: one LFO cycle per note length, following the "
@@ -200,13 +179,29 @@ void NorthlightEditor::createPanels()
     lfo.dimUnless (lfo.addKnob (lfoRate, "Rate"), lfoSyncMenu, SyncDivision::off);
     lfo.addKnob (lfoDepth, "Depth");
 
-    addPanel (2, "Output").addKnob (gain, "Gain");
+    // Row 3: the amp and pitch envelopes, and how notes are played
+    auto& ampEnv = addPanel (2, "Amp Envelope");
+    ampEnv.addMenu (ampEnvCurve, "Curve", "Linear: straight lines. Analog: falls fast right after the peak and then slows, like an "
+                                          "analog synth's envelope; plucks and basses sound snappier.");
+    ampEnv.addKnob (attack,  "Attack");
+    ampEnv.addKnob (decay,   "Decay");
+    ampEnv.addKnob (sustain, "Sustain");
+    ampEnv.addKnob (release, "Release");
+    ampEnv.addKnob (ampVelocity, "Velocity", "How much velocity sets the volume. At 0 % every note plays at full level.");
 
-    // Row 4: wheels and effects
-    auto& wheels = addPanel (3, "Wheels");
-    wheels.addKnob (bendRange, "Bend");
-    wheels.addKnob (vibRate, "Vib Rate");
+    auto& pitchEnv = addPanel (2, "Pitch Envelope");
+    pitchEnv.addKnob (pitchEnvAmount, "Amount", "How far each note starts above (or below) its pitch, in semitones. It then slides to the note: "
+                                                "+24 with a short Decay gives an analog kick drum.");
+    pitchEnv.addKnob (pitchEnvDecay, "Decay", "How long the pitch takes to reach the note.");
 
+    auto& voice = addPanel (2, "Voice");
+    voice.addMenu (voiceMode, "Mode", "Poly: chords. Mono: one note at a time. Legato: one note, and notes played "
+                                      "while another key is held slide without a new attack");
+    voice.addKnob (glide, "Glide");
+    voice.addKnob (bendRange, "Bend", "Pitch wheel range, in semitones.");
+    voice.addKnob (vibRate, "Vib Rate", "Speed of the vibrato the mod wheel adds.");
+
+    // Row 4: the effects in the order they run, then the master volume
     // Chorus Rate and Depth do nothing in the fixed chorus modes
     auto& chorus = addPanel (3, "Chorus");
     auto& chorusModeMenu = chorus.addMenu (chorusMode, "Mode", "Classic: the Rate and Depth knobs set the sweep. I, II and I+II: the fixed modes of a classic "
@@ -224,10 +219,12 @@ void NorthlightEditor::createPanels()
     delay.addKnob (delayTone, "Tone");
     delay.addKnob (delayMix, "Mix");
 
-    auto& reverb = addPanel (3, "Reverb", true);
+    auto& reverb = addPanel (3, "Reverb");
     reverb.addKnob (reverbSize, "Size");
     reverb.addKnob (reverbDamping, "Damping");
     reverb.addKnob (reverbMix, "Mix");
+
+    addPanel (3, "Output").addKnob (gain, "Gain");
 }
 
 NorthlightEditor::~NorthlightEditor()
@@ -340,23 +337,26 @@ void NorthlightEditor::layOutCanvas()
     keyboard.setKeyWidth ((float) kb.getWidth() / (float) numWhiteKeys);
     area.removeFromBottom (gap);
 
-    // Panels, row by row from left to right; each row's stretched panel takes the width the others leave
+    // Panels, row by row from left to right. A row shorter than the longest shares the width left over evenly
+    // among its panels (their controls stay centred), so no panel ends up much emptier than the others.
     for (size_t r = 0; r < numRows; ++r)
     {
         if (r > 0)
             area.removeFromTop (gap);
 
         auto row = area.removeFromTop (sectionH);
-        const auto& panelsInRow = rows[r].panels;
+        const auto& panelsInRow = rows[r];
 
         int leftOver = row.getWidth() - ((int) panelsInRow.size() - 1) * gap;
         for (auto* panel : panelsInRow)
-            if (panel != rows[r].stretched)
-                leftOver -= panel->getPreferredWidth();
+            leftOver -= panel->getPreferredWidth();
 
-        for (auto* panel : panelsInRow)
+        for (size_t i = 0; i < panelsInRow.size(); ++i)
         {
-            panel->setBounds (row.removeFromLeft (panel == rows[r].stretched ? leftOver : panel->getPreferredWidth()));
+            // The last panel takes the rounding remainder, so the row ends exactly at the right margin
+            const int extra = i + 1 < panelsInRow.size() ? leftOver / (int) panelsInRow.size()
+                                                        : leftOver - (int) (panelsInRow.size() - 1) * (leftOver / (int) panelsInRow.size());
+            panelsInRow[i]->setBounds (row.removeFromLeft (panelsInRow[i]->getPreferredWidth() + extra));
             row.removeFromLeft (gap);
         }
     }

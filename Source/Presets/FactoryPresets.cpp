@@ -37,10 +37,13 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                        { voiceMode, VoiceMode::legato }, { glide, 0.06f },
                                        { gain, -18.0f } } },   // high resonance peaks loud
 
-        // Sine + a quiet triangle an octave up, so the bass is audible on small speakers too
+        // Sine + a quiet triangle an octave up, so the bass is audible on small speakers too. Mono, so low notes
+        // don't pile up; a little drive behind a low cutoff adds soft harmonics around the round sine core.
         { "Sub Bass",    Cat::bass,  { { wave, Waveform::sine }, { osc2Wave, Waveform::triangle }, { osc2Octave, 1.0f }, { osc2Detune, 0.0f }, { osc2Mix, 0.2f },
-                                       { attack, 0.005f }, { decay, 0.2f }, { sustain, 1.0f }, { release, 0.15f },
-                                       { cutoff, 2000.0f }, { resonance, 0.707f } } },
+                                       { voiceMode, VoiceMode::mono },
+                                       { ampEnvCurve, EnvCurve::analog }, { attack, 0.005f }, { decay, 0.2f }, { sustain, 1.0f }, { release, 0.12f },
+                                       { cutoff, 900.0f }, { resonance, 0.707f }, { filterDrive, 0.25f },
+                                       { gain, -15.0f } } },
 
         // Two detuned saws, and a very slow LFO that keeps the filter gently moving. Slow, deep chorus for width. A large, soft reverb.
         { "Soft Pad",    Cat::pad,   { { wave, Waveform::saw }, { osc2Wave, Waveform::saw }, { osc2Detune, 8.0f }, { osc2Mix, 0.5f },
@@ -587,13 +590,14 @@ const std::vector<FactoryPreset>& getFactoryPresets()
 
         // The Prophet-5 chords of Spandau Ballet's "True" (after Syntorial's recipe): two saws 9 cents apart, a soft
         // 60 ms start, and a filter that blooms and then slowly settles while the chord fades over several seconds,
-        // which gives the gentle shimmer. Velocity sets the level. The recipe's stereo spread is a light chorus here.
+        // which gives the gentle shimmer. Velocity sets the level. A 24 dB filter like the Prophet's; the recipe's
+        // stereo spread is two unison copies, and Voice Spread makes the voices differ slightly, as on the original.
         { "True Pad",       Cat::pad,   { { wave, Waveform::saw }, { osc2Wave, Waveform::saw }, { osc2Detune, 9.0f }, { osc2Mix, 0.5f },
                                           { attack, 0.06f }, { decay, 5.0f }, { sustain, 0.0f }, { release, 0.03f },
-                                          { cutoff, 900.0f }, { resonance, 0.707f }, { filterEnvAmount, 2.4f },
+                                          { cutoff, 1300.0f }, { filterSlope, FilterSlope::db24 }, { resonance, 0.707f }, { filterEnvAmount, 2.4f },
                                           { filterAttack, 0.001f }, { filterDecay, 5.0f }, { filterSustain, 0.3f }, { filterRelease, 0.04f },
-                                          { chorusRate, 0.4f }, { chorusDepth, 0.4f }, { chorusMix, 0.2f },
-                                          { ampEnvCurve, EnvCurve::analog }, { filterEnvCurve, EnvCurve::analog }, { gain, -11.8f } } },
+                                          { unisonVoices, 2.0f }, { unisonDetune, 4.0f }, { unisonWidth, 0.5f }, { voiceSpread, 0.2f },
+                                          { ampEnvCurve, EnvCurve::analog }, { filterEnvCurve, EnvCurve::analog }, { gain, -9.6f } } },
 
         // An 80s Juno-60 style pad (after MusicRadar's walkthrough for TAL U-NO-LX): a string-like saw with the Juno's
         // square sub oscillator an octave down, a slow swell and long release, a slow LFO that makes the pitch waver
@@ -610,15 +614,18 @@ const std::vector<FactoryPreset>& getFactoryPresets()
 
         // Analog pads and strings (after a bank of starting points for analog synths).
         // A triangle with a saw an octave below, a slow swell, a filter that breathes slowly, chorus and hall.
+        // Three wide unison copies, analog curves, and half Key Track so high chord notes stay clear.
         { "Warm Pad",       Cat::pad,   { { wave, Waveform::triangle }, { osc2Wave, Waveform::saw }, { osc2Octave, -1.0f }, { osc2Detune, 5.0f }, { osc2Mix, 0.5f },
-                                          { attack, 0.8f }, { decay, 1.0f }, { sustain, 0.8f }, { release, 1.8f },
+                                          { unisonVoices, 3.0f }, { unisonDetune, 8.0f }, { unisonWidth, 0.7f },
+                                          { ampEnvCurve, EnvCurve::analog }, { attack, 0.8f }, { decay, 1.0f }, { sustain, 0.8f }, { release, 1.8f },
                                           { cutoff, 1200.0f }, { filterSlope, FilterSlope::db24 }, { resonance, 0.9f }, { filterEnvAmount, 1.0f },
+                                          { filterKeyTrack, 0.5f }, { filterEnvCurve, EnvCurve::analog },
                                           { filterAttack, 0.8f }, { filterDecay, 1.5f }, { filterSustain, 0.6f }, { filterRelease, 1.5f },
                                           { lfoShape, LfoShape::sine }, { lfoTarget, LfoTarget::cutoff }, { lfoRate, 0.3f }, { lfoDepth, 0.08f },
                                           { chorusRate, 0.5f }, { chorusDepth, 0.5f }, { chorusMix, 0.4f },
                                           { reverbSize, 0.7f }, { reverbDamping, 0.6f }, { reverbMix, 0.3f },
                                           { voiceSpread, 0.3f },
-                                          { gain, -14.6f } } },
+                                          { gain, -11.9f } } },
 
         // Saws an octave apart behind a resonant filter that slowly opens, and an LFO that sweeps it over two
         // bars (synced to the tempo). Hold a chord and let it move.
@@ -664,13 +671,16 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                           { gain, -11.8f } } },
 
         // Short string chords with an octave on top: the filter opens on each hit and settles back.
+        // Three detuned, wide unison copies and the Juno's chorus I for a string-section feel.
         { "String Stab",    Cat::pad,   { { wave, Waveform::saw }, { osc2Wave, Waveform::saw }, { osc2Octave, 1.0f }, { osc2Detune, 6.0f }, { osc2Mix, 0.4f },
-                                          { attack, 0.01f }, { decay, 0.3f }, { sustain, 0.3f }, { release, 0.25f },
+                                          { unisonVoices, 3.0f }, { unisonDetune, 12.0f }, { unisonWidth, 0.8f },
+                                          { ampEnvCurve, EnvCurve::analog }, { attack, 0.01f }, { decay, 0.4f }, { sustain, 0.3f }, { release, 0.35f },
                                           { cutoff, 2500.0f }, { filterSlope, FilterSlope::db24 }, { resonance, 0.8f }, { filterEnvAmount, 1.5f },
+                                          { filterKeyTrack, 0.5f }, { filterEnvCurve, EnvCurve::analog },
                                           { filterAttack, 0.001f }, { filterDecay, 0.25f }, { filterSustain, 0.4f }, { filterRelease, 0.25f },
-                                          { chorusRate, 0.5f }, { chorusDepth, 0.5f }, { chorusMix, 0.3f },
+                                          { chorusMode, ChorusMode::one }, { chorusRate, 0.5f }, { chorusDepth, 0.5f }, { chorusMix, 0.5f },
                                           { reverbSize, 0.6f }, { reverbDamping, 0.5f }, { reverbMix, 0.25f },
-                                          { gain, -15.0f } } },
+                                          { gain, -8.8f } } },
 
         // Strings with a fast tremolo in sixteenth notes (the LFO on volume, synced to the tempo).
         { "Tremolo Strings", Cat::pad,  { { wave, Waveform::saw }, { osc2Wave, Waveform::saw }, { osc2Detune, 5.0f }, { osc2Mix, 0.5f },
@@ -966,13 +976,16 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                           { reverbSize, 0.6f }, { reverbDamping, 0.5f }, { reverbMix, 0.2f },
                                           { gain, -15.3f } } },
         // A clean, deep bass for under a mix: a sine with the sine sub an octave down and a little saw on top
-        // so it still shows on small speakers. Key Track keeps every note equally bright.
+        // so it still shows on small speakers. Key Track keeps every note equally bright; a short filter bump and
+        // light drive mark each note, and overlapping notes glide (Legato).
         { "Deep Sub Bass",  Cat::bass, { { wave, Waveform::sine }, { osc2Wave, Waveform::saw }, { osc2Detune, 0.0f }, { osc2Mix, 0.15f },
-                                          { subWave, SubWave::sine }, { subMix, 0.7f },
-                                          { voiceMode, VoiceMode::mono },
+                                          { subWave, SubWave::sine }, { subMix, 0.5f },
+                                          { voiceMode, VoiceMode::legato }, { glide, 0.04f },
                                           { ampEnvCurve, EnvCurve::analog }, { attack, 0.002f }, { decay, 1.2f }, { sustain, 0.6f }, { release, 0.15f },
-                                          { cutoff, 400.0f }, { resonance, 0.707f }, { filterKeyTrack, 1.0f },
-                                          { gain, -12.2f } } },
+                                          { cutoff, 400.0f }, { resonance, 0.707f }, { filterKeyTrack, 1.0f }, { filterDrive, 0.15f },
+                                          { filterEnvAmount, 1.0f }, { filterEnvCurve, EnvCurve::analog },
+                                          { filterAttack, 0.001f }, { filterDecay, 0.25f }, { filterSustain, 0.0f },
+                                          { gain, -13.5f } } },
         // Bright poly keys on Chorus I+II, the fast, shimmering vibrato mode of the Juno-60's chorus.
         { "Vibrato Keys",   Cat::keys, { { wave, Waveform::square }, { osc2Wave, Waveform::saw }, { osc2Detune, 0.0f }, { osc2Mix, 0.3f },
                                           { ampEnvCurve, EnvCurve::analog }, { attack, 0.003f }, { decay, 1.5f }, { sustain, 0.6f }, { release, 0.3f },

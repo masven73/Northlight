@@ -28,7 +28,7 @@ private:
 
     void timerCallback() override;
     void createPanels();
-    Panel& addPanel (size_t row, const juce::String& title, bool takesRestOfRow = false);
+    Panel& addPanel (size_t row, const juce::String& title);
     void layOutCanvas();
     void paintCanvas (juce::Graphics&);
     void parentHierarchyChanged() override;
@@ -43,16 +43,12 @@ private:
     PresetBar presetBar;   // in the header
     juce::Image appIcon;   // next to the title, and in the standalone window's title bar
 
-    // The panels (Osc 1, Filter, ...) in four rows, left to right. One panel per row takes the width left over.
+    // The panels (Osc 1, Filter, ...) in four rows, left to right. A row narrower than the longest one shares the
+    // width left over among its panels.
     static constexpr size_t numRows = 4;
-    struct Row
-    {
-        std::vector<Panel*> panels;
-        Panel* stretched = nullptr;
-    };
 
     juce::OwnedArray<Panel> panels;
-    std::array<Row, numRows> rows;
+    std::array<std::vector<Panel*>, numRows> rows;
 
     Wheel pitchWheel { true }, modWheel { false };
     juce::MidiKeyboardComponent keyboard;
