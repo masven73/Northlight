@@ -135,7 +135,7 @@ jobs:
             [ -d "$format" ] || continue
             zip_name="Northlight-$version-${{ matrix.name }}-$format.zip"
             if [ "$RUNNER_OS" = "Windows" ]; then
-              7z a -tzip "$out/$zip_name" "./$format/*" -xr'!*.pdb' > /dev/null
+              7z a -tzip "$out/$zip_name" "./$format/*" -xr'!*.pdb' -xr'!*.lib' -xr'!*.exp' > /dev/null
             else
               (cd "$format" && zip -qry "$out/$zip_name" .)   # -y keeps the symlinks inside macOS bundles
             fi
