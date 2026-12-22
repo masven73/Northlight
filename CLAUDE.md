@@ -106,13 +106,14 @@ CMake build (Linux, macOS; also works on Windows, output in `build/`, not in git
 that links the same Northlight library as the plugin. Tests live in `Tests/`, one file per area:
 - `PresetTests.cpp`: factory preset values within range, categories (only Init in Init, none empty); every preset rendered (chord held until its slowest envelope peaks; no NaN, not silent,
   no clipping, silent after release, also for short notes);
-- `StateTests.cpp`: user preset save/load/delete (in a temp folder, never the real one), menu order and previous/next, plugin state round-trip;
+- `StateTests.cpp`: user preset save/load/delete (in a temp folder, never the real one), menu order and previous/next, plugin state round-trip,
+  copying presets from the pre-1.3.1 folders to Documents/Northlight/Presets (once, never overwriting);
 - `DspTests.cpp`: `Oscillator` and `Lfo` (range, frequency, DC offset, pulse width, reset).
 - `VoiceModeTests.cpp`: Poly/Mono/Legato (note stack, retrigger, no clicks, sustain pedal, mode changes
   with notes held, voice stealing without a click) and Glide (timing, legato-only glide, poly glide),
   measured from the processor's output.
 - `FilterTests.cpp`: filter types (which harmonics pass), Slope (24 dB twice as steep, band-pass level, resonance,
-  no click when switched), Drive (harmonics, fades in from clean, no level boost) and Velocity -> cutoff.
+  no click when switched), the Resonance knob (0-100 % over Q 0.707-5, presets load unchanged), Drive (harmonics, fades in from clean, no level boost) and Velocity -> cutoff.
 - `TestHelpers.h` has `Recorder` (plays notes through the processor, records) and `Recording` (pitch, tone level,
   peak and click measurements) for tests that listen to the output.
 - `ChorusTests.cpp`: `Chorus` on its own (mix 0 untouched, delay, stereo width, tail), the I/II/I+II modes (sweep rate and

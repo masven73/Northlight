@@ -1,4 +1,5 @@
 #include "TestHelpers.h"
+#include "Presets/FactoryPresets.h"
 
 using namespace TestHelpers;
 
@@ -214,6 +215,49 @@ private:
 
             expectLessThan (rec.largestStep (afterSwitch, 0.0, 0.1),     1.5f * normalStep, "to 24 dB");
             expectLessThan (rec.largestStep (afterSwitchBack, 0.0, 0.1), 1.5f * normalStep, "back to 12 dB");
+        }
+
+        beginTest ("Resonance knob: 0 % is flat (Q 0.707, the default), 100 % is Q 5, always rising");
+        {
+            NorthlightProcessor processor;
+            auto& param = getParameter (processor, ParamID::resonance);
+            expectWithinAbsoluteError (param.convertFrom0to1 (0.0f), 0.707f, 1.0e-6f, "bottom");
+            expectWithinAbsoluteError (param.convertFrom0to1 (1.0f), 5.0f, 1.0e-5f, "top");
+            expectEquals (param.getValue(), 0.0f, "the default is the bottom");
+            expectEquals (param.getCurrentValueAsText(), juce::String ("0 %"));
+            expectEquals (param.getText (1.0f, 10), juce::String ("100 %"));
+            expectWithinAbsoluteError (param.getValueForText ("50 %"), 0.5f, 1.0e-6f, "typed in");
+
+            float previous = 0.0f;
+            bool rising = true;
+            for (int i = 0; i <= 1000; ++i)
+            {
+                const auto q = param.convertFrom0to1 ((float) i / 1000.0f);
+                rising = rising && q > previous;
+                previous = q;
+            }
+            expect (rising, "Q rises with the knob");
+        }
+
+        beginTest ("Resonance values load unchanged (every factory preset); values below 0.707 from 1.3.0 load as 0 %");
+        {
+            std::vector<float> values { 0.707f, 0.8445f, 1.2f, 3.8f, 5.0f };
+            for (const auto& preset : getFactoryPresets())
+                if (auto it = preset.values.find (ParamID::resonance); it != preset.values.end())
+                    values.push_back (it->second);
+
+            NorthlightProcessor processor;
+            float worst = 0.0f;
+            for (auto q : values)
+            {
+                expectGreaterOrEqual (q, 0.707f, "a factory preset below the knob's range");
+                setValue (processor, ParamID::resonance, q);
+                worst = juce::jmax (worst, std::abs (getValue (processor, ParamID::resonance) - q) / q);
+            }
+            expectLessThan (worst, 1.0e-5f, "largest relative change");
+
+            setValue (processor, ParamID::resonance, 0.3f);
+            expectWithinAbsoluteError (getValue (processor, ParamID::resonance), 0.707f, 1.0e-6f, "Q 0.3 from an old preset");
         }
     }
 };

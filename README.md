@@ -18,6 +18,10 @@ Nothing else needs installing. After installing the plugin, rescan plugins in yo
   `C:\Program Files\Common Files\VST3\`.
 - **Standalone:** unzip `Northlight-<version>-Windows-Standalone.zip` and run `Northlight.exe`.
 
+Older DAWs from before about 2018 (for example Cubase 8) don't recognise a VST3 plugin that is a folder.
+If Northlight doesn't show up in one, copy only the file `Northlight.vst3\Contents\x86_64-win\Northlight.vst3`
+from the zip to `C:\Program Files\Common Files\VST3\` instead of the whole folder.
+
 The files aren't code-signed, so Windows SmartScreen may warn the first time you run the standalone
 ("More info" > "Run anyway").
 
@@ -105,7 +109,8 @@ A resonant filter (12 or 24 dB per octave), with drive in front of it.
   to heavy distortion. It doesn't make notes louder than full level, but quiet parts come up, so
   the sound gets denser. Drive comes after velocity, so harder notes drive harder.
 - **Cutoff**: 20 Hz – 20 kHz.
-- **Resonance**: emphasis around the cutoff frequency.
+- **Resonance**: emphasis around the cutoff frequency, 0–100 %. At 0 % (the default) the filter is flat up to the
+  cutoff, with no peak; turning it up adds a growing peak at the cutoff.
 - **Key Track**: how much the cutoff follows the note played, 0–100 %. At 0 % (the default) the cutoff stays where
   the knob is, so higher notes sound darker; at 100 % it moves an octave with each octave, so every note has the same
   tone; 50 % is in between, as on many analog synths. Middle C (C4) always plays at the Cutoff knob's value.
@@ -226,16 +231,17 @@ A long, loud sound still builds up in the reverb, so lower Gain if the output cl
 ## Presets
 The menu in the header lists the factory presets, one submenu per category, and your own presets below them.
 `<` / `>` step through them in menu order, **Save** stores the current settings as a user preset, and
-**Delete** removes the selected user preset.
+**Delete** removes the selected user preset. **Open Preset Folder**, at the bottom of the menu, shows where user
+presets are kept.
 
 Some things to try:
 - **Legato presets** (Acid Bass, Rubber Bass, Wobble Bass, Supersaw Lead, Vocal Lead, Whistle, Flute,
-  Breathy Flute, Gimme Lead, Minimoog Lead, Portamento Lead): play overlapping notes to hear them slide
+  Breathy Flute, Gimme Lead, Minimoog Lead, Portamento Lead, Moog Bass, Moog Bass 2): play overlapping notes to hear them slide
   (Flute and Gimme Lead change note without a glide; Portamento Lead has the longest glide).
 - **Mono presets** (Fat Bass, Reese Bass, Picked Bass, Bright Lead, Screamer Lead, Chip Lead,
   Popcorn Lead, Jive Bass, Everything Bass, Sweet Dreams Bass, Freeway Bass,
-  Take On Me Lead, Dancing Lead, Moog Bass, SH-101 Bass, Resonant Bass, Funky Bass, Synth Pop Bass,
-  SH-101 Lead, Soft Lead, Axel F Bass, Axel F Lead): one note at a time, like a classic monosynth.
+  Take On Me Lead, Dancing Lead, SH-101 Bass, Resonant Bass, Funky Bass, Synth Pop Bass,
+  SH-101 Lead, Soft Lead, Axel F Bass, Axel F Lead, Fat Line Bass, Fat Line Bass 2, Classic Lead): one note at a time, like a classic monosynth.
 - **Velocity:** play harder for a brighter sound on Plucky Bass, Acid Bass, Fat Bass, Rubber Bass, Picked Bass,
   Synth Brass, Vocal Lead, E-Piano, Clav, Bright Pluck, Moog Bass, SH-101 Bass, Funky Bass, Brass Stab and
   Synth Pluck.
@@ -259,15 +265,24 @@ Some things to try:
   play it harder for more click.
 - **Analog Snare:** a body tone plus high-passed noise; around A#3 for the classic snare, higher for a tighter one.
 - **Tempo-synced presets:** the echoes of SH-101 Lead, Portamento Lead, Dream Pad, Space Pad, Synth Pluck,
-  Sci-Fi Sweep and Axel F Lead, the filter sweep of Evolving Pad, the pulse width of Axel F Lead and the tremolo
+  Sci-Fi Sweep, Axel F Lead, Classic Lead and Echo Pluck 3, the filter sweep of Evolving Pad, the pulse width of Axel F Lead and the tremolo
   of Tremolo Strings follow the DAW's tempo.
+- **80s Brass 1–6:** a family of swelling and punchy brass sounds; hold chords. The "No FX" versions are dry,
+  for adding your own effects.
 - **Rising Sweep:** hold a key for about five seconds: the pitch climbs an octave as the filter opens.
 - **Axel F Lead and Axel F Bass:** the 80s film-theme sound. The lead's pulse-width sweep and echo follow the
   tempo; play short, detached notes. Syntorial has no recipe for the bass, so Axel F Bass is designed after the
   typical punchy analog bass of the time, for bouncy octave lines.
 
-User presets are XML files in `%APPDATA%\Northlight\Presets` on Windows, `~/Library/Northlight/Presets` on macOS
-and `~/.config/Northlight/Presets` on Linux (shared by the app and the plugin).
+Soft Pad, Moog Bass, Forever Pad, Bells, Echo Pluck, Fat Line Bass and the presets after Vintage Poly
+(80s Brass to Moog Bass 2) are by [Lukas Lundh](https://www.lukaslundh.com/)
+([YouTube](https://www.youtube.com/user/roboticrealm)).
+
+User presets are XML files in `Documents\Northlight\Presets` (`~/Documents/Northlight/Presets` on macOS and Linux),
+shared by the app and the plugin. **Open Preset Folder** at the bottom of the preset menu shows the folder; presets
+copied into it appear in the menu the next time it opens. Up to 1.3.0 they were kept in `%APPDATA%\Northlight\Presets`
+(Windows), `~/Library/Northlight/Presets` (macOS) or `~/.config/Northlight/Presets` (Linux): the first start of a newer
+version copies them to the new folder and leaves the old one as it was.
 Factory presets are defined in `Source/Presets/FactoryPresets.cpp`; in a DAW they also appear as programs
 (in the order of that file, so the program numbers of older presets never change).
 

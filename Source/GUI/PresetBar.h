@@ -5,6 +5,7 @@
 
 //==============================================================================
 // The preset bar in the editor's header:  [<] [ preset menu ] [>]  [Save] [Delete]
+// The menu ends with "Open Preset Folder", and re-reads the user preset folder each time it opens.
 //
 // None of its parts take keyboard focus, so the computer keyboard keeps playing notes.
 // Its dialogs are shown over the editor, and onDialogClosed is called when one closes
@@ -26,6 +27,7 @@ public:
     std::function<void()> onDialogClosed;
 
     void resized() override;
+    void mouseDown (const juce::MouseEvent&) override;
 
 private:
     void savePresetClicked();
@@ -34,6 +36,9 @@ private:
     void showMessage (const juce::String& title, const juce::String& message);
     void dialogClosed();
     juce::Component* getDialogParent();
+    void openPresetFolder();
+
+    static constexpr int openFolderId = 1000000;   // menu item ID, above every preset's (index + 1)
 
     PresetManager& presets;
 

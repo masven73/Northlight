@@ -16,7 +16,12 @@ PresetBar::PresetBar (PresetManager& manager)
     presetBox.setTextWhenNothingSelected ("(no preset)");
     presetBox.onChange = [this]
     {
-        if (const auto id = presetBox.getSelectedId(); id > 0)
+        if (const auto id = presetBox.getSelectedId(); id == openFolderId)
+        {
+            openPresetFolder();
+            refresh();   // shows the current preset again
+        }
+        else if (id > 0)
         {
             presets.loadPreset (id - 1);
             refresh();
@@ -41,7 +46,26 @@ PresetBar::PresetBar (PresetManager& manager)
         addAndMakeVisible (c);
     }
 
+    presetBox.addMouseListener (this, false);   // to re-read the preset folder before the menu opens
     refresh();
+}
+
+void PresetBar::mouseDown (const juce::MouseEvent& e)
+{
+    // The ComboBox opens its menu asynchronously after the click, so the list is up to date by then
+    // (presets copied into the folder in Explorer/Finder show up without reloading the plugin)
+    if (e.eventComponent == &presetBox)
+    {
+        presets.refreshUserPresets();
+        refresh();
+    }
+}
+
+void PresetBar::openPresetFolder()
+{
+    const auto folder = presets.getUserPresetFolder();
+    if (folder.createDirectory())
+        folder.startAsProcess();   // opens it in Explorer, Finder or the Linux file manager
 }
 
 void PresetBar::resized()
@@ -86,6 +110,9 @@ void PresetBar::refresh()
         for (int i = presets.getNumFactoryPresets(); i < presets.getNumPresets(); ++i)
             menu->addItem (i + 1, presets.getPresetName (i));
     }
+
+    menu->addSeparator();
+    menu->addItem (openFolderId, "Open Preset Folder");
 
     if (current >= 0)
         presetBox.setSelectedId (current + 1, juce::dontSendNotification);

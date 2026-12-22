@@ -5,7 +5,12 @@
 PresetManager::PresetManager (juce::AudioProcessorValueTreeState& state)
     : apvts (state)
 {
-    copyPresetsFromOldName();
+    // Up to 1.3.0 user presets were kept in the application data folder (hidden on Windows), and before the synth was
+    // renamed in a "Simple Synth" folder there
+    const auto appData = juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory);
+    copyPresetsFromOldFolders ({ appData.getChildFile ("Northlight").getChildFile ("Presets"),
+                                 appData.getChildFile ("Simple Synth").getChildFile ("Presets") },
+                               getDefaultUserPresetFolder());
     refreshUserPresets();
 
     if (getCurrentPresetName().isEmpty())
@@ -185,7 +190,7 @@ void PresetManager::refreshUserPresets()
 
 juce::File PresetManager::getDefaultUserPresetFolder()
 {
-    return juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory)
+    return juce::File::getSpecialLocation (juce::File::userDocumentsDirectory)
                .getChildFile ("Northlight")
                .getChildFile ("Presets");
 }
@@ -196,24 +201,23 @@ void PresetManager::setUserPresetFolder (const juce::File& folder)
     refreshUserPresets();
 }
 
-// The synth used to be called "Simple Synth". Copy user presets from the old folder
-// (only ones not already in the new folder; the old folder is left untouched).
-void PresetManager::copyPresetsFromOldName()
+int PresetManager::copyPresetsFromOldFolders (const juce::Array<juce::File>& oldFolders, const juce::File& newFolder)
 {
-    const auto oldFolder = juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory)
-                               .getChildFile ("Simple Synth")
-                               .getChildFile ("Presets");
-    if (! oldFolder.isDirectory())
-        return;
+    if (newFolder.exists())
+        return 0;
 
-    const auto newFolder = getDefaultUserPresetFolder();
-    if (! newFolder.createDirectory())
-        return;
-
-    for (const auto& file : oldFolder.findChildFiles (juce::File::findFiles, false, "*" + fileExtension))
+    int copied = 0;
+    for (const auto& oldFolder : oldFolders)   // the first folder wins when two hold a preset with the same name
     {
-        const auto target = newFolder.getChildFile (file.getFileName());
-        if (! target.exists())
-            file.copyFileTo (target);
+        if (! oldFolder.isDirectory())
+            continue;
+
+        for (const auto& file : oldFolder.findChildFiles (juce::File::findFiles, false, "*" + fileExtension))
+        {
+            const auto target = newFolder.getChildFile (file.getFileName());
+            if (! target.exists() && newFolder.createDirectory() && file.copyFileTo (target))
+                ++copied;
+        }
     }
+    return copied;
 }

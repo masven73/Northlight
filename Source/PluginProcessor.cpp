@@ -77,9 +77,6 @@ juce::AudioProcessorValueTreeState::ParameterLayout NorthlightProcessor::createP
             return text.containsIgnoreCase ("k") ? v * 1000.0f : v;
         });
 
-    const auto decimalAttributes = AudioParameterFloatAttributes()
-        .withStringFromValueFunction ([] (float v, int) { return String (v, 2); });
-
     const auto dbAttributes = AudioParameterFloatAttributes()
         .withStringFromValueFunction ([] (float v, int) { return String (v, 1) + " dB"; });
 
@@ -118,9 +115,21 @@ juce::AudioProcessorValueTreeState::ParameterLayout NorthlightProcessor::createP
     layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::cutoff, 1 }, "Cutoff",
                                                         NormalisableRange<float> (20.0f, 20000.0f, 0.0f, 0.25f), 5000.0f,
                                                         cutoffAttributes));
+    // Resonance, shown as 0-100 % like on most synths. The value inside (stored in presets and projects) is the
+    // filter's Q: 0 % is Q 0.707, flat up to the cutoff with no peak; 100 % is Q 5. The knob has the same feel as
+    // the Q 0.707-5 part of the 1.0.0-1.3.0 knob. Values below 0.707 (possible up to 1.3.0) load as 0 %.
+    const auto resonanceRange = NormalisableRange<float> (0.707f, 5.0f, 0.0f, 0.5f);
+    const auto resonanceAttributes = AudioParameterFloatAttributes()
+        .withStringFromValueFunction ([resonanceRange] (float q, int)
+        {
+            return String (roundToInt (resonanceRange.convertTo0to1 (q) * 100.0f)) + " %";
+        })
+        .withValueFromStringFunction ([resonanceRange] (const String& text)
+        {
+            return resonanceRange.convertFrom0to1 (jlimit (0.0f, 1.0f, text.getFloatValue() / 100.0f));
+        });
     layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::resonance, 1 }, "Resonance",
-                                                        NormalisableRange<float> (0.1f, 5.0f, 0.0f, 0.5f), 0.707f,
-                                                        decimalAttributes));
+                                                        resonanceRange, 0.707f, resonanceAttributes));
 
     // Filter envelope: how far it moves the cutoff, in octaves (negative = sweeps down).
     // 0 by default, so the sound only changes once you turn it.

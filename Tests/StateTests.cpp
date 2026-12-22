@@ -11,7 +11,7 @@ public:
 
     void runTest() override
     {
-        // Never touch the real %APPDATA% presets: work in a temporary folder
+        // Never touch the real presets: work in a temporary folder
         const auto folder = juce::File::getSpecialLocation (juce::File::tempDirectory)
                                 .getNonexistentChildFile ("NorthlightTests", "");
 
@@ -19,11 +19,50 @@ public:
         testMenuOrder (folder);
         testPluginStateRoundTrip();
         testUnlistedValuesReset();
+        testCopyFromOldFolders (folder);
 
         folder.deleteRecursively();
     }
 
 private:
+    void testCopyFromOldFolders (const juce::File& folder)
+    {
+        beginTest ("Presets of older versions are copied to the new folder once, without overwriting or deleting");
+
+        const auto oldA = folder.getChildFile ("OldNorthlight"), oldB = folder.getChildFile ("OldSimpleSynth");
+        const auto newFolder = folder.getChildFile ("Documents").getChildFile ("Presets");
+        auto write = [] (const juce::File& dir, const juce::String& fileName, const juce::String& text)
+        {
+            dir.createDirectory();
+            return dir.getChildFile (fileName).replaceWithText (text);
+        };
+        expect (write (oldA, "Bass.xml", "A") && write (oldA, "Pad.xml", "A") && write (oldA, "notes.txt", "A"));
+        expect (write (oldB, "Pad.xml", "B") && write (oldB, "Lead.xml", "B"));
+
+        expectEquals (PresetManager::copyPresetsFromOldFolders ({ oldA, oldB }, newFolder), 3, "Bass, Pad and Lead");
+        expectEquals (newFolder.getChildFile ("Pad.xml").loadFileAsString(), juce::String ("A"), "the first old folder wins");
+        expectEquals (newFolder.getChildFile ("Lead.xml").loadFileAsString(), juce::String ("B"));
+        expect (! newFolder.getChildFile ("notes.txt").exists(), "only presets are copied");
+        expect (oldA.getChildFile ("Bass.xml").existsAsFile() && oldB.getChildFile ("Lead.xml").existsAsFile(),
+                "the old folders are left as they were");
+
+        // Once the new folder exists nothing is copied again: a deleted preset stays deleted, edits are kept
+        expect (newFolder.getChildFile ("Bass.xml").deleteFile());
+        expect (newFolder.getChildFile ("Pad.xml").replaceWithText ("edited"));
+        expectEquals (PresetManager::copyPresetsFromOldFolders ({ oldA, oldB }, newFolder), 0);
+        expect (! newFolder.getChildFile ("Bass.xml").exists(), "a deleted preset doesn't come back");
+        expectEquals (newFolder.getChildFile ("Pad.xml").loadFileAsString(), juce::String ("edited"));
+
+        // Nothing to copy: the new folder isn't created (it appears with the first saved preset)
+        const auto emptyNew = folder.getChildFile ("Documents2").getChildFile ("Presets");
+        expectEquals (PresetManager::copyPresetsFromOldFolders ({ folder.getChildFile ("Missing") }, emptyNew), 0);
+        expect (! emptyNew.exists());
+
+        beginTest ("User presets are kept in the Documents folder");
+        expect (PresetManager::getDefaultUserPresetFolder().isAChildOf (
+                    juce::File::getSpecialLocation (juce::File::userDocumentsDirectory)));
+    }
+
     void testMenuOrder (const juce::File& folder)
     {
         beginTest ("Menu order: Init, factory presets by category, then user presets; each preset once");
