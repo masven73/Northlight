@@ -45,15 +45,16 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                        { cutoff, 900.0f }, { resonance, 0.707f }, { filterDrive, 0.25f },
                                        { gain, -15.0f } } },
 
-        // By Lukas Lundh: two saws stacked four times with very little detune, through Chorus I at full mix. A dark
-        // filter that opens slowly and follows the keys, and a large reverb.
-        { "Soft Pad",       Cat::pad,    { { osc2Detune, 8.0f }, { osc2Mix, 0.5f }, { attack, 0.8f }, { decay, 1.0f }, { release, 1.5f },
-                                          { cutoff, 315.6f }, { resonance, 0.7353f }, { filterEnvAmount, 2.0f }, { filterAttack, 1.5f },
-                                          { filterDecay, 2.0f }, { filterSustain, 0.5f }, { filterRelease, 1.5f }, { vibRate, 4.5f },
-                                          { lfoRate, 0.05f }, { chorusRate, 0.4f }, { chorusDepth, 0.7f }, { chorusMix, 1.0f },
-                                          { reverbSize, 0.8f }, { reverbMix, 0.43f }, { gain, -14.0f }, { pitchEnvDecay, 0.001f },
-                                          { filterKeyTrack, 0.496f }, { unisonVoices, 4.0f }, { unisonDetune, 2.1f }, { unisonWidth, 0.208f },
-                                          { chorusMode, ChorusMode::one } } },
+        // Two detuned saws, and a very slow LFO that keeps the filter gently moving. Slow, deep chorus for width. A large, soft reverb.
+        { "Soft Pad",    Cat::pad,   { { wave, Waveform::saw }, { osc2Wave, Waveform::saw }, { osc2Detune, 8.0f }, { osc2Mix, 0.5f },
+                                       { attack, 0.8f }, { decay, 1.0f }, { sustain, 0.8f }, { release, 1.5f },
+                                       { cutoff, 600.0f }, { resonance, 0.9f }, { filterEnvAmount, 2.0f },
+                                       { filterAttack, 1.5f }, { filterDecay, 2.0f }, { filterSustain, 0.5f }, { filterRelease, 1.5f },
+                                       { lfoShape, LfoShape::sine }, { lfoTarget, LfoTarget::cutoff }, { lfoRate, 0.25f }, { lfoDepth, 0.15f },
+                                       { chorusRate, 0.4f }, { chorusDepth, 0.7f }, { chorusMix, 0.5f },
+                                       { reverbSize, 0.8f }, { reverbDamping, 0.5f }, { reverbMix, 0.43f },
+                                       { voiceSpread, 0.3f },
+                                       { vibRate, 4.5f }, { gain, -14.0f } } },
 
         // Square with a quiet saw an octave up for extra bite; a dotted-eighth ping-pong echo (375 ms = 120 BPM).
         // Mono with a quick glide between every note, like a classic monosynth lead. A little drive for grit.
@@ -310,15 +311,16 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                           { voiceMode, VoiceMode::mono },
                                           { gain, -12.0f } } },
 
-        // Classic analog bass voices (after a bank of starting points for analog synths).
-        // By Lukas Lundh: two saws stacked four times with a quiet square sub-oscillator, through the 24 dB filter
-        // with a little drive. Legato: overlapping notes slide without a new filter sweep.
-        { "Moog Bass",      Cat::bass,   { { osc2Detune, 0.0f }, { osc2Mix, 0.35f }, { attack, 0.002f }, { decay, 0.3f }, { release, 0.1f },
-                                          { cutoff, 250.0f }, { resonance, 1.2f }, { filterEnvAmount, 3.0f }, { filterAttack, 0.001f },
-                                          { filterDecay, 0.6f }, { filterRelease, 0.2f }, { chorusMix, 0.2f }, { gain, -10.0f },
-                                          { voiceMode, VoiceMode::legato }, { filterDrive, 0.25f }, { filterVelocity, 0.3f },
-                                          { filterSlope, FilterSlope::db24 }, { filterEnvCurve, EnvCurve::analog }, { unisonVoices, 4.0f },
-                                          { unisonDetune, 3.7f }, { subMix, 0.232f } } },
+        // Classic analog bass voices (after a bank of starting points for analog synths), all Mono.
+        // A saw with a square an octave below through the steep 24 dB filter, a little drive: the round, punchy
+        // bass of the classic three-oscillator monosynth.
+        { "Moog Bass",      Cat::bass,  { { wave, Waveform::saw }, { osc2Wave, Waveform::square }, { osc2Octave, -1.0f }, { osc2Detune, 0.0f }, { osc2Mix, 0.35f },
+                                          { attack, 0.002f }, { decay, 0.3f }, { sustain, 0.8f }, { release, 0.1f },
+                                          { cutoff, 250.0f }, { filterSlope, FilterSlope::db24 }, { resonance, 1.2f }, { filterEnvAmount, 3.0f },
+                                          { filterAttack, 0.001f }, { filterDecay, 0.6f }, { filterSustain, 0.3f }, { filterRelease, 0.2f },
+                                          { filterDrive, 0.25f }, { filterVelocity, 0.3f },
+                                          { voiceMode, VoiceMode::mono },
+                                          { filterEnvCurve, EnvCurve::analog }, { gain, -10.0f } } },
 
         // The small single-oscillator monosynth bass: a saw plus its square sub-oscillator an octave down, and a
         // short, snappy filter envelope. Play harder for more snap.
@@ -571,15 +573,20 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                           { reverbSize, 0.8f }, { reverbDamping, 0.5f }, { reverbMix, 0.4f },
                                           { gain, -16.0f } } },
 
-        // By Lukas Lundh, after the pad of Alphaville's "Forever Young": two saws stacked four times across the stereo
-        // field, Chorus I, a soft ping-pong echo and a large reverb.
-        { "Forever Pad",    Cat::pad,    { { osc2Detune, 6.4f }, { osc2Mix, 0.5f }, { attack, 0.35f }, { decay, 0.8f }, { sustain, 0.9f },
-                                          { release, 0.9f }, { cutoff, 600.0f }, { resonance, 0.9f }, { filterEnvAmount, 1.5f },
+        // An Alphaville "Forever Young" style pad: two saws a little apart (18 cents) for the wide 80s analog
+        // thickness, through a warm low-pass with little resonance that blooms open over half a second, a smooth
+        // fade-in and a long release so chords blend into each other. Lush chorus, a hall and a subtle echo.
+        // (The original uses a steeper 24 dB filter; Northlight's is 12 dB, so the cutoff sits a bit lower.)
+        // Ride the Cutoff knob (or automate it) across phrases for the opening swell.
+        { "Forever Pad",    Cat::pad,   { { wave, Waveform::saw }, { osc2Wave, Waveform::saw }, { osc2Detune, 18.0f }, { osc2Mix, 0.5f },
+                                          { attack, 0.35f }, { decay, 0.8f }, { sustain, 0.9f }, { release, 0.9f },
+                                          { cutoff, 600.0f }, { resonance, 0.9f }, { filterEnvAmount, 1.5f },
                                           { filterAttack, 0.45f }, { filterDecay, 1.0f }, { filterSustain, 0.8f }, { filterRelease, 0.9f },
-                                          { chorusRate, 0.5f }, { chorusDepth, 0.6f }, { chorusMix, 0.452f }, { delayFeedback, 0.25f },
-                                          { delayTone, 3000.0f }, { delayMix, 0.1f }, { reverbSize, 0.8f }, { reverbDamping, 0.4f },
-                                          { reverbMix, 0.4f }, { gain, -10.7f }, { unisonVoices, 4.0f }, { unisonDetune, 5.1f },
-                                          { unisonWidth, 1.0f }, { chorusMode, ChorusMode::one }, { voiceSpread, 0.3f } } },
+                                          { chorusRate, 0.5f }, { chorusDepth, 0.6f }, { chorusMix, 0.45f },
+                                          { delayMode, DelayMode::pingPong }, { delayTime, 375.0f }, { delayFeedback, 0.25f }, { delayTone, 3000.0f }, { delayMix, 0.1f },
+                                          { reverbSize, 0.8f }, { reverbDamping, 0.4f }, { reverbMix, 0.4f },
+                                          { unisonVoices, 4.0f }, { unisonDetune, 10.0f }, { unisonWidth, 1.0f }, { voiceSpread, 0.3f },
+                                          { gain, -10.7f } } },
 
         // The Prophet-5 chords of Spandau Ballet's "True" (after Syntorial's recipe): two saws 9 cents apart, a soft
         // 60 ms start, and a filter that blooms and then slowly settles while the chord fades over several seconds,
@@ -707,13 +714,13 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                           { filterVelocity, 0.6f },
                                           { ampEnvCurve, EnvCurve::analog }, { filterEnvCurve, EnvCurve::analog }, { filterKeyTrack, 1.0f }, { gain, -21.0f } } },
 
-        // By Lukas Lundh: a sine with a square an octave and a fifth up, stacked four times, that rings on after the key
-        // is released. An echo and a long, bright reverb.
-        { "Bells",          Cat::keys,   { { wave, Waveform::sine }, { osc2Wave, Waveform::square }, { osc2Octave, 1.0f }, { osc2Semi, 7.0f },
-                                          { osc2Detune, 0.0f }, { osc2Mix, 0.502f }, { attack, 0.001f }, { decay, 4.5f }, { sustain, 0.0f },
-                                          { release, 2.767f }, { cutoff, 6000.0f }, { delayMix, 0.228f }, { reverbSize, 0.8f },
-                                          { reverbDamping, 0.3f }, { reverbMix, 0.35f }, { gain, -13.2f }, { ampEnvCurve, EnvCurve::analog },
-                                          { unisonVoices, 4.0f }, { unisonDetune, 4.9f } } },
+        // Two sines an octave and a fifth apart that ring on after the key is released: bells.
+        // A long, bright reverb.
+        { "Bells",          Cat::keys,  { { wave, Waveform::sine }, { osc2Wave, Waveform::sine }, { osc2Octave, 1.0f }, { osc2Semi, 7.0f }, { osc2Detune, 0.0f }, { osc2Mix, 0.35f },
+                                          { attack, 0.001f }, { decay, 4.5f }, { sustain, 0.0f }, { release, 3.75f },
+                                          { cutoff, 6000.0f }, { resonance, 0.707f },
+                                          { reverbSize, 0.8f }, { reverbDamping, 0.3f }, { reverbMix, 0.35f },
+                                          { ampEnvCurve, EnvCurve::analog }, { gain, -10.9f } } },
 
         // Triangle with a sine two octaves up, short and tinkling: a music box. Soft notes stay fairly loud
         // (Amp Velocity 50 %), as on the real thing.
@@ -776,15 +783,15 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                           { reverbSize, 0.5f }, { reverbDamping, 0.5f }, { reverbMix, 0.18f },
                                           { ampEnvCurve, EnvCurve::analog }, { gain, -10.4f } } },
 
-        // By Lukas Lundh: two squares 10 cents apart, stacked four times, plucked by the filter, into Chorus I and a long
-        // ping-pong echo (dotted eighths at 120 BPM): play a few notes and let the echoes make the pattern.
-        { "Echo Pluck",     Cat::pluck,  { { wave, Waveform::square }, { osc2Wave, Waveform::square }, { osc2Detune, 10.0f }, { osc2Mix, 0.3f },
-                                          { attack, 0.001f }, { decay, 0.375f }, { sustain, 0.0f }, { cutoff, 900.0f }, { resonance, 1.5f },
-                                          { filterEnvAmount, 3.0f }, { filterAttack, 0.001f }, { filterDecay, 0.3f }, { filterSustain, 0.0f },
-                                          { filterRelease, 0.4f }, { delayFeedback, 0.55f }, { delayTone, 3500.0f }, { delayMix, 0.35f },
-                                          { reverbSize, 0.6f }, { reverbMix, 0.196f }, { gain, -13.6f }, { ampEnvCurve, EnvCurve::analog },
-                                          { filterEnvCurve, EnvCurve::analog }, { unisonVoices, 4.0f }, { unisonDetune, 4.5f },
-                                          { chorusMode, ChorusMode::one } } },
+        // A short pluck into a long ping-pong echo (dotted eighths at 120 BPM): play a few notes and let
+        // the echoes make the pattern.
+        { "Echo Pluck",     Cat::pluck, { { wave, Waveform::square }, { osc2Wave, Waveform::saw }, { osc2Octave, 1.0f }, { osc2Detune, 4.0f }, { osc2Mix, 0.3f },
+                                          { attack, 0.001f }, { decay, 0.375f }, { sustain, 0.0f }, { release, 0.3f },
+                                          { cutoff, 900.0f }, { resonance, 1.5f }, { filterEnvAmount, 3.0f },
+                                          { filterAttack, 0.001f }, { filterDecay, 0.3f }, { filterSustain, 0.0f }, { filterRelease, 0.4f },
+                                          { delayMode, DelayMode::pingPong }, { delayTime, 375.0f }, { delayFeedback, 0.55f }, { delayTone, 3500.0f }, { delayMix, 0.35f },
+                                          { reverbSize, 0.6f }, { reverbDamping, 0.5f }, { reverbMix, 0.2f },
+                                          { filterEnvCurve, EnvCurve::analog }, { ampEnvCurve, EnvCurve::analog }, { gain, -13.6f } } },
 
         // A square with a saw an octave up, plucked by a fast 24 dB filter envelope, with a dotted-eighth echo.
         { "Synth Pluck",    Cat::pluck, { { wave, Waveform::square }, { osc2Wave, Waveform::saw }, { osc2Octave, 1.0f }, { osc2Detune, 5.0f }, { osc2Mix, 0.3f },
@@ -915,16 +922,20 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                           { delayMode, DelayMode::pingPong }, { delayTime, 19.8f }, { delayFeedback, 0.35f }, { delayTone, 6100.0f }, { delayMix, 0.36f },
                                           { gain, -13.1f } } },
 
-        // By Lukas Lundh, after the Polysix bass: a saw with a square an octave below, six unison copies and a sine sub,
-        // mono. The Analog envelopes close the 24 dB filter and let each note ring a little longer.
-        { "Fat Line Bass",  Cat::bass,   { { osc2Wave, Waveform::square }, { osc2Octave, -1.0f }, { osc2Detune, 0.0f }, { osc2Mix, 0.35f },
-                                          { attack, 0.001f }, { decay, 0.6617f }, { sustain, 0.072f }, { release, 0.6237f },
-                                          { cutoff, 242.7f }, { filterEnvAmount, 5.0f }, { filterAttack, 0.001f }, { filterDecay, 0.8544f },
-                                          { filterSustain, 0.084f }, { filterRelease, 0.6553f }, { gain, -7.7f },
-                                          { voiceMode, VoiceMode::mono }, { ampVelocity, 0.15f }, { filterSlope, FilterSlope::db24 },
-                                          { ampEnvCurve, EnvCurve::analog }, { filterEnvCurve, EnvCurve::analog }, { filterKeyTrack, 0.5f },
-                                          { unisonVoices, 6.0f }, { unisonDetune, 5.1f }, { unisonWidth, 1.0f }, { subWave, SubWave::sine },
-                                          { subMix, 0.2f }, { voiceSpread, 0.3f } } },
+        // A wide unison bass in the style of the Korg Polysix's "Fat Line" (tuned against a recording of it): six
+        // stacked voices on one note, each a saw with a square an octave down, spread across the stereo field and
+        // drifting apart a little (Voice Spread), plus a centred sine sub. The Analog envelopes close the 24 dB filter
+        // within 150 ms and end the note at about half a second, on every key (Key Track 50 %).
+        { "Fat Line Bass", Cat::bass,     { { wave, Waveform::saw }, { osc2Wave, Waveform::square }, { osc2Octave, -1.0f }, { osc2Detune, 0.0f }, { osc2Mix, 0.35f },
+                                       { subWave, SubWave::sine }, { subMix, 0.2f },
+                                       { voiceMode, VoiceMode::mono }, { unisonVoices, 6.0f }, { unisonDetune, 0.0f }, { unisonWidth, 1.0f },
+                                       { voiceSpread, 0.3f },
+                                       { ampEnvCurve, EnvCurve::analog }, { attack, 0.001f }, { decay, 0.5f }, { sustain, 0.0f }, { release, 0.42f },
+                                       { ampVelocity, 0.15f },
+                                       { cutoff, 330.0f }, { filterSlope, FilterSlope::db24 }, { resonance, 0.707f }, { filterKeyTrack, 0.5f },
+                                       { filterEnvAmount, 5.0f }, { filterVelocity, 0.0f }, { filterEnvCurve, EnvCurve::analog },
+                                       { filterAttack, 0.001f }, { filterDecay, 0.4f }, { filterSustain, 0.0f }, { filterRelease, 0.42f },
+                                       { gain, -7.7f } } },
         // A trance-style supersaw for chords: two saws, each stacked eight times and detuned 25 cents across the
         // stereo field, with a bright filter and a ping-pong delay.
         { "Supersaw Chords", Cat::brass,{ { wave, Waveform::saw }, { osc2Wave, Waveform::saw }, { osc2Detune, 7.0f }, { osc2Mix, 0.5f },
@@ -983,7 +994,7 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                           { chorusMode, ChorusMode::oneAndTwo }, { chorusMix, 0.5f },
                                           { reverbSize, 0.4f }, { reverbDamping, 0.5f }, { reverbMix, 0.15f },
                                           { gain, -11.0f } } },
-        // Wide pluck chords with a hard attack: six unison copies that start in phase (Same), a 24 dB filter
+        // Wide pluck chords with a hard attack: six unison copies that start in phase (Sync), a 24 dB filter
         // that snaps shut, and Key Track so high notes stay bright.
         { "Future Pluck",   Cat::pluck, { { wave, Waveform::saw },
                                           { unisonVoices, 6.0f }, { unisonDetune, 18.0f }, { unisonWidth, 1.0f }, { unisonPhase, UnisonPhase::syncedStart },
@@ -1005,67 +1016,110 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                           { reverbSize, 0.5f }, { reverbDamping, 0.5f }, { reverbMix, 0.2f },
                                           { gain, -11.4f } } },
 
-        // Presets by Lukas Lundh (https://www.lukaslundh.com/), added in 1.3.1
-        // By Lukas Lundh: two saws stacked five times with a square sub, through the 24 dB filter. The filter opens
-        // over 200 ms and slowly closes again: a swelling 80s brass. A little chorus, echo and reverb.
-        { "80s Brass",      Cat::brass,  { { osc2Detune, 5.4f }, { osc2Mix, 0.504f }, { attack, 0.001f }, { decay, 5.0f }, { sustain, 0.0f },
+        // Presets modified by Lukas Lundh (https://www.lukaslundh.com/), added in 1.3.1: his versions of factory and other
+        // presets, in a submenu of their own under his names. The volume is a little lower than his in Echo Pluck Lukas Bell,
+        // Forever Pad Lukas 4, Future Pluck Lukas and Pulsing Saws Lukas, which clipped on big chords.
+        // Two saws stacked five times with a square sub, through the 24 dB filter. The filter opens over 200 ms and
+        // slowly closes again: a swelling 80s brass. A little chorus, echo and reverb.
+        { "80s Brass Lukas", Cat::lukas, { { osc2Detune, 5.4f }, { osc2Mix, 0.504f }, { attack, 0.001f }, { decay, 5.0f }, { sustain, 0.0f },
                                           { release, 0.08f }, { cutoff, 422.3f }, { resonance, 0.707f }, { filterEnvAmount, 4.44f },
                                           { filterAttack, 0.2035f }, { filterDecay, 1.708f }, { chorusMix, 0.2f }, { delayMix, 0.096f },
                                           { reverbMix, 0.204f }, { gain, -16.9f }, { filterVelocity, 0.188f },
                                           { filterSlope, FilterSlope::db24 }, { filterEnvCurve, EnvCurve::analog }, { filterKeyTrack, 0.524f },
                                           { unisonVoices, 5.0f }, { unisonDetune, 9.5f }, { unisonWidth, 0.8f }, { subMix, 0.412f } } },
-        // By Lukas Lundh: 80s Brass with a faster filter swell, a brighter cutoff and Voice Spread, without chorus and echo.
-        { "80s Brass 2",    Cat::brass,  { { osc2Detune, 5.4f }, { osc2Mix, 0.504f }, { attack, 0.001524f }, { decay, 5.0f }, { sustain, 0.0f },
+        // 80s Brass Lukas with a faster filter swell, a brighter cutoff and Voice Spread, without chorus and echo.
+        { "80s Brass Lukas 2", Cat::lukas, { { osc2Detune, 5.4f }, { osc2Mix, 0.504f }, { attack, 0.001524f }, { decay, 5.0f }, { sustain, 0.0f },
                                           { release, 0.08f }, { cutoff, 514.7f }, { resonance, 0.707f }, { filterEnvAmount, 4.44f },
                                           { filterAttack, 0.102f }, { filterDecay, 1.708f }, { reverbMix, 0.144f }, { gain, -16.9f },
                                           { filterVelocity, 0.188f }, { filterSlope, FilterSlope::db24 }, { filterEnvCurve, EnvCurve::analog },
                                           { filterKeyTrack, 0.524f }, { unisonVoices, 5.0f }, { unisonDetune, 5.1f }, { unisonWidth, 0.8f },
                                           { voiceSpread, 0.5f } } },
-        // By Lukas Lundh: 80s Brass 2 with a slower swell (400 ms) and a loud ping-pong echo.
-        { "80s Brass 3",    Cat::brass,  { { osc2Detune, 5.4f }, { osc2Mix, 0.504f }, { attack, 0.001524f }, { decay, 5.0f }, { sustain, 0.0f },
+        // 80s Brass Lukas 2 with a slower swell (400 ms) and a loud ping-pong echo.
+        { "80s Brass Lukas 3", Cat::lukas, { { osc2Detune, 5.4f }, { osc2Mix, 0.504f }, { attack, 0.001524f }, { decay, 5.0f }, { sustain, 0.0f },
                                           { release, 0.08f }, { cutoff, 514.7f }, { resonance, 0.707f }, { filterEnvAmount, 4.44f },
                                           { filterAttack, 0.3937f }, { filterDecay, 1.708f }, { delayMix, 0.38f }, { reverbMix, 0.144f },
                                           { gain, -16.9f }, { filterVelocity, 0.188f }, { filterSlope, FilterSlope::db24 },
                                           { filterEnvCurve, EnvCurve::analog }, { filterKeyTrack, 0.524f }, { unisonVoices, 5.0f },
                                           { unisonDetune, 5.1f }, { unisonWidth, 0.8f }, { voiceSpread, 0.5f } } },
-        // By Lukas Lundh: 80s Brass 3 with a quicker swell and the unison copies in the centre (Width 0).
-        { "80s Brass 4",    Cat::brass,  { { osc2Detune, 5.4f }, { osc2Mix, 0.504f }, { attack, 0.001524f }, { decay, 5.0f }, { sustain, 0.0f },
+        // 80s Brass Lukas 3 with a quicker swell and the unison copies in the centre (Width 0).
+        { "80s Brass Lukas 4", Cat::lukas, { { osc2Detune, 5.4f }, { osc2Mix, 0.504f }, { attack, 0.001524f }, { decay, 5.0f }, { sustain, 0.0f },
                                           { release, 0.08f }, { cutoff, 514.7f }, { resonance, 0.707f }, { filterEnvAmount, 4.44f },
                                           { filterAttack, 0.1436f }, { filterDecay, 1.708f }, { delayMix, 0.38f }, { reverbMix, 0.144f },
                                           { gain, -16.9f }, { filterVelocity, 0.188f }, { filterSlope, FilterSlope::db24 },
                                           { filterEnvCurve, EnvCurve::analog }, { filterKeyTrack, 0.524f }, { unisonVoices, 5.0f },
                                           { unisonDetune, 6.0f }, { unisonWidth, 0.0f }, { voiceSpread, 0.5f } } },
-        // By Lukas Lundh: a punchy brass: the filter snaps open and stays half open while the note is held. Some echo.
-        { "80s Brass 5",    Cat::brass,  { { osc2Detune, 5.4f }, { osc2Mix, 0.504f }, { attack, 0.001524f }, { decay, 5.0f }, { sustain, 0.0f },
+        // A punchy brass: the filter snaps open and stays half open while the note is held. Some echo.
+        { "80s Brass Lukas 5", Cat::lukas, { { osc2Detune, 5.4f }, { osc2Mix, 0.504f }, { attack, 0.001524f }, { decay, 5.0f }, { sustain, 0.0f },
                                           { release, 0.08f }, { cutoff, 514.7f }, { resonance, 0.707f }, { filterEnvAmount, 4.44f },
                                           { filterAttack, 0.0372f }, { filterDecay, 5.0f }, { filterSustain, 0.456f }, { delayMix, 0.2f },
                                           { reverbMix, 0.144f }, { gain, -16.9f }, { filterVelocity, 0.188f },
                                           { filterSlope, FilterSlope::db24 }, { filterEnvCurve, EnvCurve::analog }, { filterKeyTrack, 0.524f },
                                           { unisonVoices, 5.0f }, { unisonDetune, 6.0f }, { unisonWidth, 0.0f }, { voiceSpread, 0.6f } } },
-        // By Lukas Lundh: 80s Brass 5 without echo and reverb.
-        { "80s Brass 5 No FX", Cat::brass,  { { osc2Detune, 5.4f }, { osc2Mix, 0.504f }, { attack, 0.001524f }, { decay, 5.0f }, { sustain, 0.0f },
+        // 80s Brass Lukas 5 without echo and reverb.
+        { "80s Brass Lukas 5 No FX", Cat::lukas, { { osc2Detune, 5.4f }, { osc2Mix, 0.504f }, { attack, 0.001524f }, { decay, 5.0f }, { sustain, 0.0f },
                                           { release, 0.08f }, { cutoff, 514.7f }, { resonance, 0.707f }, { filterEnvAmount, 4.44f },
                                           { filterAttack, 0.0372f }, { filterDecay, 5.0f }, { filterSustain, 0.456f }, { gain, -16.9f },
                                           { filterVelocity, 0.188f }, { filterSlope, FilterSlope::db24 }, { filterEnvCurve, EnvCurve::analog },
                                           { filterKeyTrack, 0.524f }, { unisonVoices, 5.0f }, { unisonDetune, 6.0f }, { unisonWidth, 0.0f },
                                           { voiceSpread, 0.6f } } },
-        // By Lukas Lundh: 80s Brass 5 through the 12 dB filter with a little more resonance and less Key Track, dry.
-        { "80s Brass 6 No FX", Cat::brass,  { { osc2Detune, 5.4f }, { osc2Mix, 0.504f }, { attack, 0.001524f }, { decay, 5.0f }, { sustain, 0.0f },
+        // 80s Brass Lukas 5 through the 12 dB filter with a little more resonance and less Key Track, dry.
+        { "80s Brass Lukas 6 No FX", Cat::lukas, { { osc2Detune, 5.4f }, { osc2Mix, 0.504f }, { attack, 0.001524f }, { decay, 5.0f }, { sustain, 0.0f },
                                           { release, 0.08f }, { cutoff, 514.7f }, { resonance, 0.8445f }, { filterEnvAmount, 4.44f },
                                           { filterAttack, 0.0372f }, { filterDecay, 5.0f }, { filterSustain, 0.456f }, { gain, -13.06f },
                                           { filterVelocity, 0.188f }, { filterEnvCurve, EnvCurve::analog }, { filterKeyTrack, 0.228f },
                                           { unisonVoices, 5.0f }, { unisonDetune, 6.0f }, { unisonWidth, 0.0f }, { voiceSpread, 0.6f } } },
-        // By Lukas Lundh: two saws stacked six times, mono with a short glide. The LFO moves the pulse width in quarter notes
-        // (it changes the sound when an oscillator is set to Pulse), and an eighth-note echo follows the tempo.
-        { "Classic Lead",   Cat::lead,   { { osc2Mix, 0.504f }, { decay, 0.1f }, { sustain, 1.0f }, { release, 0.07f }, { cutoff, 1389.0f },
+        // A sine with a square an octave and a fifth up, stacked four times, that rings on after the key is released.
+        // An echo and a long, bright reverb.
+        { "Bells Lukas",    Cat::lukas,  { { wave, Waveform::sine }, { osc2Wave, Waveform::square }, { osc2Octave, 1.0f }, { osc2Semi, 7.0f },
+                                          { osc2Detune, 0.0f }, { osc2Mix, 0.502f }, { attack, 0.001f }, { decay, 4.5f }, { sustain, 0.0f },
+                                          { release, 2.767f }, { cutoff, 6000.0f }, { delayMix, 0.228f }, { reverbSize, 0.8f },
+                                          { reverbDamping, 0.3f }, { reverbMix, 0.35f }, { gain, -17.43f }, { ampEnvCurve, EnvCurve::analog },
+                                          { unisonVoices, 4.0f }, { unisonDetune, 8.4f } } },
+        // Two saws stacked six times, mono with a short glide and some Drive. An eighth-note echo follows the tempo.
+        { "Classic Lukas Lead Drive", Cat::lukas, { { osc2Mix, 0.504f }, { decay, 0.1f }, { sustain, 1.0f }, { release, 0.07f }, { cutoff, 1389.0f },
                                           { filterEnvAmount, 2.28f }, { filterDecay, 1.13f }, { filterSustain, 0.776f },
                                           { lfoShape, LfoShape::triangle }, { lfoTarget, LfoTarget::pulseWidth }, { lfoDepth, 0.35f },
-                                          { chorusMix, 0.196f }, { delayFeedback, 0.3f }, { delayMix, 0.124f }, { gain, -15.4f },
-                                          { voiceMode, VoiceMode::mono }, { glide, 0.02f }, { lfoSync, SyncDivision::quarter },
+                                          { chorusMix, 0.196f }, { delayFeedback, 0.3f }, { delayMix, 0.124f }, { gain, -18.86f },
+                                          { voiceMode, VoiceMode::mono }, { glide, 0.02f }, { filterDrive, 0.5f },
+                                          { lfoSync, SyncDivision::quarter }, { delaySync, SyncDivision::eighth }, { unisonVoices, 6.0f },
+                                          { unisonDetune, 6.1f }, { unisonWidth, 0.704f } } },
+        // Classic Lukas Lead Drive with a pulse an octave up instead of the second saw; the LFO moves its width.
+        { "Classic Lukas Lead 2", Cat::lukas, { { osc2Wave, Waveform::pulse }, { osc2Octave, 1.0f }, { osc2Mix, 0.504f }, { decay, 0.1f },
+                                          { sustain, 1.0f }, { release, 0.07f }, { cutoff, 1389.0f }, { filterEnvAmount, 2.28f },
+                                          { filterDecay, 1.13f }, { filterSustain, 0.776f }, { vibRate, 7.436f },
+                                          { lfoShape, LfoShape::triangle }, { lfoTarget, LfoTarget::pulseWidth }, { lfoRate, 3.038f },
+                                          { lfoDepth, 0.35f }, { delayFeedback, 0.3f }, { delayMix, 0.124f }, { gain, -17.51f },
+                                          { voiceMode, VoiceMode::mono }, { glide, 0.02f }, { filterDrive, 0.5f },
                                           { delaySync, SyncDivision::eighth }, { unisonVoices, 6.0f }, { unisonDetune, 6.1f },
                                           { unisonWidth, 0.704f } } },
-        // By Lukas Lundh: Echo Pluck with the second square two octaves and a major seventh up: a glassy, chiming pluck.
-        { "Echo Pluck 2",   Cat::pluck,  { { wave, Waveform::square }, { osc2Wave, Waveform::square }, { osc2Octave, 2.0f },
+        // Classic Lukas Lead 2 with a square, and the pulse two octaves up.
+        { "Classic Lukas Lead 3", Cat::lukas, { { wave, Waveform::square }, { osc2Wave, Waveform::pulse }, { osc2Octave, 2.0f }, { osc2Mix, 0.504f },
+                                          { attack, 0.001f }, { decay, 0.1f }, { sustain, 1.0f }, { release, 0.07f }, { cutoff, 1389.0f },
+                                          { filterEnvAmount, 2.28f }, { filterDecay, 1.13f }, { filterSustain, 0.776f }, { vibRate, 7.436f },
+                                          { lfoShape, LfoShape::triangle }, { lfoTarget, LfoTarget::pulseWidth }, { lfoRate, 3.038f },
+                                          { lfoDepth, 0.35f }, { delayFeedback, 0.3f }, { delayMix, 0.124f }, { gain, -18.28f },
+                                          { voiceMode, VoiceMode::mono }, { glide, 0.02f }, { filterDrive, 0.5f },
+                                          { delaySync, SyncDivision::eighth }, { unisonVoices, 2.0f }, { unisonDetune, 1.5f },
+                                          { unisonWidth, 0.844f }, { unisonPhase, UnisonPhase::syncedStart }, { voiceSpread, 0.368f } } },
+        // Downsweep with eight unison copies, a brighter start and more resonance, falling into a long quarter-triplet
+        // ping-pong echo that follows the tempo.
+        { "Downsweep Lukas", Cat::lukas, { { osc2Wave, Waveform::square }, { osc2Octave, -1.0f }, { osc2Detune, 0.0f }, { osc2Mix, 0.3f },
+                                          { attack, 0.005f }, { decay, 1.5f }, { sustain, 0.5f }, { release, 0.4f }, { cutoff, 6830.0f },
+                                          { resonance, 3.235f }, { filterEnvAmount, -3.6f }, { filterAttack, 0.001f }, { filterDecay, 1.416f },
+                                          { filterSustain, 0.0f }, { filterRelease, 0.4f }, { chorusMix, 0.304f }, { delayFeedback, 0.7028f },
+                                          { delayMix, 0.448f }, { reverbMix, 0.304f }, { gain, -14.5f },
+                                          { delaySync, SyncDivision::quarterTriplet }, { unisonVoices, 8.0f }, { unisonDetune, 10.4f },
+                                          { unisonWidth, 0.568f } } },
+        // Two squares 10 cents apart, stacked four times, plucked by the filter, into Chorus I and a long ping-pong echo.
+        { "Echo Pluck Lukas", Cat::lukas, { { wave, Waveform::square }, { osc2Wave, Waveform::square }, { osc2Detune, 10.0f }, { osc2Mix, 0.3f },
+                                          { attack, 0.001f }, { decay, 0.375f }, { sustain, 0.0f }, { cutoff, 900.0f }, { resonance, 1.5f },
+                                          { filterEnvAmount, 3.0f }, { filterAttack, 0.001f }, { filterDecay, 0.3f }, { filterSustain, 0.0f },
+                                          { filterRelease, 0.4f }, { delayFeedback, 0.55f }, { delayTone, 3500.0f }, { delayMix, 0.35f },
+                                          { reverbSize, 0.6f }, { reverbMix, 0.196f }, { gain, -13.6f }, { ampEnvCurve, EnvCurve::analog },
+                                          { filterEnvCurve, EnvCurve::analog }, { unisonVoices, 4.0f }, { unisonDetune, 4.5f },
+                                          { chorusMode, ChorusMode::one } } },
+        // Echo Pluck with the second square two octaves and a major seventh up: a glassy, chiming pluck.
+        { "Echo Pluck Lukas 2", Cat::lukas, { { wave, Waveform::square }, { osc2Wave, Waveform::square }, { osc2Octave, 2.0f },
                                           { osc2Semi, 11.0f }, { osc2Detune, 10.0f }, { osc2Mix, 0.196f }, { attack, 0.001f },
                                           { decay, 0.375f }, { sustain, 0.0f }, { cutoff, 900.0f }, { resonance, 1.148f },
                                           { filterEnvAmount, 3.0f }, { filterAttack, 0.001f }, { filterDecay, 0.3f }, { filterSustain, 0.0f },
@@ -1073,8 +1127,15 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                           { reverbSize, 0.6f }, { reverbMix, 0.196f }, { gain, -13.6f }, { ampEnvCurve, EnvCurve::analog },
                                           { filterEnvCurve, EnvCurve::analog }, { unisonVoices, 3.0f }, { unisonDetune, 5.1f },
                                           { chorusMode, ChorusMode::one } } },
-        // By Lukas Lundh: Echo Pluck 2 held longer, brighter and with a long release, a quarter-triplet stereo echo and Chorus II.
-        { "Echo Pluck 3",   Cat::pluck,  { { wave, Waveform::square }, { pulseWidth, 0.448f }, { osc2Wave, Waveform::square },
+        // Echo Pluck stacked four times.
+        { "Echo Pluck Lukas 3", Cat::lukas, { { wave, Waveform::square }, { osc2Octave, 1.0f }, { osc2Detune, 4.0f }, { osc2Mix, 0.3f },
+                                          { attack, 0.001f }, { decay, 0.375f }, { sustain, 0.0f }, { cutoff, 900.0f }, { resonance, 1.5f },
+                                          { filterEnvAmount, 3.0f }, { filterAttack, 0.001f }, { filterDecay, 0.3f }, { filterSustain, 0.0f },
+                                          { filterRelease, 0.4f }, { delayFeedback, 0.55f }, { delayTone, 3500.0f }, { delayMix, 0.35f },
+                                          { reverbSize, 0.6f }, { reverbMix, 0.2f }, { gain, -13.6f }, { ampEnvCurve, EnvCurve::analog },
+                                          { filterEnvCurve, EnvCurve::analog }, { unisonVoices, 4.0f }, { unisonDetune, 4.5f } } },
+        // Echo Pluck Lukas 2 held longer, brighter and with a long release, a quarter-triplet stereo echo and Chorus II.
+        { "Echo Pluck Lukas Bell", Cat::lukas, { { wave, Waveform::square }, { pulseWidth, 0.448f }, { osc2Wave, Waveform::square },
                                           { osc2PulseWidth, 0.4768f }, { osc2Octave, 2.0f }, { osc2Semi, 11.0f }, { osc2Detune, 10.0f },
                                           { osc2Mix, 0.196f }, { attack, 0.001f }, { decay, 0.5935f }, { sustain, 0.532f },
                                           { release, 2.514f }, { cutoff, 1904.0f }, { resonance, 1.148f }, { filterEnvAmount, 3.0f },
@@ -1084,25 +1145,26 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                           { reverbMix, 0.196f }, { gain, -15.6f }, { delaySync, SyncDivision::quarterTriplet },
                                           { ampEnvCurve, EnvCurve::analog }, { filterEnvCurve, EnvCurve::analog }, { unisonVoices, 4.0f },
                                           { unisonDetune, 5.9f }, { chorusMode, ChorusMode::two } } },
-        // By Lukas Lundh: a square with a saw an octave up, stacked four times, without chorus, into the ping-pong echo.
-        { "Echo Pluck 4",   Cat::pluck,  { { wave, Waveform::square }, { osc2Octave, 1.0f }, { osc2Detune, 4.0f }, { osc2Mix, 0.3f },
-                                          { attack, 0.001f }, { decay, 0.375f }, { sustain, 0.0f }, { cutoff, 900.0f }, { resonance, 1.5f },
-                                          { filterEnvAmount, 3.0f }, { filterAttack, 0.001f }, { filterDecay, 0.3f }, { filterSustain, 0.0f },
-                                          { filterRelease, 0.4f }, { delayFeedback, 0.55f }, { delayTone, 3500.0f }, { delayMix, 0.35f },
-                                          { reverbSize, 0.6f }, { reverbMix, 0.2f }, { gain, -13.6f }, { ampEnvCurve, EnvCurve::analog },
-                                          { filterEnvCurve, EnvCurve::analog }, { unisonVoices, 4.0f }, { unisonDetune, 4.5f } } },
-        // By Lukas Lundh: Fat Line Bass with a little more unison detune; made with a softer filter (Q 0.3) and a higher
-        // cutoff, which cutoff 245 Hz matches now that Resonance starts at a flat filter (1.3.1).
-        { "Fat Line Bass 2", Cat::bass,   { { osc2Wave, Waveform::square }, { osc2Octave, -1.0f }, { osc2Detune, 0.0f }, { osc2Mix, 0.35f },
+        // Fat Line Bass with a longer decay, a darker cutoff and some unison detune.
+        { "Fat Line Bass Lukas", Cat::lukas, { { osc2Wave, Waveform::square }, { osc2Octave, -1.0f }, { osc2Detune, 0.0f }, { osc2Mix, 0.35f },
                                           { attack, 0.001f }, { decay, 0.6617f }, { sustain, 0.072f }, { release, 0.6237f },
-                                          { cutoff, 245.0f }, { resonance, 0.707f }, { filterEnvAmount, 5.0f }, { filterAttack, 0.001f },
-                                          { filterDecay, 0.8544f }, { filterSustain, 0.084f }, { filterRelease, 0.6553f }, { gain, -7.7f },
+                                          { cutoff, 242.7f }, { filterEnvAmount, 5.0f }, { filterAttack, 0.001f }, { filterDecay, 0.8544f },
+                                          { filterSustain, 0.084f }, { filterRelease, 0.6553f }, { gain, -12.12f },
+                                          { voiceMode, VoiceMode::mono }, { ampVelocity, 0.15f }, { filterSlope, FilterSlope::db24 },
+                                          { ampEnvCurve, EnvCurve::analog }, { filterEnvCurve, EnvCurve::analog }, { filterKeyTrack, 0.5f },
+                                          { unisonVoices, 6.0f }, { unisonDetune, 5.1f }, { unisonWidth, 1.0f }, { subWave, SubWave::sine },
+                                          { subMix, 0.2f }, { voiceSpread, 0.3f } } },
+        // Fat Line Bass Lukas with a brighter cutoff and a little more detune.
+        { "Fat Line Bass Lukas 2", Cat::lukas, { { osc2Wave, Waveform::square }, { osc2Octave, -1.0f }, { osc2Detune, 0.0f }, { osc2Mix, 0.35f },
+                                          { attack, 0.001f }, { decay, 0.6617f }, { sustain, 0.072f }, { release, 0.6237f },
+                                          { cutoff, 344.3f }, { filterEnvAmount, 5.0f }, { filterAttack, 0.001f }, { filterDecay, 0.8544f },
+                                          { filterSustain, 0.084f }, { filterRelease, 0.6553f }, { gain, -14.04f },
                                           { voiceMode, VoiceMode::mono }, { ampVelocity, 0.15f }, { filterSlope, FilterSlope::db24 },
                                           { ampEnvCurve, EnvCurve::analog }, { filterEnvCurve, EnvCurve::analog }, { filterKeyTrack, 0.5f },
                                           { unisonVoices, 6.0f }, { unisonDetune, 6.0f }, { unisonWidth, 1.0f }, { subWave, SubWave::sine },
                                           { subMix, 0.2f }, { voiceSpread, 0.3f } } },
-        // By Lukas Lundh: Forever Pad through the 24 dB filter, with a filter that opens at once and stays open.
-        { "Forever Pad 2",  Cat::pad,    { { pulseWidth, 0.6172f }, { osc2PulseWidth, 0.5308f }, { osc2Detune, 12.4f }, { osc2Mix, 0.496f },
+        // Forever Pad through the 24 dB filter, with a filter that opens at once and stays open.
+        { "Forever Pad Lukas 2", Cat::lukas, { { pulseWidth, 0.6172f }, { osc2PulseWidth, 0.5308f }, { osc2Detune, 12.4f }, { osc2Mix, 0.496f },
                                           { attack, 0.152f }, { decay, 0.8f }, { sustain, 0.9f }, { release, 0.9f }, { cutoff, 440.0f },
                                           { resonance, 0.8225f }, { filterEnvAmount, 1.5f }, { filterAttack, 0.001984f },
                                           { filterDecay, 5.0f }, { filterSustain, 1.0f }, { filterRelease, 0.9828f }, { chorusRate, 0.5f },
@@ -1111,8 +1173,8 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                           { gain, -10.7f }, { filterSlope, FilterSlope::db24 }, { filterKeyTrack, 0.512f },
                                           { unisonVoices, 4.0f }, { unisonDetune, 5.1f }, { unisonWidth, 0.0f },
                                           { chorusMode, ChorusMode::one }, { voiceSpread, 0.3f } } },
-        // By Lukas Lundh: Forever Pad 2 with a square an octave up, five unison copies and a longer release.
-        { "Forever Pad 3",  Cat::pad,    { { pulseWidth, 0.6172f }, { osc2Wave, Waveform::square }, { osc2PulseWidth, 0.5308f },
+        // Forever Pad Lukas 2 with a square an octave up, five unison copies and a longer release.
+        { "Forever Pad Lukas 3", Cat::lukas, { { pulseWidth, 0.6172f }, { osc2Wave, Waveform::square }, { osc2PulseWidth, 0.5308f },
                                           { osc2Octave, 1.0f }, { osc2Detune, 12.4f }, { osc2Mix, 0.204f }, { attack, 0.152f },
                                           { decay, 0.8f }, { sustain, 0.9f }, { release, 1.395f }, { cutoff, 476.4f }, { resonance, 0.8225f },
                                           { filterEnvAmount, 1.5f }, { filterAttack, 0.001984f }, { filterDecay, 5.0f },
@@ -1122,8 +1184,8 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                           { filterSlope, FilterSlope::db24 }, { filterKeyTrack, 0.512f }, { unisonVoices, 5.0f },
                                           { unisonDetune, 7.3f }, { unisonWidth, 0.0f }, { chorusMode, ChorusMode::one },
                                           { voiceSpread, 0.3f } } },
-        // By Lukas Lundh: Forever Pad 3 with the square a fifth higher, less chorus and more echo.
-        { "Forever Pad 4",  Cat::pad,    { { pulseWidth, 0.6172f }, { osc2Wave, Waveform::square }, { osc2PulseWidth, 0.5308f },
+        // Forever Pad Lukas 3 with the square a fifth higher, less chorus and more echo.
+        { "Forever Pad Lukas 4", Cat::lukas, { { pulseWidth, 0.6172f }, { osc2Wave, Waveform::square }, { osc2PulseWidth, 0.5308f },
                                           { osc2Octave, 1.0f }, { osc2Semi, 7.0f }, { osc2Detune, 12.4f }, { osc2Mix, 0.296f },
                                           { attack, 0.152f }, { decay, 0.8f }, { sustain, 0.9f }, { release, 1.395f }, { cutoff, 476.4f },
                                           { resonance, 0.8225f }, { filterEnvAmount, 1.5f }, { filterAttack, 0.001984f },
@@ -1132,23 +1194,18 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                           { delayMix, 0.196f }, { reverbSize, 0.8f }, { reverbDamping, 0.4f }, { reverbMix, 0.4f },
                                           { gain, -13.7f }, { filterSlope, FilterSlope::db24 }, { filterKeyTrack, 0.512f },
                                           { unisonVoices, 5.0f }, { unisonDetune, 7.3f }, { unisonWidth, 0.0f }, { voiceSpread, 0.3f } } },
-        // By Lukas Lundh: Moog Bass with a darker cutoff and a stronger filter envelope.
-        { "Moog Bass 2",    Cat::bass,   { { osc2Detune, 0.0f }, { osc2Mix, 0.35f }, { attack, 0.001f }, { decay, 0.3f }, { release, 0.1f },
-                                          { cutoff, 149.2f }, { resonance, 1.2f }, { filterEnvAmount, 4.16f }, { filterAttack, 0.001f },
-                                          { filterDecay, 0.6f }, { filterRelease, 0.2f }, { chorusMix, 0.2f }, { gain, -10.0f },
-                                          { voiceMode, VoiceMode::legato }, { filterDrive, 0.25f }, { filterVelocity, 0.3f },
-                                          { filterSlope, FilterSlope::db24 }, { filterEnvCurve, EnvCurve::analog }, { unisonVoices, 4.0f },
-                                          { unisonDetune, 3.7f }, { subMix, 0.232f } } },
-        // By Lukas Lundh: Downsweep with eight unison copies, a brighter start and more resonance, falling into a long
-        // quarter-triplet ping-pong echo that follows the tempo.
-        { "Downsweep 2",    Cat::fx,     { { osc2Wave, Waveform::square }, { osc2Octave, -1.0f }, { osc2Detune, 0.0f }, { osc2Mix, 0.3f },
-                                          { attack, 0.005f }, { decay, 1.5f }, { sustain, 0.5f }, { release, 0.4f }, { cutoff, 6830.0f },
-                                          { resonance, 3.235f }, { filterEnvAmount, -3.6f }, { filterAttack, 0.001f }, { filterDecay, 1.416f },
-                                          { filterSustain, 0.0f }, { filterRelease, 0.4f }, { chorusMix, 0.304f }, { delayFeedback, 0.7028f },
-                                          { delayMix, 0.448f }, { reverbMix, 0.304f }, { delaySync, SyncDivision::quarterTriplet },
-                                          { unisonVoices, 8.0f }, { unisonDetune, 10.4f }, { unisonWidth, 0.568f }, { gain, -15.0f } } },
-        // By Lukas Lundh: Future Pluck with two detuned pulse waves and a darker, more resonant filter.
-        { "Future Pluck 2", Cat::pluck,  { { wave, Waveform::pulse }, { osc2Wave, Waveform::pulse }, { osc2Detune, 7.4f }, { osc2Mix, 0.512f },
+        // Forever Pad Lukas 4 with a pulse two octaves up instead of the square, and a little more detune.
+        { "Forever Pad Lukas 5", Cat::lukas, { { pulseWidth, 0.6172f }, { osc2Wave, Waveform::pulse }, { osc2PulseWidth, 0.5308f },
+                                          { osc2Octave, 2.0f }, { osc2Detune, 13.6f }, { osc2Mix, 0.296f }, { attack, 0.152f },
+                                          { decay, 0.8f }, { sustain, 0.9f }, { release, 1.395f }, { cutoff, 476.4f }, { resonance, 0.8225f },
+                                          { filterEnvAmount, 1.5f }, { filterAttack, 0.001984f }, { filterDecay, 5.0f },
+                                          { filterSustain, 1.0f }, { filterRelease, 1.314f }, { chorusRate, 0.5f }, { chorusDepth, 0.6f },
+                                          { chorusMix, 0.196f }, { delayFeedback, 0.25f }, { delayTone, 3000.0f }, { delayMix, 0.196f },
+                                          { reverbSize, 0.8f }, { reverbDamping, 0.4f }, { reverbMix, 0.4f }, { gain, -13.2f },
+                                          { filterSlope, FilterSlope::db24 }, { filterKeyTrack, 0.512f }, { unisonVoices, 5.0f },
+                                          { unisonDetune, 9.1f }, { unisonWidth, 0.0f }, { voiceSpread, 0.3f } } },
+        // Future Pluck with two detuned pulse waves and a darker, more resonant filter.
+        { "Future Pluck Lukas", Cat::lukas, { { wave, Waveform::pulse }, { osc2Wave, Waveform::pulse }, { osc2Detune, 7.4f }, { osc2Mix, 0.512f },
                                           { attack, 0.001f }, { decay, 0.6f }, { sustain, 0.0f }, { cutoff, 277.0f }, { resonance, 2.136f },
                                           { filterEnvAmount, 4.0f }, { filterAttack, 0.001f }, { filterDecay, 0.35f }, { filterSustain, 0.0f },
                                           { chorusMix, 0.2f }, { delayFeedback, 0.3f }, { delayTone, 4000.0f }, { delayMix, 0.15f },
@@ -1157,8 +1214,8 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                           { filterEnvCurve, EnvCurve::analog }, { filterKeyTrack, 1.0f }, { unisonVoices, 6.0f },
                                           { unisonDetune, 7.6f }, { unisonWidth, 1.0f }, { unisonPhase, UnisonPhase::syncedStart },
                                           { voiceSpread, 0.196f } } },
-        // By Lukas Lundh: a soft, bell-like Future Pluck: a triangle with another two octaves up, and a bright filter.
-        { "Future Pluck 3", Cat::pluck,  { { wave, Waveform::triangle }, { osc2Wave, Waveform::triangle }, { osc2Octave, 2.0f },
+        // A soft, bell-like Future Pluck: a triangle with another two octaves up, and a bright filter.
+        { "Future Pluck Lukas 2", Cat::lukas, { { wave, Waveform::triangle }, { osc2Wave, Waveform::triangle }, { osc2Octave, 2.0f },
                                           { osc2Detune, 7.4f }, { osc2Mix, 0.496f }, { attack, 0.001f }, { decay, 0.6f }, { sustain, 0.0f },
                                           { cutoff, 6167.0f }, { resonance, 2.136f }, { filterEnvAmount, 5.0f }, { filterAttack, 0.001f },
                                           { filterDecay, 0.35f }, { filterSustain, 0.0f }, { chorusMix, 0.2f }, { delayFeedback, 0.3f },
@@ -1167,45 +1224,67 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                           { filterEnvCurve, EnvCurve::analog }, { filterKeyTrack, 1.0f }, { unisonVoices, 6.0f },
                                           { unisonDetune, 5.1f }, { unisonWidth, 1.0f }, { unisonPhase, UnisonPhase::syncedStart },
                                           { subWave, SubWave::sine }, { voiceSpread, 0.196f } } },
-        // By Lukas Lundh: six stacked saws chopped into sixteenths by the LFO (Square on Volume), with a quarter-note echo. Both
+        // Two saws stacked four times with a quiet square sub-oscillator, through the 24 dB filter with a little drive.
+        // Legato: overlapping notes slide without a new filter sweep.
+        { "Moog Bass Lukas", Cat::lukas, { { osc2Detune, 0.0f }, { osc2Mix, 0.35f }, { attack, 0.002f }, { decay, 0.3f }, { release, 0.1f },
+                                          { cutoff, 250.0f }, { resonance, 1.2f }, { filterEnvAmount, 3.0f }, { filterAttack, 0.001f },
+                                          { filterDecay, 0.6f }, { filterRelease, 0.2f }, { chorusMix, 0.2f }, { gain, -10.0f },
+                                          { voiceMode, VoiceMode::legato }, { filterDrive, 0.25f }, { filterVelocity, 0.3f },
+                                          { filterSlope, FilterSlope::db24 }, { filterEnvCurve, EnvCurve::analog }, { unisonVoices, 4.0f },
+                                          { unisonDetune, 3.7f }, { subMix, 0.232f } } },
+        // Moog Bass Lukas with a darker cutoff and a stronger filter envelope.
+        { "Moog Bass Lukas 2", Cat::lukas, { { osc2Detune, 0.0f }, { osc2Mix, 0.35f }, { attack, 0.001f }, { decay, 0.3f }, { release, 0.1f },
+                                          { cutoff, 149.2f }, { resonance, 1.2f }, { filterEnvAmount, 4.16f }, { filterAttack, 0.001f },
+                                          { filterDecay, 0.6f }, { filterRelease, 0.2f }, { chorusMix, 0.2f }, { gain, -10.0f },
+                                          { voiceMode, VoiceMode::legato }, { filterDrive, 0.25f }, { filterVelocity, 0.3f },
+                                          { filterSlope, FilterSlope::db24 }, { filterEnvCurve, EnvCurve::analog }, { unisonVoices, 4.0f },
+                                          { unisonDetune, 3.7f }, { subMix, 0.232f } } },
+        // Six stacked saws that hit and fade in sixteenths (the LFO, Saw Down on Volume), with a quarter-note echo. Both
         // follow the tempo: hold a chord and let it pulse.
-        { "Pulsing Saws",   Cat::lead,   { { attack, 0.001f }, { decay, 5.0f }, { sustain, 1.0f }, { release, 0.001f }, { cutoff, 8232.0f },
+        { "Pulsing Saws Lukas", Cat::lukas, { { attack, 0.001f }, { decay, 5.0f }, { sustain, 1.0f }, { release, 0.001f }, { cutoff, 8232.0f },
                                           { resonance, 1.2f }, { filterAttack, 0.01515f }, { filterDecay, 5.0f }, { filterSustain, 1.0f },
-                                          { filterRelease, 0.001f }, { lfoShape, LfoShape::square }, { lfoTarget, LfoTarget::volume },
+                                          { filterRelease, 0.001f }, { lfoShape, LfoShape::sawDown }, { lfoTarget, LfoTarget::volume },
                                           { lfoDepth, 1.0f }, { delayFeedback, 0.3932f }, { delayMix, 0.42f }, { reverbMix, 0.1f },
-                                          { gain, -16.4f }, { pitchEnvAmount, 3.0f }, { pitchEnvDecay, 0.001f },
+                                          { gain, -15.0f }, { pitchEnvAmount, 3.0f }, { pitchEnvDecay, 0.001f },
                                           { lfoSync, SyncDivision::sixteenth }, { delaySync, SyncDivision::quarter },
                                           { filterSlope, FilterSlope::db24 }, { ampEnvCurve, EnvCurve::analog },
                                           { filterEnvCurve, EnvCurve::analog }, { unisonVoices, 6.0f }, { unisonDetune, 10.6f },
                                           { unisonWidth, 0.496f } } },
-        // By Lukas Lundh: Random Bleeps with stacked saws, a sub-oscillator and full resonance, so each random filter step rings.
-        { "Random Bleeps 2", Cat::fx,     { { osc2PulseWidth, 0.7684f }, { osc2Detune, 10.6f }, { osc2Mix, 0.696f }, { attack, 0.001f },
+        // Random Bleeps with stacked saws, a sub-oscillator and full resonance, so each random filter step rings.
+        { "Random Bleeps Lukas", Cat::lukas, { { osc2PulseWidth, 0.7684f }, { osc2Detune, 10.6f }, { osc2Mix, 0.696f }, { attack, 0.001f },
                                           { decay, 0.3f }, { sustain, 0.9f }, { release, 0.001f }, { cutoff, 703.8f }, { resonance, 5.0f },
                                           { filterEnvAmount, 0.04f }, { filterAttack, 0.001f }, { filterRelease, 0.001f },
                                           { lfoShape, LfoShape::randomSteps }, { lfoRate, 7.861f }, { lfoDepth, 0.752f },
                                           { delayTime, 250.0f }, { delayFeedback, 0.702f }, { delayTone, 3000.0f }, { delayMix, 0.1f },
-                                          { reverbSize, 0.036f }, { reverbDamping, 0.536f }, { gain, -16.93f }, { unisonVoices, 5.0f },
+                                          { reverbSize, 0.036f }, { reverbDamping, 0.536f }, { gain, -18.08f }, { unisonVoices, 5.0f },
                                           { unisonDetune, 7.8f }, { unisonWidth, 0.204f }, { subMix, 0.296f } } },
-        // By Lukas Lundh: a brighter Vintage Poly with four unison copies, a louder saw and more echo.
-        { "Vintage Poly 2", Cat::keys,   { { wave, Waveform::pulse }, { osc2Detune, 5.0f }, { osc2Mix, 0.796f }, { attack, 0.001f },
+        // The preset that the factory Synthwave Bass is based on.
+        { "Lukas Synthwave Bass", Cat::lukas, { { osc2Wave, Waveform::square }, { osc2Octave, -1.0f }, { osc2Detune, 0.0f }, { osc2Mix, 0.398f },
+                                          { attack, 0.001f }, { decay, 0.319f }, { sustain, 0.0f }, { release, 0.214f }, { cutoff, 339.3f },
+                                          { resonance, 0.707f }, { filterEnvAmount, 5.0f }, { filterAttack, 0.001f },
+                                          { filterDecay, 0.2398f }, { filterSustain, 0.0f }, { filterRelease, 0.2003f }, { chorusDepth, 0.3f },
+                                          { chorusMix, 0.484f }, { delayTime, 19.81f }, { delayTone, 6108.0f }, { delayMix, 0.204f },
+                                          { gain, -10.0f }, { filterDrive, 0.202f }, { filterVelocity, 0.3f },
+                                          { filterSlope, FilterSlope::db24 } } },
+        // A brighter Vintage Poly with four unison copies, a louder saw and more echo.
+        { "Vintage Poly Lukas", Cat::lukas, { { wave, Waveform::pulse }, { osc2Detune, 5.0f }, { osc2Mix, 0.796f }, { attack, 0.001f },
                                           { decay, 1.0f }, { sustain, 0.7f }, { release, 0.4f }, { cutoff, 2915.0f }, { resonance, 1.2f },
                                           { filterEnvAmount, 2.0f }, { filterAttack, 0.001f }, { filterDecay, 0.8f }, { filterSustain, 0.4f },
                                           { filterRelease, 0.4f }, { chorusMix, 0.5f }, { delayMix, 0.356f }, { reverbMix, 0.104f },
                                           { gain, -11.4f }, { filterVelocity, 0.4f }, { ampEnvCurve, EnvCurve::analog },
                                           { filterEnvCurve, EnvCurve::analog }, { filterKeyTrack, 0.5f }, { unisonVoices, 4.0f },
-                                          { unisonDetune, 7.7f }, { unisonWidth, 0.296f }, { chorusMode, ChorusMode::one },
+                                          { unisonDetune, 6.5f }, { unisonWidth, 0.296f }, { chorusMode, ChorusMode::one },
                                           { voiceSpread, 0.8f } } },
-        // By Lukas Lundh: a short pulse with a saw an octave up and a light echo, for fast analog-style
-        // sequences. Play harder for more bite.
-        { "Vintage Sequence", Cat::pluck,  { { wave, Waveform::pulse }, { osc2Octave, 1.0f }, { osc2Detune, 5.0f }, { osc2Mix, 0.704f },
+        // A short pulse with a saw an octave up and a light echo, for fast analog-style sequences. Play harder for more bite.
+        { "Vintage Sequence Lukas", Cat::lukas, { { wave, Waveform::pulse }, { osc2Octave, 1.0f }, { osc2Detune, 5.0f }, { osc2Mix, 0.704f },
                                           { attack, 0.001f }, { decay, 0.2465f }, { sustain, 0.7f }, { release, 0.2705f }, { cutoff, 601.1f },
                                           { resonance, 1.2f }, { filterEnvAmount, 4.04f }, { filterAttack, 0.001f }, { filterDecay, 0.4246f },
                                           { filterSustain, 0.4f }, { filterRelease, 0.2375f }, { delayMix, 0.2f }, { gain, -11.4f },
                                           { filterVelocity, 0.4f }, { ampEnvCurve, EnvCurve::analog }, { filterEnvCurve, EnvCurve::analog },
                                           { filterKeyTrack, 0.5f }, { unisonVoices, 3.0f }, { unisonDetune, 1.5f }, { unisonWidth, 0.296f },
                                           { voiceSpread, 0.8f } } },
-        // By Lukas Lundh: Vintage Sequence with a wider pulse (84 %) and a little more resonance.
-        { "Vintage Sequence 2", Cat::pluck,  { { wave, Waveform::pulse }, { pulseWidth, 0.8368f }, { osc2Octave, 1.0f }, { osc2Detune, 5.0f },
+        // Vintage Sequence Lukas with a wider pulse (84 %) and a little more resonance.
+        { "Vintage Sequence Lukas 2", Cat::lukas, { { wave, Waveform::pulse }, { pulseWidth, 0.8368f }, { osc2Octave, 1.0f }, { osc2Detune, 5.0f },
                                           { osc2Mix, 0.704f }, { attack, 0.001f }, { decay, 0.2465f }, { sustain, 0.7f }, { release, 0.2705f },
                                           { cutoff, 624.0f }, { resonance, 1.276f }, { filterEnvAmount, 4.04f }, { filterAttack, 0.001f },
                                           { filterDecay, 0.4246f }, { filterSustain, 0.4f }, { filterRelease, 0.2375f }, { delayMix, 0.2f },
