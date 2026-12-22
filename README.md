@@ -7,7 +7,7 @@ A polyphonic synth (16 voices, or mono/legato with glide) for Windows, macOS and
 sub-oscillator, unison up to 8 copies per note, a low-, high- or band-pass filter with drive and its own
 envelope, an LFO, chorus, delay and reverb, presets, and a dark UI with an on-screen keyboard and pitch/mod wheels.
 
-![Northlight 1.3.1 with the 80s Brass Lukas preset](docs/screenshot.png)
+![Northlight 1.3.1 with the 80s Brass preset](docs/screenshot.png)
 
 ## Download
 Ready-built versions are on the [Releases page](https://github.com/masven73/Northlight/releases).
@@ -266,17 +266,17 @@ Some things to try:
   play it harder for more click.
 - **Analog Snare:** a body tone plus high-passed noise; around A#3 for the classic snare, higher for a tighter one.
 - **Tempo-synced presets:** the echoes of SH-101 Lead, Portamento Lead, Dream Pad, Space Pad, Synth Pluck,
-  Sci-Fi Sweep, Axel F Lead, Classic Lukas Lead (all three), Echo Pluck Lukas Bell, Downsweep Lukas and Pulsing Saws Lukas,
+  Sci-Fi Sweep, Axel F Lead, Classic Lead (all three), Echo Pluck Bell, Downsweep 2 and Pulsing Saws,
   the filter sweep of Evolving Pad, the pulse width of Axel F Lead, the tremolo of Tremolo Strings and the pulsing of
-  Pulsing Saws Lukas follow the DAW's tempo.
-- **80s Brass Lukas 1–6:** a family of swelling and punchy brass sounds; hold chords. The "No FX" versions are dry,
+  Pulsing Saws follow the DAW's tempo.
+- **80s Brass 1–6:** a family of swelling and punchy brass sounds; hold chords. The "No FX" versions are dry,
   for adding your own effects.
 - **Rising Sweep:** hold a key for about five seconds: the pitch climbs an octave as the filter opens.
 - **Axel F Lead and Axel F Bass:** the 80s film-theme sound. The lead's pulse-width sweep and echo follow the
   tempo; play short, detached notes. Syntorial has no recipe for the bass, so Axel F Bass is designed after the
   typical punchy analog bass of the time, for bouncy octave lines.
 
-The **Lukas Modified Presets** submenu has 32 presets modified by [Lukas Lundh](https://www.lukaslundh.com/)
+The **Lukas Lundh Presets** submenu has 32 presets modified by [Lukas Lundh](https://www.lukaslundh.com/)
 ([YouTube](https://www.youtube.com/user/roboticrealm)).
 
 User presets are XML files in `Documents\Northlight\Presets` (`~/Documents/Northlight/Presets` on macOS and Linux),
@@ -406,7 +406,7 @@ Windows PC without the Visual C++ Redistributable. Debug builds still use the ru
 ## Version history
 
 **1.3.1**
-- 32 presets modified by [Lukas Lundh](https://www.lukaslundh.com/), in a new submenu of the preset menu: Lukas Modified Presets.
+- 32 presets modified by [Lukas Lundh](https://www.lukaslundh.com/), in a new submenu of the preset menu: Lukas Lundh Presets.
   In a DAW they come after the older presets, so every program number stays the same.
 - Resonance works as on most synths: 0-100 %, where 0 % is a flat filter without a peak. The knob used to go lower,
   to a duller filter: sounds saved with Resonance below 0.71 now load at 0 % and get a little brighter. Automation

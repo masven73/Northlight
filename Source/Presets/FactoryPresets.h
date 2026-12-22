@@ -11,7 +11,7 @@ namespace PresetCategory
 {
     enum Type { init, bass, lead, brass, pad, keys, pluck, drums, fx, lukas, count };
     inline const juce::StringArray names { "Init", "Bass", "Lead", "Brass", "Pad", "Keys", "Pluck", "Drums", "FX",
-                                           "Lukas Modified Presets" };
+                                           "Lukas Lundh Presets" };
 }
 
 //==============================================================================

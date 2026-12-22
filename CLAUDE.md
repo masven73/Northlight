@@ -69,7 +69,7 @@ braces on their own line, `JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR` in clas
   features (the user's decision): DAW projects and user presets store their own values, so they keep their sound.
   The DAW sees them as programs in list order, so new ones always go at the end of the list;
   their `PresetCategory` (in `FactoryPresets.h`) puts them in the right submenu of the preset menu.
-  Presets modified by Lukas Lundh have the category `lukas` (the submenu Lukas Modified Presets), whatever their sound.
+  Presets modified by Lukas Lundh have the category `lukas` (the submenu Lukas Lundh Presets), whatever their sound.
 
 ## Adding a parameter
 
