@@ -5,7 +5,7 @@
 
 //==============================================================================
 // Low-frequency oscillator, -1..+1. Lightly smoothed (~4 ms), which takes the click
-// out of the jumps in Square, Saw and Random without rounding off their shape.
+// out of the jumps in Square, the Saws and Random without rounding off their shape.
 class Lfo
 {
 public:
@@ -47,6 +47,7 @@ private:
             case LfoShape::sine:     return std::sin (juce::MathConstants<double>::twoPi * phase);
             case LfoShape::triangle: return 4.0 * std::abs (std::fmod (phase + 0.75, 1.0) - 0.5) - 1.0;
             case LfoShape::saw:      return 2.0 * phase - 1.0;
+            case LfoShape::sawDown:  return 1.0 - 2.0 * phase;
             case LfoShape::square:   return phase < 0.5 ? 1.0 : -1.0;
             default:                 return randomValue;
         }

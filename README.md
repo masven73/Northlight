@@ -128,7 +128,8 @@ A resonant filter (12 or 24 dB per octave), with drive in front of it.
 
 ### LFO
 A low-frequency oscillator that restarts with every note.
-- **Shape**: Sine, Triangle, Saw, Square or Random (a new random value each cycle).
+- **Shape**: Sine, Triangle, Saw Up (rises, so each cycle swells in), Square, Random (a new random value each cycle) or
+  Saw Down (starts at the top and falls, so each cycle hits at once and fades: for rhythms, with Volume or Cutoff).
 - **Target**: what it modulates:
   - Cutoff (up to ±4 octaves): wobble.
   - Pitch (up to ±12 semitones).
@@ -265,8 +266,8 @@ Some things to try:
   play it harder for more click.
 - **Analog Snare:** a body tone plus high-passed noise; around A#3 for the classic snare, higher for a tighter one.
 - **Tempo-synced presets:** the echoes of SH-101 Lead, Portamento Lead, Dream Pad, Space Pad, Synth Pluck,
-  Sci-Fi Sweep, Axel F Lead, Classic Lead and Echo Pluck 3, the filter sweep of Evolving Pad, the pulse width of Axel F Lead and the tremolo
-  of Tremolo Strings follow the DAW's tempo.
+  Sci-Fi Sweep, Axel F Lead, Classic Lead, Echo Pluck 3, Downsweep 2 and Pulsing Saws, the filter sweep of Evolving Pad, the pulse
+  width of Axel F Lead, the tremolo of Tremolo Strings and the pulsing of Pulsing Saws follow the DAW's tempo.
 - **80s Brass 1–6:** a family of swelling and punchy brass sounds; hold chords. The "No FX" versions are dry,
   for adding your own effects.
 - **Rising Sweep:** hold a key for about five seconds: the pitch climbs an octave as the filter opens.
@@ -275,7 +276,7 @@ Some things to try:
   typical punchy analog bass of the time, for bouncy octave lines.
 
 Soft Pad, Moog Bass, Forever Pad, Bells, Echo Pluck, Fat Line Bass and the presets after Vintage Poly
-(80s Brass to Moog Bass 2) are by [Lukas Lundh](https://www.lukaslundh.com/)
+(80s Brass to Vintage Sequence 2) are by [Lukas Lundh](https://www.lukaslundh.com/)
 ([YouTube](https://www.youtube.com/user/roboticrealm)).
 
 User presets are XML files in `Documents\Northlight\Presets` (`~/Documents/Northlight/Presets` on macOS and Linux),

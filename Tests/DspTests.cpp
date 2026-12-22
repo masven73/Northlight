@@ -154,6 +154,21 @@ public:
             expect (*std::min_element (out.begin(), out.end()) < -0.99);
         }
 
+        beginTest ("Saw Up rises through the cycle; Saw Down is its mirror image: starts at the top and falls");
+        {
+            const auto up = render (LfoShape::saw, 2.0, 1.0), down = render (LfoShape::sawDown, 2.0, 1.0);
+            double largestDifference = 0.0;
+            for (size_t i = 0; i < up.size(); ++i)
+                largestDifference = juce::jmax (largestDifference, std::abs (up[i] + down[i]));
+            expectLessThan (largestDifference, 1.0e-9, "mirror image");
+
+            const auto at = [&down] (double seconds) { return down[(size_t) (seconds * testSampleRate)]; };
+            expectGreaterThan (down[0], 0.99, "the first beat hits at once");
+            expectWithinAbsoluteError (at (0.25), 0.0, 0.05, "halfway down in the middle of the cycle");
+            expectLessThan (at (0.49), -0.9, "at the bottom before the next beat");
+            expectGreaterThan (at (0.53), 0.8, "back at the top 30 ms into the next beat");
+        }
+
         beginTest ("Random picks a new value every cycle");
         {
             const auto out = render (LfoShape::randomSteps, 10.0, 1.0);
