@@ -89,7 +89,7 @@ and thick basses.
 - **Width**: 0–100 %. How far the copies are spread across the stereo field (neighbours in pitch go to opposite
   sides). 0 % keeps them in the centre. Only with 2 or more Voices.
 - **Phase**: how the unison copies start each note. **Random** (the default): each somewhere in
-  its cycle, for an even, smooth sound (pads, supersaws). **Sync**: all together, so they add up at the attack and in
+  its cycle, for an even, smooth sound (pads, supersaws). **Same**: all together, so they add up at the attack and in
   the low end: punchier, for basses and plucks (detuned copies then drift apart, a short "whoosh"). Random can thin
   out a bass, because copies at nearly the same pitch partly cancel each other's low end. Only with 2 or more Voices.
 - **Spread**: 0–100 %. Voice spread: small fixed differences between the voices, and between the unison copies,
@@ -277,7 +277,7 @@ Some things to try:
 
 Soft Pad, Moog Bass, Forever Pad, Bells, Echo Pluck, Fat Line Bass and the presets after Vintage Poly
 (80s Brass to Vintage Sequence 2) are by [Lukas Lundh](https://www.lukaslundh.com/)
-([YouTube](https://www.youtube.com/user/roboticrealm)).
+([YouTube](https://www.youtube.com/user/roboticrealm)). Synthwave Bass is based on one of his presets.
 
 User presets are XML files in `Documents\Northlight\Presets` (`~/Documents/Northlight/Presets` on macOS and Linux),
 shared by the app and the plugin. **Open Preset Folder** at the bottom of the preset menu shows the folder; presets

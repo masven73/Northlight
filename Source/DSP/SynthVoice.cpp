@@ -125,7 +125,7 @@ void SynthVoice::startGlide (int midiNote, bool allowGlide)
 // across the stereo field (times Width). Neighbours in pitch go to opposite sides, so the sound is wide at any
 // setting. One copy plays alone in the centre, from the start of its cycle: the voice as before 1.3.0.
 // More copies start at random points in their cycles (Phase: Random), which sounds even and smooth, or all at the
-// start (Sync): they add up at the attack and in the low end, for punch. A sounding note (Mono, Legato) keeps going.
+// start (Same): they add up at the attack and in the low end, for punch. A sounding note (Mono, Legato) keeps going.
 void SynthVoice::setUpUnison()
 {
     numCopies = juce::jlimit (1, maxUnison, (int) params.unisonVoices->load());

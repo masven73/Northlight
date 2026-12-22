@@ -983,7 +983,7 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                           { chorusMode, ChorusMode::oneAndTwo }, { chorusMix, 0.5f },
                                           { reverbSize, 0.4f }, { reverbDamping, 0.5f }, { reverbMix, 0.15f },
                                           { gain, -11.0f } } },
-        // Wide pluck chords with a hard attack: six unison copies that start in phase (Sync), a 24 dB filter
+        // Wide pluck chords with a hard attack: six unison copies that start in phase (Same), a 24 dB filter
         // that snaps shut, and Key Track so high notes stay bright.
         { "Future Pluck",   Cat::pluck, { { wave, Waveform::saw },
                                           { unisonVoices, 6.0f }, { unisonDetune, 18.0f }, { unisonWidth, 1.0f }, { unisonPhase, UnisonPhase::syncedStart },

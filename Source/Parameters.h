@@ -172,11 +172,11 @@ struct EnvCurve
 };
 
 // How unison copies start a note: Random (each somewhere in its cycle: smooth, for pads and supersaws)
-// or Sync (all together: a punchy attack and a solid low end, for basses and plucks)
+// or Same (all together: a punchy attack and a solid low end, for basses and plucks)
 struct UnisonPhase
 {
-    enum Type : int { randomStart, syncedStart, count };   // not random/sync: POSIX functions (Clang -Wshadow)
-    static inline const juce::StringArray names { "Random", "Sync" };
+    enum Type : int { randomStart, syncedStart, count };   // syncedStart: "Same" in the menu; not random/sync: POSIX functions (Clang -Wshadow)
+    static inline const juce::StringArray names { "Random", "Same" };
 };
 
 // Chorus: Classic (the Rate and Depth knobs), or one of three fixed modes modelled on the Roland Juno-60's

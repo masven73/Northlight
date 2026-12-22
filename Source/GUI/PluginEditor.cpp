@@ -139,7 +139,7 @@ void NorthlightEditor::createPanels()
 
     auto& unison = addPanel (0, "Unison");
     unison.addMenu (unisonPhase, "Phase", "How the unison copies start each note. Random: each somewhere in its cycle, smooth and "
-                                          "even (pads, supersaws). Sync: all together, for a punchy attack and a solid low end "
+                                          "even (pads, supersaws). Same: all together, for a punchy attack and a solid low end "
                                           "(basses, plucks); detuned copies then drift apart.");
     unison.addKnob (unisonVoices, "Voices", "How many copies of the oscillators (each with its own filter) every note plays. "
                                             "Off = one, as on a normal synth. Applies from the next note.");
