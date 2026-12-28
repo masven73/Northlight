@@ -52,6 +52,15 @@ Menu& Panel::addWaveform (const juce::String& waveParamID, const juce::String& w
     return *menu;
 }
 
+Switch& Panel::addTitleSwitch (const juce::String& paramID, const juce::String& name, const juce::String& tooltip)
+{
+    jassert (titleSwitch == nullptr);
+    titleSwitch = std::make_unique<Switch> (state, paramID, name);
+    titleSwitch->setTooltip (tooltip);
+    addAndMakeVisible (*titleSwitch);
+    return *titleSwitch;
+}
+
 void Panel::dimUnless (Knob& knob, Menu& menu, int activeChoice)
 {
     dimRules.push_back ({ &knob, &menu, activeChoice });
@@ -168,6 +177,9 @@ void Panel::drawWaveform (juce::Graphics& g, const WaveformPicture& picture) con
 //==============================================================================
 void Panel::resized()
 {
+    if (titleSwitch != nullptr)
+        titleSwitch->setBounds (getWidth() - padding - Switch::width, 4, Switch::width, titleH - 2);
+
     // The columns side by side, centred (matters for the last panel of a row, which can be wider)
     auto content = getLocalBounds().reduced (padding).withTrimmedTop (titleH);
     auto row = content.withSizeKeepingCentre (getPreferredWidth() - 2 * padding, content.getHeight());

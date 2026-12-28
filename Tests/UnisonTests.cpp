@@ -208,8 +208,11 @@ public:
             expectLessThan (chordEight.peak, chordOne.peak * 2.0f);
         }
 
-        beginTest ("CPU: 16 notes with 8 voices each, Voice Spread, the sub, drive and the 24 dB filter");
+        for (const bool oscMod : { false, true })
         {
+            beginTest (juce::String ("CPU: 16 notes with 8 voices each, Voice Spread, the sub, drive and the 24 dB filter")
+                       + (oscMod ? ", plus Osc 2 Sync, Ring and FM" : ""));
+
             NorthlightProcessor processor;
             apply (processor, { 8, 20.0f, 1.0f, 0.3f, Waveform::saw });
             setValue (processor, ParamID::osc2Mix, 0.5f);
@@ -217,6 +220,9 @@ public:
             setValue (processor, ParamID::subMix, 0.5f);
             setValue (processor, ParamID::filterSlope, (float) FilterSlope::db24);
             setValue (processor, ParamID::cutoff, 2000.0f);
+            setValue (processor, ParamID::osc2Sync, oscMod ? 1.0f : 0.0f);
+            setValue (processor, ParamID::osc2Ring, oscMod ? 0.5f : 0.0f);
+            setValue (processor, ParamID::osc2Fm,   oscMod ? 0.5f : 0.0f);
             processor.prepareToPlay (testSampleRate, testBlockSize);
 
             juce::MidiBuffer chord;

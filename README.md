@@ -76,6 +76,12 @@ Mixed in with Osc 1. It is silent until you turn up Mix.
 - **Semi**: −12 to +12 semitones (e.g. +7 for a fifth).
 - **Detune**: −50 to +50 cents. A few cents give a fat, chorus-like sound.
 - **Mix**: 0 % = only Osc 1, 100 % = only Osc 2.
+- **Ring**: ring modulation. Fades Osc 2 into Osc 1 × Osc 2 (100 % = only the product), for bells and metallic sounds.
+  Heard through Mix.
+- **FM**: Osc 2 modulates Osc 1's frequency, from a slight edge to electric pianos, bells and growling basses. It is
+  heard on Osc 1, so it works with Mix at 0 % too. Osc 2's Octave and Semi set the character; the note stays in tune.
+- **Sync** (switch in the panel's title): hard sync. Osc 2 starts its cycle over with every cycle of Osc 1, so it keeps
+  Osc 1's pitch, and Octave, Semi and Detune change its tone instead: the classic sync lead. Heard through Mix.
 
 ### Unison
 Plays several copies of the oscillators for every note, detuned and spread in stereo: supersaws, wide pads

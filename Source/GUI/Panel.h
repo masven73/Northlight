@@ -2,6 +2,7 @@
 
 #include "GUI/Knob.h"
 #include "GUI/Menu.h"
+#include "GUI/Switch.h"
 
 //==============================================================================
 // One titled section of the editor (Osc 1, Filter, Delay, ...): it owns its controls, draws its background and
@@ -29,6 +30,9 @@ public:
 
     // The picture shows the waveform chosen in the menu, with the pulse width from widthParamID
     Menu& addWaveform (const juce::String& waveParamID, const juce::String& widthParamID);
+
+    // An on/off switch at the right end of the title line (one per panel; it takes no column)
+    Switch& addTitleSwitch (const juce::String& paramID, const juce::String& name, const juce::String& tooltip);
 
     // The knob is dimmed (and can't be turned) unless the menu shows activeChoice
     void dimUnless (Knob& knob, Menu& menu, int activeChoice);
@@ -73,6 +77,7 @@ private:
 
     juce::OwnedArray<Knob> knobs;
     juce::OwnedArray<Menu> menus;
+    std::unique_ptr<Switch> titleSwitch;
     std::vector<Column> columns;
     std::vector<WaveformPicture> pictures;
     std::vector<DimRule> dimRules;

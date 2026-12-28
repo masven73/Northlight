@@ -29,6 +29,9 @@ void SynthVoice::prepare (double sampleRate, int maxBlockSize)
     filterEnv.setSampleRate (sampleRate);
     smoothedCutoff.reset (sampleRate, 0.02);   // avoids zipper noise when the Cutoff knob is turned
     smoothedMix.reset (sampleRate, 0.02);      // same for the Osc 2 Mix knob
+    smoothedRing.reset (sampleRate, 0.02);
+    smoothedFm.reset (sampleRate, 0.02);
+    dcCoeff = 1.0f - (float) std::exp (-juce::MathConstants<double>::twoPi * 5.0 / sampleRate);   // 5 Hz: below any note
     smoothedLevel.reset (sampleRate, 0.005);   // a Mono note with a new velocity changes level without a click
     smoothedDrive.reset (sampleRate, 0.02);
     smoothedSlope.reset (sampleRate, 0.02);
@@ -76,6 +79,8 @@ void SynthVoice::startNote (int midiNote, float velocity, juce::SynthesiserSound
         updateParameters();
         smoothedCutoff.setCurrentAndTargetValue (getCutoffTarget());   // no slide from the previous note's cutoff
         smoothedMix.setCurrentAndTargetValue (params.osc2Mix->load());
+        smoothedRing.setCurrentAndTargetValue (params.osc2Ring->load());
+        smoothedFm.setCurrentAndTargetValue (params.osc2Fm->load());
         smoothedDrive.setCurrentAndTargetValue (params.filterDrive->load());
         smoothedKeyTrack.setCurrentAndTargetValue (params.filterKeyTrack->load());
         smoothedSlope.setCurrentAndTargetValue (smoothedSlope.getTargetValue());
@@ -152,6 +157,7 @@ void SynthVoice::setUpUnison()
         }
 
         copy.filter.reset();
+        copy.dcLevel = 0.0f;
     }
 
     // The sub always starts at the start of its cycle: the same punch on every note
@@ -229,6 +235,8 @@ void SynthVoice::renderNextBlock (juce::AudioBuffer<float>& output, int startSam
         const auto mod = getNextModulation (block);
 
         const float mix   = smoothedMix.getNextValue();
+        const float ring  = smoothedRing.getNextValue();
+        const float fm    = smoothedFm.getNextValue();
         const float level = smoothedLevel.getNextValue();
         const float width = smoothedWidth.getNextValue();
 
@@ -262,10 +270,7 @@ void SynthVoice::renderNextBlock (juce::AudioBuffer<float>& output, int startSam
             }
 
             // 1. Oscillators, crossfaded by Mix
-            float sample = (float) copy.osc1.getSample (waveform1, increment1, clampWidth (width1 + mod.lfoWidth));
-
-            if (mix > 0.0f)   // skip Osc 2 entirely while it's not heard
-                sample += mix * ((float) copy.osc2.getSample (waveform2, increment2, clampWidth (width2 + mod.lfoWidth)) - sample);
+            const float sample = getOscillators (copy, increment1, increment2, mod.lfoWidth, mix, ring, fm);
 
             // 2. Velocity, then drive and filter
             const float filtered = copy.filter.process (sample * level, *coeffs, filterSettings);
@@ -274,9 +279,6 @@ void SynthVoice::renderNextBlock (juce::AudioBuffer<float>& output, int startSam
             const float pan = width * copy.panSlot;
             sumLeft  += filtered * (pan > 0.0f ? 1.0f - pan : 1.0f);
             sumRight += filtered * (pan < 0.0f ? 1.0f + pan : 1.0f);
-
-            copy.osc1.advance (increment1);
-            copy.osc2.advance (increment2);   // keeps running even when Mix is 0, so turning Mix up mid-note doesn't click
         }
 
         float copiesLeft  = sumLeft  * copyGain;
@@ -310,6 +312,77 @@ void SynthVoice::renderNextBlock (juce::AudioBuffer<float>& output, int startSam
 
     if (! ampEnv.isActive())
         clearCurrentNote();      // the note has faded out, the voice is free again
+}
+
+// One sample of a copy's two oscillators, crossfaded by Mix, and their step to the next sample.
+float SynthVoice::getOscillators (Copy& copy, double increment1, double increment2, double lfoWidth, float mix, float ring, float fm)
+{
+    const double pulse1 = clampWidth (width1 + lfoWidth), pulse2 = clampWidth (width2 + lfoWidth);
+    float osc1 = 0.0f, osc2 = 0.0f;
+
+    // FM: Osc 2 pushes Osc 1's phase back and forth. The phase Osc 1 counts itself isn't touched, so its pitch, and the
+    // sync below, stay exact. (Read before Osc 2 moves on.)
+    double push = 0.0, pushedIncrement = increment1;
+    if (fm > 0.0f && waveform2 != Waveform::noise)
+    {
+        constexpr double twoPi = juce::MathConstants<double>::twoPi;
+        double depth = maxFmCycles * fm * fm;   // squared: fine steps at the bottom of the knob
+
+        // High notes get less, so the modulated frequency stays below half the sample rate and doesn't alias
+        depth = juce::jmin (depth, juce::jmax (0.0, 0.45 - increment1) / (twoPi * increment2));
+
+        const auto modulation = copy.osc2.getModulation (waveform2, pulse2);
+        push            = depth * modulation.push;
+        pushedIncrement = increment1 + depth * modulation.slope * increment2;
+    }
+
+    // Osc 2. It keeps running even when Mix is 0, so turning Mix up mid-note doesn't click.
+    if (osc2Synced)
+    {
+        osc2 = (float) copy.osc2.getSyncedSampleAndAdvance (waveform2, increment2, pulse2, copy.osc1.getTimeToNextCycle (increment1));
+    }
+    else
+    {
+        if (mix > 0.0f || fm > 0.0f)   // skipped entirely while it's not heard
+            osc2 = (float) copy.osc2.getSample (waveform2, increment2, pulse2);
+        copy.osc2.advance (increment2);
+    }
+
+    if (fm > 0.0f)
+    {
+        if (waveform2 == Waveform::noise)
+            push = maxFmCycles * fm * fm * maxNoiseFm * osc2;   // no cycle to follow: the noise itself moves the phase
+
+        osc1 = (float) copy.osc1.getSampleWithOffset (waveform1, push, pushedIncrement, pulse1);
+    }
+    else
+    {
+        osc1 = (float) copy.osc1.getSample (waveform1, increment1, pulse1);
+    }
+    copy.osc1.advance (increment1);
+
+    float sample = osc1;
+    if (mix > 0.0f)
+    {
+        if (ring > 0.0f)
+            osc2 += ring * (osc1 * osc2 - osc2);
+
+        sample += mix * (osc2 - sample);
+    }
+
+    // Sync, ring modulation and FM can shift the wave off centre (two equal squares multiplied are a constant 1). That
+    // isn't heard, but takes headroom and thumps with the envelope: follow the shift slowly and take it out.
+    const bool canShift = fm > 0.0f || (mix > 0.0f && (osc2Synced || ring > 0.0f));
+    if (canShift || ! juce::exactlyEqual (copy.dcLevel, 0.0f))
+    {
+        copy.dcLevel += dcCoeff * ((canShift ? sample : 0.0f) - copy.dcLevel);
+        if (! canShift && std::abs (copy.dcLevel) < 1.0e-6f)
+            copy.dcLevel = 0.0f;
+
+        sample -= copy.dcLevel;
+    }
+
+    return sample;
 }
 
 SynthVoice::BlockModulation SynthVoice::getBlockModulation()
@@ -441,6 +514,9 @@ void SynthVoice::updateParameters()
     width2    = params.osc2PulseWidth->load();
     osc2Ratio = std::exp2 ((params.osc2Octave->load() * 12.0 + params.osc2Semi->load() + params.osc2Detune->load() / 100.0) / 12.0);
     smoothedMix.setTargetValue (params.osc2Mix->load());
+    osc2Synced = params.osc2Sync->load() > 0.5f;
+    smoothedRing.setTargetValue (params.osc2Ring->load());
+    smoothedFm.setTargetValue (params.osc2Fm->load());
 
     subShape = (int) params.subWave->load() == SubWave::sine ? Waveform::sine : Waveform::square;
     subRatio = (int) params.subOctave->load() == SubOctave::down2 ? 0.25 : 0.5;

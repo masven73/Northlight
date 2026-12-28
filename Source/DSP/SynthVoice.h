@@ -18,7 +18,8 @@ struct SynthSound : public juce::SynthesiserSound
 //==============================================================================
 // One voice = one playing note. NorthlightSynthesiser distributes notes across the voices.
 //
-// Signal path per sample, for each unison copy: Osc 1 + Osc 2 (crossfaded by Mix) -> velocity -> drive
+// Signal path per sample, for each unison copy: Osc 1 + Osc 2 (crossfaded by Mix; Osc 2 can sync to Osc 1, ring
+// modulate it and frequency modulate it) -> velocity -> drive
 // -> filter (12 or 24 dB) -> panned into left and right. Then the copies' sum -> amp envelope.
 // The sub-oscillator is not copied by Unison: one per voice, in the centre, with its own drive and filter
 // (set like copy 0's), added to the copies' sum, so the low end stays solid with any Unison setting.
@@ -97,6 +98,9 @@ private:
         double lfoGain   = 1.0;   // level from the LFO (tremolo)
     };
 
+    struct Copy;
+    float getOscillators (Copy&, double increment1, double increment2, double lfoWidth, float mix, float ring, float fm);
+
     BlockModulation getBlockModulation();
     SampleModulation getNextModulation (const BlockModulation&);   // advances the LFO, glide, envelopes and vibrato
 
@@ -110,6 +114,10 @@ private:
     static constexpr double maxLfoOctaves   = 4.0;    // cutoff
     static constexpr double maxLfoSemitones = 12.0;   // pitch
     static constexpr double maxLfoWidth     = 0.45;   // pulse width (0..1 of a cycle)
+
+    // FM at 100 %: how far a sine on Osc 2 pushes Osc 1's phase, in cycles (one cycle = a modulation index of 6.3)
+    static constexpr double maxFmCycles = 1.0;
+    static constexpr double maxNoiseFm  = 0.25;   // the same for Noise, which is much rougher
 
     // Vibrato depth with the mod wheel fully up: +/- half a semitone (50 cents)
     static constexpr float maxVibratoSemitones = 0.5f;
@@ -134,6 +142,7 @@ private:
         float spreadCutoff = 0.0f;
         double pitchRatio = 1.0;      // frequency ratio from Detune and Spread (updated every block)
         float  cutoffRatio = 1.0f;    // cutoff ratio from Spread
+        float  dcLevel = 0.0f;        // the constant part of the oscillators' sum, taken out (see getOscillators)
         VoiceFilter::Coefficients coeffs;   // used when Voice Spread moves this copy's cutoff
     };
 
@@ -151,6 +160,10 @@ private:
     double width1    = 0.5,           width2    = 0.5;   // pulse widths, 0..1 of a cycle
     double osc2Ratio = 1.0;                              // Osc 2 frequency relative to Osc 1
     juce::SmoothedValue<float> smoothedMix;
+    bool   osc2Synced = false;                           // Osc 2 starts over with every cycle of Osc 1
+    juce::SmoothedValue<float> smoothedRing;             // 0..1: Osc 2 fades into Osc 1 x Osc 2
+    juce::SmoothedValue<float> smoothedFm;               // 0..1: Osc 2 modulates Osc 1's frequency
+    float  dcCoeff = 0.0f;                               // how fast dcLevel follows
 
     // Sub-oscillator: one per voice (not unisoned), follows Osc 1's pitch (and copy 0's Voice Spread offset)
     Oscillator subOsc;

@@ -136,6 +136,12 @@ void NorthlightEditor::createPanels()
     osc2.addKnob (osc2Semi,   "Semi");
     osc2.addKnob (osc2Detune, "Detune");
     osc2.addKnob (osc2Mix,    "Mix");
+    osc2.addKnob (osc2Ring,   "Ring", "Ring modulation: fades Osc 2 into Osc 1 times Osc 2, for bells and metallic sounds. "
+                                      "Heard through Mix: turn it up too.");
+    osc2.addKnob (osc2Fm,     "FM", "Osc 2 modulates Osc 1's frequency, from a slight edge to bells and growls. Heard on Osc 1, also with "
+                                    "Mix at 0 %. Osc 2's Octave and Semi set the character.");
+    osc2.addTitleSwitch (osc2Sync, "Sync", "Hard sync: Osc 2 starts its cycle over with every cycle of Osc 1. It then keeps Osc 1's pitch, and "
+                                           "Octave, Semi and Detune change its tone instead. Heard through Mix.");
 
     auto& unison = addPanel (0, "Unison");
     unison.addMenu (unisonPhase, "Phase", "How the unison copies start each note. Random: each somewhere in its cycle, smooth and "

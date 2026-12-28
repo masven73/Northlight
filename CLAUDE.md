@@ -13,7 +13,8 @@ README.md has the user-facing guide and the file overview.
   two `Svf` stages, 12/24 dB), `Svf` (JUCE's TPT state-variable math, with coefficients shared between filters), `Envelope`, which is `juce::ADSR` for the
   Linear curve and `AnalogEnvelope` for the Analog one). A `SynthVoice` plays up to 8 unison copies (oscillators +
   filter each), plus one sub-oscillator (own filter, centred, never copied), into a stereo voice buffer; with one copy
-  and Sub Mix 0 it's bit-identical to 1.2.0. All voices read their parameters from one shared `VoiceParameters`
+  and Sub Mix 0 it's bit-identical to 1.2.0. Osc 2 can sync to, ring modulate and FM Osc 1: `SynthVoice::getOscillators()`
+  (FM moves Osc 1's phase, never its pitch; with all three off the sound is bit-identical to 1.3.1). All voices read their parameters from one shared `VoiceParameters`
   (owned by the processor); the per-sample pitch/cutoff modulation is `getNextModulation()`. Voice Spread offsets are drawn
   once from the voice's index (reproducible).
   `NorthlightSynthesiser` (a `juce::Synthesiser`) does the voice modes: Poly is JUCE's own note handling;
@@ -21,7 +22,7 @@ README.md has the user-facing guide and the file overview.
   before `startVoice()`. Glide lives in the voice. Effects go in `DSP/Effects/` (`Chorus`, `Delay`, `Reverb`).
   `EffectChain` owns them, reads their parameters, runs them in order (chorus → delay → reverb) from `processBlock`
   after the synth and before Gain, and sums their tails for `getTailLengthSeconds()`. A new effect is added there.
-- `Source/GUI/`: the editor and its components (`Panel`, `PresetBar`, `Knob`, `Menu`, `Wheel`, `DarkLookAndFeel`).
+- `Source/GUI/`: the editor and its components (`Panel`, `PresetBar`, `Knob`, `Menu`, `Switch`, `Wheel`, `DarkLookAndFeel`).
   `PluginEditor::createPanels()` builds the panels row by row; a `Panel` owns its knobs, menus and waveform pictures,
   lays them out as columns, and dims knobs that do nothing (`dimUnless`).
   The editor lays everything out at a fixed design size on a canvas component and scales the canvas to the window
@@ -57,8 +58,8 @@ braces on their own line, `JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR` in clas
   New choices go at the end of their list, in the enum and the names list.
 - New parameters should default to "off" (e.g. depth/mix 0) so existing presets sound unchanged.
 - Version hints follow the releases: parameters in 1.0.0 (tag `v1.0.0`) have hint 1, those added in
-  1.1.0 (tag `v1.1.0`) hint 2, in 1.2.0 hint 3. Parameters added after 1.2.0 get hint 4 in `ParameterID { id, 4 }`
-  (5 after the next release, and so on); existing ones keep their hint. Hosts use it to keep automation stable.
+  1.1.0 (tag `v1.1.0`) hint 2, in 1.2.0 hint 3, in 1.3.0 hint 4 (1.3.1 added none). Parameters added after 1.3.1 get hint 5 in
+  `ParameterID { id, 5 }` (6 after the next release, and so on); existing ones keep their hint. Hosts use it to keep automation stable.
 - Version number: `JucePlugin_Version`, `JucePlugin_VersionString` and `JucePlugin_VersionCode`
   (0xMMmmpp) in `Northlight.props`. Bump all three, and tag the commit `vX.Y.Z`, when the user makes a release.
   Pushing the tag makes the workflow create a draft GitHub release with the Windows, Linux and macOS zips;
@@ -135,6 +136,8 @@ that links the same Northlight library as the plugin. Tests live in `Tests/`, on
   (under 50 % of a core; in the GitHub build, whose shared machines are slower, only under 100 %).
 - `SubOscTests.cpp`: the sub-oscillator (Mix 0 = unchanged, octave and level against Osc 1, square harmonics,
   not copied by Unison and centred, follows pitch bend, no click when Sub Mix is turned up).
+- `OscModTests.cpp`: Osc 2 Sync (Osc 1's pitch, band-limited restart), Ring (sum and difference), FM (textbook sidebands, in tune
+  also with Sync), no constant offset, no clicks, bounded with every waveform and note.
 - `RenderTool.cpp` is not a test: `Northlight_Tests.exe --render <preset|init> <file.mid> <out.wav> [paramID=value ...]`
   plays a MIDI file through a preset (factory preset name, .xml or .vstpreset) into a 48 kHz WAV, for comparing
   with recordings or hearing a preset before and after re-voicing.

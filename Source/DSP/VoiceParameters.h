@@ -52,7 +52,10 @@ struct VoiceParameters
           unisonPhase     (getRawParameter (state, ParamID::unisonPhase)),
           subWave         (getRawParameter (state, ParamID::subWave)),
           subOctave       (getRawParameter (state, ParamID::subOctave)),
-          subMix          (getRawParameter (state, ParamID::subMix))
+          subMix          (getRawParameter (state, ParamID::subMix)),
+          osc2Sync        (getRawParameter (state, ParamID::osc2Sync)),
+          osc2Ring        (getRawParameter (state, ParamID::osc2Ring)),
+          osc2Fm          (getRawParameter (state, ParamID::osc2Fm))
     {
     }
 
@@ -101,6 +104,9 @@ struct VoiceParameters
     std::atomic<float>* const subWave;
     std::atomic<float>* const subOctave;
     std::atomic<float>* const subMix;
+    std::atomic<float>* const osc2Sync;
+    std::atomic<float>* const osc2Ring;
+    std::atomic<float>* const osc2Fm;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (VoiceParameters)
 };

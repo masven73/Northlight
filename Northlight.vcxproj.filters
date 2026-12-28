@@ -48,6 +48,8 @@
     <ClInclude Include="Source\DSP\Effects\EffectChain.h"><Filter>DSP\Effects</Filter></ClInclude>
     <ClCompile Include="Source\GUI\Menu.cpp"><Filter>GUI</Filter></ClCompile>
     <ClInclude Include="Source\GUI\Menu.h"><Filter>GUI</Filter></ClInclude>
+    <ClCompile Include="Source\GUI\Switch.cpp"><Filter>GUI</Filter></ClCompile>
+    <ClInclude Include="Source\GUI\Switch.h"><Filter>GUI</Filter></ClInclude>
     <ClCompile Include="Source\GUI\Panel.cpp"><Filter>GUI</Filter></ClCompile>
     <ClInclude Include="Source\GUI\Panel.h"><Filter>GUI</Filter></ClInclude>
     <ClCompile Include="Source\GUI\PluginEditor.cpp"><Filter>GUI</Filter></ClCompile>

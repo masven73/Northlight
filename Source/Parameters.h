@@ -106,6 +106,11 @@ namespace ParamID
     inline constexpr const char* subWave        = "subWave";
     inline constexpr const char* subOctave      = "subOctave";
     inline constexpr const char* subMix         = "subMix";
+
+    // Osc 2 with Osc 1: hard sync, ring modulation and FM (added in 1.4.0)
+    inline constexpr const char* osc2Sync       = "osc2Sync";
+    inline constexpr const char* osc2Ring       = "osc2Ring";
+    inline constexpr const char* osc2Fm         = "osc2Fm";
 }
 
 //==============================================================================

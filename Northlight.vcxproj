@@ -71,6 +71,8 @@
     <!-- GUI -->
     <ClCompile Include="Source\GUI\Menu.cpp" />
     <ClInclude Include="Source\GUI\Menu.h" />
+    <ClCompile Include="Source\GUI\Switch.cpp" />
+    <ClInclude Include="Source\GUI\Switch.h" />
     <ClCompile Include="Source\GUI\Panel.cpp" />
     <ClInclude Include="Source\GUI\Panel.h" />
     <ClCompile Include="Source\GUI\PluginEditor.cpp" />
