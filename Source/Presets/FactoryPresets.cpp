@@ -1291,6 +1291,69 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                           { gain, -11.4f }, { filterVelocity, 0.4f }, { ampEnvCurve, EnvCurve::analog },
                                           { filterEnvCurve, EnvCurve::analog }, { filterKeyTrack, 0.5f }, { unisonVoices, 3.0f },
                                           { unisonDetune, 1.5f }, { unisonWidth, 0.296f }, { voiceSpread, 0.8f } } },
+
+        // Added in 1.4.0: hard sync, ring modulation and FM
+        // The classic sync lead: Osc 2 synced to Osc 1, and the pitch envelope sweeps only Osc 2, so the tone tears open and
+        // falls back on every note. Mono with a short glide and an eighth-note echo.
+        { "Sync Lead",      Cat::lead,   { { wave, Waveform::saw }, { osc2Wave, Waveform::saw }, { osc2Sync, 1.0f }, { osc2Octave, 1.0f }, { osc2Detune, 0.0f }, { osc2Mix, 0.9f },
+                                          { pitchEnvTarget, PitchEnvTarget::osc2 }, { pitchEnvAttack, 0.03f }, { pitchEnvDecay, 0.9f }, { pitchEnvAmount, 24.0f },
+                                          { voiceMode, VoiceMode::mono }, { glide, 0.03f },
+                                          { ampEnvCurve, EnvCurve::analog }, { attack, 0.003f }, { decay, 0.8f }, { sustain, 0.85f }, { release, 0.2f },
+                                          { cutoff, 6500.0f }, { filterDrive, 0.2f }, { filterKeyTrack, 0.4f }, { filterVelocity, 0.2f },
+                                          { unisonVoices, 2.0f }, { unisonDetune, 6.0f }, { unisonWidth, 0.5f },
+                                          { delaySync, SyncDivision::eighth }, { delayFeedback, 0.3f }, { delayTone, 4000.0f }, { delayMix, 0.18f },
+                                          { reverbSize, 0.5f }, { reverbMix, 0.12f },
+                                          { gain, -12.0f } } },
+        // A biting bass: a short sync sweep on top of each note, a sine sub for the weight, through the 24 dB filter.
+        // Play harder for more bite.
+        { "Sync Bass",      Cat::bass,   { { wave, Waveform::saw }, { osc2Wave, Waveform::saw }, { osc2Sync, 1.0f }, { osc2Semi, 5.0f }, { osc2Detune, 0.0f }, { osc2Mix, 0.75f },
+                                          { subWave, SubWave::sine }, { subMix, 0.55f },
+                                          { pitchEnvTarget, PitchEnvTarget::osc2 }, { pitchEnvDecay, 0.35f }, { pitchEnvAmount, 28.0f },
+                                          { voiceMode, VoiceMode::mono },
+                                          { ampEnvCurve, EnvCurve::analog }, { attack, 0.001f }, { decay, 0.7f }, { sustain, 0.6f }, { release, 0.12f },
+                                          { cutoff, 500.0f }, { filterSlope, FilterSlope::db24 }, { resonance, 1.1f }, { filterDrive, 0.3f }, { filterKeyTrack, 0.4f },
+                                          { filterVelocity, 0.35f }, { filterEnvAmount, 3.2f },
+                                          { filterEnvCurve, EnvCurve::analog }, { filterAttack, 0.001f }, { filterDecay, 0.45f }, { filterSustain, 0.15f }, { filterRelease, 0.15f },
+                                          { gain, -12.5f } } },
+        // Two sines ring modulated: only their sum and difference sound, which don't fit a harmonic series, like a real bell.
+        // Long decay and a large, bright reverb.
+        { "Ring Bells",     Cat::keys,   { { wave, Waveform::sine }, { osc2Wave, Waveform::sine }, { osc2Octave, 1.0f }, { osc2Semi, 8.0f }, { osc2Detune, 0.0f }, { osc2Mix, 0.75f }, { osc2Ring, 1.0f },
+                                          { ampEnvCurve, EnvCurve::analog }, { attack, 0.001f }, { decay, 4.0f }, { sustain, 0.0f }, { release, 3.0f },
+                                          { ampVelocity, 0.8f }, { cutoff, 9000.0f }, { filterVelocity, 0.3f },
+                                          { unisonVoices, 2.0f }, { unisonDetune, 2.5f }, { unisonWidth, 0.8f },
+                                          { reverbSize, 0.8f }, { reverbDamping, 0.3f }, { reverbMix, 0.32f },
+                                          { gain, -11.0f } } },
+        // The 80s digital electric piano: a sine modulated by a sine. The pitch envelope moves the FM amount, so each note
+        // starts bright and softens as it rings. Chorus I for the shimmer.
+        { "FM E-Piano",     Cat::keys,   { { wave, Waveform::sine }, { osc2Wave, Waveform::sine }, { osc2Detune, 2.0f }, { osc2Fm, 0.2f },
+                                          { pitchEnvTarget, PitchEnvTarget::fm }, { pitchEnvDecay, 0.7f }, { pitchEnvAmount, 14.0f },
+                                          { ampEnvCurve, EnvCurve::analog }, { attack, 0.001f }, { decay, 3.5f }, { sustain, 0.0f }, { release, 0.4f },
+                                          { cutoff, 5000.0f }, { filterKeyTrack, 0.5f }, { filterVelocity, 0.45f },
+                                          { voiceSpread, 0.15f },
+                                          { chorusMode, ChorusMode::one }, { chorusMix, 0.45f },
+                                          { reverbSize, 0.5f }, { reverbDamping, 0.5f }, { reverbMix, 0.18f },
+                                          { gain, -13.0f } } },
+        // A growling bass: a saw whose FM swells with every note (the pitch envelope's Attack), over a square sub.
+        { "FM Growl Bass",  Cat::bass,   { { wave, Waveform::saw }, { osc2Wave, Waveform::sine }, { osc2Detune, 0.0f }, { osc2Fm, 0.25f },
+                                          { subWave, SubWave::square }, { subMix, 0.35f },
+                                          { pitchEnvTarget, PitchEnvTarget::fm }, { pitchEnvAttack, 0.12f }, { pitchEnvDecay, 0.6f }, { pitchEnvAmount, 22.0f },
+                                          { voiceMode, VoiceMode::legato }, { glide, 0.04f },
+                                          { ampEnvCurve, EnvCurve::analog }, { attack, 0.003f }, { decay, 0.8f }, { sustain, 0.8f }, { release, 0.12f },
+                                          { cutoff, 1100.0f }, { filterSlope, FilterSlope::db24 }, { resonance, 1.3f }, { filterDrive, 0.4f }, { filterKeyTrack, 0.4f },
+                                          { filterVelocity, 0.3f }, { filterEnvAmount, 1.2f },
+                                          { filterEnvCurve, EnvCurve::analog }, { filterAttack, 0.08f }, { filterDecay, 0.6f }, { filterSustain, 0.3f }, { filterRelease, 0.15f },
+                                          { gain, -14.0f } } },
+        // A struck sheet of metal: ring modulation and FM between two tones that don't fit together, and a slow LFO that
+        // keeps bending Osc 2, so the ringing never settles. Low notes are gongs, high notes are scrap.
+        { "Metal Gong",     Cat::fx,     { { wave, Waveform::sine }, { osc2Wave, Waveform::sine }, { osc2Octave, 1.0f }, { osc2Semi, 6.0f }, { osc2Detune, 31.0f }, { osc2Mix, 0.65f },
+                                          { osc2Ring, 0.8f }, { osc2Fm, 0.45f },
+                                          { pitchEnvTarget, PitchEnvTarget::fm }, { pitchEnvDecay, 2.5f }, { pitchEnvAmount, 14.0f },
+                                          { lfoTarget, LfoTarget::osc2Pitch }, { lfoShape, LfoShape::triangle }, { lfoRate, 0.35f }, { lfoDepth, 0.03f },
+                                          { ampEnvCurve, EnvCurve::analog }, { attack, 0.001f }, { decay, 5.0f }, { sustain, 0.0f }, { release, 4.0f },
+                                          { cutoff, 7000.0f }, { filterVelocity, 0.3f },
+                                          { unisonVoices, 3.0f }, { unisonDetune, 7.0f }, { unisonWidth, 1.0f },
+                                          { reverbSize, 0.9f }, { reverbDamping, 0.35f }, { reverbMix, 0.4f },
+                                          { gain, -13.0f } } },
     };
    #if JUCE_MSVC
     #pragma warning (pop)
