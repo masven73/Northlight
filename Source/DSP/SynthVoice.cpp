@@ -31,6 +31,7 @@ void SynthVoice::prepare (double sampleRate, int maxBlockSize)
     smoothedMix.reset (sampleRate, 0.02);      // same for the Osc 2 Mix knob
     smoothedRing.reset (sampleRate, 0.02);
     smoothedFm.reset (sampleRate, 0.02);
+    fmCoeff = 1.0f - (float) std::exp (-1.0 / (0.002 * sampleRate));
     dcCoeff = 1.0f - (float) std::exp (-juce::MathConstants<double>::twoPi * 5.0 / sampleRate);   // 5 Hz: below any note
     smoothedLevel.reset (sampleRate, 0.005);   // a Mono note with a new velocity changes level without a click
     smoothedDrive.reset (sampleRate, 0.02);
@@ -81,6 +82,7 @@ void SynthVoice::startNote (int midiNote, float velocity, juce::SynthesiserSound
         smoothedMix.setCurrentAndTargetValue (params.osc2Mix->load());
         smoothedRing.setCurrentAndTargetValue (params.osc2Ring->load());
         smoothedFm.setCurrentAndTargetValue (params.osc2Fm->load());
+        fmLevel = -1.0f;
         smoothedDrive.setCurrentAndTargetValue (params.filterDrive->load());
         smoothedKeyTrack.setCurrentAndTargetValue (params.filterKeyTrack->load());
         smoothedSlope.setCurrentAndTargetValue (smoothedSlope.getTargetValue());
@@ -99,7 +101,14 @@ void SynthVoice::startNote (int midiNote, float velocity, juce::SynthesiserSound
         // The LFO restarts with every note, so each note wobbles the same way
         // (after updateParameters, so it starts with the current shape)
         lfo.reset();
-        pitchEnvLevel = 1.0;   // the pitch envelope too (a legato note keeps sliding where it is)
+
+        // The pitch envelope too (a legato note keeps sliding where it is). With an Attack it rises from 0, or from
+        // where it is when the sound continues; without one it starts at the top.
+        pitchEnvRising = params.pitchEnvAttack->load() >= 0.0005f;
+        if (! pitchEnvRising)
+            pitchEnvLevel = 1.0;
+        else if (! continuing)
+            pitchEnvLevel = 0.0;
 
         // When continuing, the envelopes attack from the level they're at, so there's no click
         ampEnv.noteOn();
@@ -236,7 +245,6 @@ void SynthVoice::renderNextBlock (juce::AudioBuffer<float>& output, int startSam
 
         const float mix   = smoothedMix.getNextValue();
         const float ring  = smoothedRing.getNextValue();
-        const float fm    = smoothedFm.getNextValue();
         const float level = smoothedLevel.getNextValue();
         const float width = smoothedWidth.getNextValue();
 
@@ -257,7 +265,7 @@ void SynthVoice::renderNextBlock (juce::AudioBuffer<float>& output, int startSam
         {
             auto& copy = copies[(size_t) k];
             const double increment1 = mod.increment * copy.pitchRatio;
-            const double increment2 = increment1 * osc2Ratio;   // Osc 2: shifted by octave/semi/detune
+            const double increment2 = increment1 * osc2Ratio * mod.osc2Shift;   // Osc 2: shifted by octave/semi/detune
 
             const VoiceFilter::Coefficients* coeffs = &shared;
             if (! juce::exactlyEqual (copy.cutoffRatio, 1.0f))
@@ -270,7 +278,7 @@ void SynthVoice::renderNextBlock (juce::AudioBuffer<float>& output, int startSam
             }
 
             // 1. Oscillators, crossfaded by Mix
-            const float sample = getOscillators (copy, increment1, increment2, mod.lfoWidth, mix, ring, fm);
+            const float sample = getOscillators (copy, increment1, increment2, mod.lfoWidth, mix, ring, mod.fm);
 
             // 2. Velocity, then drive and filter
             const float filtered = copy.filter.process (sample * level, *coeffs, filterSettings);
@@ -405,6 +413,10 @@ SynthVoice::BlockModulation SynthVoice::getBlockModulation()
     // Pitch envelope: exponential, down to 1 % of Amount after the Decay time (an analog kick drum's quick drop)
     block.pitchEnvSemitones = params.pitchEnvAmount->load();
     block.pitchEnvCoeff     = std::exp (std::log (0.01) / (juce::jmax (0.001, (double) params.pitchEnvDecay->load()) * block.sampleRate));
+
+    const double pitchEnvAttack = params.pitchEnvAttack->load();
+    block.pitchEnvRise   = pitchEnvAttack >= 0.0005 ? 1.0 / (pitchEnvAttack * block.sampleRate) : 1.0;
+    block.pitchEnvTarget = (int) params.pitchEnvTarget->load();
     return block;
 }
 
@@ -430,8 +442,18 @@ SynthVoice::SampleModulation SynthVoice::getNextModulation (const BlockModulatio
     }
 
     const double vibrato  = std::sin (juce::MathConstants<double>::twoPi * vibratoPhase) * vibratoDepth.getNextValue();
-    const double pitchEnv = block.pitchEnvSemitones * pitchEnvLevel;
-    pitchEnvLevel = pitchEnvLevel > 1.0e-6 ? pitchEnvLevel * block.pitchEnvCoeff : 0.0;   // 0 once done (no denormals)
+    const double envelope = block.pitchEnvSemitones * pitchEnvLevel;
+    const double pitchEnv = block.pitchEnvTarget == PitchEnvTarget::bothOscs ? envelope : 0.0;
+
+    if (pitchEnvRising)
+    {
+        pitchEnvLevel  = juce::jmin (1.0, pitchEnvLevel + block.pitchEnvRise);
+        pitchEnvRising = pitchEnvLevel < 1.0;
+    }
+    else
+    {
+        pitchEnvLevel = pitchEnvLevel > 1.0e-6 ? pitchEnvLevel * block.pitchEnvCoeff : 0.0;   // 0 once done (no denormals)
+    }
 
     vibratoPhase += block.vibratoIncrement;
     if (vibratoPhase >= 1.0)
@@ -440,6 +462,21 @@ SynthVoice::SampleModulation SynthVoice::getNextModulation (const BlockModulatio
     // Pitch = note or glide + pitch bend + vibrato + LFO + pitch envelope (each copy then adds its own offset)
     const double semitones = currentNote - 69.0 + block.bendSemitones + vibrato + lfoSemitones + pitchEnv;   // from A4
     mod.increment = 440.0 * std::exp2 (semitones / 12.0) / block.sampleRate;
+
+    // Osc 2 alone: moves against Osc 1, or changes the tone when it is synced
+    const double osc2Semitones = (target == LfoTarget::osc2Pitch ? lfoAmount * maxLfoSemitones : 0.0)
+                               + (block.pitchEnvTarget == PitchEnvTarget::osc2 ? envelope : 0.0);
+    if (! juce::exactlyEqual (osc2Semitones, 0.0))
+        mod.osc2Shift = std::exp2 (osc2Semitones / 12.0);
+
+    // FM amount, lightly smoothed (about 2 ms): a retriggered envelope jumps, and FM turns a jump into a click
+    const double fmOffset = (target == LfoTarget::fm ? lfoAmount * maxLfoFm : 0.0)
+                          + (block.pitchEnvTarget == PitchEnvTarget::fm ? envelope / pitchEnvSemitonesForFullFm : 0.0);
+    const float  fmTarget = juce::jlimit (0.0f, 1.0f, smoothedFm.getNextValue() + (float) fmOffset);
+    fmLevel = fmLevel < 0.0f ? fmTarget : fmLevel + fmCoeff * (fmTarget - fmLevel);
+    if (fmLevel < 1.0e-5f)
+        fmLevel = 0.0f;
+    mod.fm = fmLevel;
 
     // Filter cutoff = knob value (lowered for softer notes by Velocity), moved by the filter envelope, LFO
     // and key tracking (in octaves; Key Track follows the note and its glide, not bends or vibrato).

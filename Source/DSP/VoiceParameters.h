@@ -55,7 +55,9 @@ struct VoiceParameters
           subMix          (getRawParameter (state, ParamID::subMix)),
           osc2Sync        (getRawParameter (state, ParamID::osc2Sync)),
           osc2Ring        (getRawParameter (state, ParamID::osc2Ring)),
-          osc2Fm          (getRawParameter (state, ParamID::osc2Fm))
+          osc2Fm          (getRawParameter (state, ParamID::osc2Fm)),
+          pitchEnvTarget  (getRawParameter (state, ParamID::pitchEnvTarget)),
+          pitchEnvAttack  (getRawParameter (state, ParamID::pitchEnvAttack))
     {
     }
 
@@ -107,6 +109,8 @@ struct VoiceParameters
     std::atomic<float>* const osc2Sync;
     std::atomic<float>* const osc2Ring;
     std::atomic<float>* const osc2Fm;
+    std::atomic<float>* const pitchEnvTarget;
+    std::atomic<float>* const pitchEnvAttack;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (VoiceParameters)
 };

@@ -215,20 +215,20 @@ juce::AudioProcessorValueTreeState::ParameterLayout NorthlightProcessor::createP
     // Voice mode and glide. Poly with Glide off by default, so older presets and projects play as before.
     layout.add (std::make_unique<AudioParameterChoice> (ParameterID { ParamID::voiceMode, 2 }, "Voice Mode",
                                                          VoiceMode::names, VoiceMode::poly));
+    const auto offTimeAttributes = AudioParameterFloatAttributes()   // a time that can be 0: Off
+                                       .withStringFromValueFunction ([] (float v, int)
+                                       {
+                                           if (v < 0.0005f)
+                                               return String ("Off");
+                                           return v < 1.0f ? String (roundToInt (v * 1000.0f)) + " ms" : String (v, 2) + " s";
+                                       })
+                                       .withValueFromStringFunction ([] (const String& text)
+                                       {
+                                           const auto v = text.getFloatValue();
+                                           return text.containsIgnoreCase ("ms") ? v / 1000.0f : v;   // "Off" reads as 0
+                                       });
     layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::glide, 2 }, "Glide",
-                                                        NormalisableRange<float> (0.0f, 2.0f, 0.0f, 0.4f), 0.0f,
-                                                        AudioParameterFloatAttributes()
-                                                            .withStringFromValueFunction ([] (float v, int)
-                                                            {
-                                                                if (v < 0.0005f)
-                                                                    return String ("Off");
-                                                                return v < 1.0f ? String (roundToInt (v * 1000.0f)) + " ms" : String (v, 2) + " s";
-                                                            })
-                                                            .withValueFromStringFunction ([] (const String& text)
-                                                            {
-                                                                const auto v = text.getFloatValue();
-                                                                return text.containsIgnoreCase ("ms") ? v / 1000.0f : v;   // "Off" reads as 0
-                                                            })));
+                                                        NormalisableRange<float> (0.0f, 2.0f, 0.0f, 0.4f), 0.0f, offTimeAttributes));
 
     // Filter type, drive and velocity. Low-pass with Drive and Velocity at 0 by default: the 1.0.0 filter.
     layout.add (std::make_unique<AudioParameterChoice> (ParameterID { ParamID::filterType, 2 }, "Filter Type",
@@ -313,6 +313,12 @@ juce::AudioProcessorValueTreeState::ParameterLayout NorthlightProcessor::createP
     layout.add (std::make_unique<AudioParameterBool> (ParameterID { ParamID::osc2Sync, 5 }, "Osc 2 Sync", false));
     addPercent (ParamID::osc2Ring, 5, "Osc 2 Ring", 0.0f);
     addPercent (ParamID::osc2Fm,   5, "Osc 2 FM",   0.0f);
+
+    // Pitch envelope: both oscillators and no Attack by default, as before
+    layout.add (std::make_unique<AudioParameterChoice> (ParameterID { ParamID::pitchEnvTarget, 5 }, "Pitch Env Target",
+                                                         PitchEnvTarget::names, PitchEnvTarget::bothOscs));
+    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::pitchEnvAttack, 5 }, "Pitch Env Attack",
+                                                        NormalisableRange<float> (0.0f, 5.0f, 0.0f, 0.3f), 0.0f, offTimeAttributes));
     return layout;
 }
 

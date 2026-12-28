@@ -87,6 +87,8 @@ private:
         int    lfoTarget         = LfoTarget::cutoff;
         double pitchEnvSemitones = 0.0;   // Pitch Env Amount
         double pitchEnvCoeff     = 0.0;   // pitch envelope fall per sample
+        double pitchEnvRise      = 1.0;   // pitch envelope rise per sample, during its Attack
+        int    pitchEnvTarget    = PitchEnvTarget::bothOscs;
     };
 
     // Where the modulation puts the voice for one sample
@@ -96,6 +98,8 @@ private:
         float  cutoffHz  = 0.0f;  // filter cutoff (before each copy's Voice Spread offset)
         double lfoWidth  = 0.0;   // pulse width offset from the LFO
         double lfoGain   = 1.0;   // level from the LFO (tremolo)
+        double osc2Shift = 1.0;   // Osc 2's extra frequency ratio, from the LFO and pitch envelope
+        float  fm        = 0.0f;  // FM amount: the knob, moved by the LFO and pitch envelope (0..1)
     };
 
     struct Copy;
@@ -114,6 +118,10 @@ private:
     static constexpr double maxLfoOctaves   = 4.0;    // cutoff
     static constexpr double maxLfoSemitones = 12.0;   // pitch
     static constexpr double maxLfoWidth     = 0.45;   // pulse width (0..1 of a cycle)
+    static constexpr double maxLfoFm        = 0.5;    // FM knob (0..1)
+
+    // Pitch envelope on FM: this many semitones of Amount move the FM knob all the way
+    static constexpr double pitchEnvSemitonesForFullFm = 48.0;
 
     // FM at 100 %: how far a sine on Osc 2 pushes Osc 1's phase, in cycles (one cycle = a modulation index of 6.3)
     static constexpr double maxFmCycles = 1.0;
@@ -163,6 +171,8 @@ private:
     bool   osc2Synced = false;                           // Osc 2 starts over with every cycle of Osc 1
     juce::SmoothedValue<float> smoothedRing;             // 0..1: Osc 2 fades into Osc 1 x Osc 2
     juce::SmoothedValue<float> smoothedFm;               // 0..1: Osc 2 modulates Osc 1's frequency
+    float  fmLevel = -1.0f;                              // the FM amount after modulation, smoothed; -1: jump to the next one
+    float  fmCoeff = 1.0f;
     float  dcCoeff = 0.0f;                               // how fast dcLevel follows
 
     // Sub-oscillator: one per voice (not unisoned), follows Osc 1's pitch (and copy 0's Voice Spread offset)
@@ -198,8 +208,9 @@ private:
     double glideStep        = 0.0;    // semitones per sample
     int    glideSamplesLeft = 0;
 
-    // Pitch envelope: 1 when a note starts, falling towards 0 (times Amount = semitones away from the note)
-    double pitchEnvLevel = 0.0;
+    // Pitch envelope: rises to 1 during its Attack (or starts there), then falls towards 0. Times Amount.
+    double pitchEnvLevel  = 0.0;
+    bool   pitchEnvRising = false;
 
     NoteStart nextStart;
     juce::SmoothedValue<float> smoothedLevel;   // note velocity; smoothed for Mono notes that change it mid-sound

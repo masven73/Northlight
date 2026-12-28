@@ -125,7 +125,7 @@ that links the same Northlight library as the plugin. Tests live in `Tests/`, on
   level about constant across Size/Damping) and `EffectChain` (reported tail, Mix 0 changes nothing).
 - `AmpTests.cpp`: Amp Velocity (100 % = 1.0.0 behaviour, 0 % = full level, in between).
 - `PitchEnvTests.cpp`: Pitch envelope (off at Amount 0, start offset and Decay timing, negative Amount,
-  legato notes don't restart it).
+  legato notes don't restart it, Attack, the targets Osc 2 and FM) and the LFO targets Osc 2 Pitch and FM.
 - `SyncTests.cpp`: Tempo sync (note lengths, LFO cycle and delay echo time at the host's tempo or 120 BPM without one,
   reported delay tail).
 - `EnvelopeTests.cpp`: `AnalogEnvelope` (stage timing, Polysix-like curve, no jumps), `Envelope` (Linear = `juce::ADSR`

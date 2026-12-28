@@ -179,7 +179,8 @@ void NorthlightEditor::createPanels()
     // The Sync menus dim the Rate and Time knobs they replace
     auto& lfo = addPanel (1, "LFO");
     lfo.addMenu (lfoShape, "Shape");
-    lfo.addMenu (lfoTarget, "Target");
+    lfo.addMenu (lfoTarget, "Target", "What the LFO moves. Osc 2 Pitch moves only Osc 2: with its Sync on, that sweeps the tone. "
+                                      "FM moves the FM knob.");
     auto& lfoSyncMenu = lfo.addMenu (lfoSync, "Sync", "Off: the Rate knob sets the speed. A note length: one LFO cycle per note length, following the "
                                                       "tempo (the DAW's, or 120 BPM in the standalone app).", true);
     lfo.dimUnless (lfo.addKnob (lfoRate, "Rate"), lfoSyncMenu, SyncDivision::off);
@@ -196,9 +197,12 @@ void NorthlightEditor::createPanels()
     ampEnv.addKnob (ampVelocity, "Velocity", "How much velocity sets the volume. At 0 % every note plays at full level.");
 
     auto& pitchEnv = addPanel (2, "Pitch Envelope");
-    pitchEnv.addKnob (pitchEnvAmount, "Amount", "How far each note starts above (or below) its pitch, in semitones. It then slides to the note: "
-                                                "+24 with a short Decay gives an analog kick drum.");
-    pitchEnv.addKnob (pitchEnvDecay, "Decay", "How long the pitch takes to reach the note.");
+    pitchEnv.addMenu (pitchEnvTarget, "Target", "What the envelope moves. Osc 1+2: the pitch of the whole note. Osc 2: only Osc 2, which with Sync on gives "
+                                                "the classic sync sweep. FM: the FM knob (+48 st = all the way up).");
+    pitchEnv.addKnob (pitchEnvAttack, "Attack", "How long the envelope takes to reach Amount. Off: each note starts there.");
+    pitchEnv.addKnob (pitchEnvDecay, "Decay", "How long it then takes to fall back to the note.");
+    pitchEnv.addKnob (pitchEnvAmount, "Amount", "How far the envelope moves the pitch, in semitones, up or down. With Attack off each note starts there and "
+                                                "slides to its pitch: +24 with a short Decay gives an analog kick drum.");
 
     auto& voice = addPanel (2, "Voice");
     voice.addMenu (voiceMode, "Mode", "Poly: chords. Mono: one note at a time. Legato: one note, and notes played "

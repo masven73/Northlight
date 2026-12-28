@@ -141,6 +141,8 @@ A low-frequency oscillator that restarts with every note.
   - Pitch (up to ±12 semitones).
   - Volume: tremolo.
   - Pulse Width (up to ±45 %): PWM. Affects both oscillators when they play Pulse.
+  - Osc 2 Pitch (up to ±12 semitones): only Osc 2. With Osc 2's Sync on, it sweeps the tone and not the pitch.
+  - FM (up to ±50 %): moves the FM knob. Turn FM up some, so the LFO has room both ways.
 - **Sync**: Off, or a note length (1/32 to 4 bars; T = triplet, D = dotted) for one cycle at the tempo:
   the DAW's tempo, or 120 BPM in the standalone app. The cycle still restarts with every note.
 - **Rate**: 0.05–20 Hz.
@@ -161,9 +163,14 @@ A low-frequency oscillator that restarts with every note.
 
 ### Pitch Envelope
 Bends each note at its start: it begins away from its pitch and slides to it. Off while Amount is 0.
-- **Amount**: where the note starts, -48 to +48 semitones (negative = below the note). +24 with a short
+- **Target**: what it moves:
+  - Osc 1+2 (the default): the pitch of the whole note.
+  - Osc 2: only Osc 2. With its Sync on, this is the classic sync sweep.
+  - FM: the FM knob, for example a bright FM attack that softens. ±48 semitones of Amount is the knob's whole way.
+- **Attack**: how long the envelope takes to reach Amount, Off - 5 s. Off (the default): each note starts there.
+- **Decay**: how long the slide back takes, 1 ms - 5 s. The pitch moves quickly at first, then settles.
+- **Amount**: how far it goes, -48 to +48 semitones (negative = below the note). +24 with a short
   Decay gives an analog kick drum; a few semitones give toms, zaps or a brassy "blip" at the attack.
-- **Decay**: how long the slide takes, 1 ms - 5 s. The pitch moves quickly at first, then settles.
 
 The envelope restarts with each new note; in Legato, overlapping notes keep sliding where they are.
 

@@ -111,6 +111,10 @@ namespace ParamID
     inline constexpr const char* osc2Sync       = "osc2Sync";
     inline constexpr const char* osc2Ring       = "osc2Ring";
     inline constexpr const char* osc2Fm         = "osc2Fm";
+
+    // Pitch envelope extras (added in 1.4.0)
+    inline constexpr const char* pitchEnvTarget = "pitchEnvTarget";
+    inline constexpr const char* pitchEnvAttack = "pitchEnvAttack";
 }
 
 //==============================================================================
@@ -141,8 +145,15 @@ struct LfoShape
 
 struct LfoTarget
 {
-    enum Type : int { cutoff, pitch, volume, pulseWidth, count };
-    static inline const juce::StringArray names { "Cutoff", "Pitch", "Volume", "Pulse Width" };
+    enum Type : int { cutoff, pitch, volume, pulseWidth, osc2Pitch, fm, count };
+    static inline const juce::StringArray names { "Cutoff", "Pitch", "Volume", "Pulse Width", "Osc 2 Pitch", "FM" };
+};
+
+// What the pitch envelope moves: the whole note, only Osc 2 (sweeps the tone when Osc 2 is synced), or the FM amount
+struct PitchEnvTarget
+{
+    enum Type : int { bothOscs, osc2, fm, count };
+    static inline const juce::StringArray names { "Osc 1+2", "Osc 2", "FM" };
 };
 
 struct DelayMode
