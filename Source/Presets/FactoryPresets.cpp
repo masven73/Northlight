@@ -416,15 +416,17 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                           { voiceMode, VoiceMode::mono },
                                           { gain, -12.0f } } },
 
-        // The big 80s polysynth brass chords of Van Halen's "Jump" (after Syntorial's recipe): bright saws played as
-        // chords, sounding at full level at once and fading slowly while held, with a short release and a medium
-        // room. The recipe's unison: 4 saws, 9 cents, spread wide. Its 10 s decay is 5 s here (the longest Decay).
-        { "Jump Brass",     Cat::brass, { { wave, Waveform::saw },
-                                          { unisonVoices, 4.0f }, { unisonDetune, 9.0f }, { unisonWidth, 0.8f },
-                                          { attack, 0.001f }, { decay, 5.0f }, { sustain, 0.0f }, { release, 0.08f },
-                                          { cutoff, 10000.0f }, { filterSlope, FilterSlope::db24 }, { resonance, 1.2f },
-                                          { reverbSize, 0.5f }, { reverbDamping, 0.5f }, { reverbMix, 0.3f },
-                                          { gain, -16.9f } } },
+        // The big 80s polysynth brass chords of Van Halen's "Jump": two detuned saws per voice, a 12 dB filter that opens
+        // just after the note starts (the brassy edge), chords that keep their level while held, a light chorus and
+        // a medium room. (Up to 1.3.1 this was a brighter sound without the filter sweep, fading while held.)
+        { "Jump Brass",     Cat::brass, { { wave, Waveform::saw }, { osc2Wave, Waveform::saw }, { osc2Detune, 12.0f }, { osc2Mix, 0.5f },
+                                          { unisonVoices, 2.0f }, { unisonDetune, 5.0f }, { unisonWidth, 0.8f }, { voiceSpread, 0.35f },
+                                          { ampEnvCurve, EnvCurve::analog }, { attack, 0.004f }, { decay, 0.2f }, { sustain, 1.0f }, { release, 0.3f }, { ampVelocity, 0.4f },
+                                          { cutoff, 900.0f }, { resonance, 0.9f }, { filterVelocity, 0.1f }, { filterEnvAmount, 4.0f },
+                                          { filterEnvCurve, EnvCurve::analog }, { filterAttack, 0.02f }, { filterDecay, 0.35f }, { filterSustain, 0.85f }, { filterRelease, 0.18f },
+                                          { chorusMode, ChorusMode::one }, { chorusMix, 0.3f },
+                                          { reverbSize, 0.5f }, { reverbDamping, 0.45f }, { reverbMix, 0.25f },
+                                          { gain, -12.4f } } },
 
         // The soft, warm polysynth brass chords of Toto's "Africa" (after Syntorial's recipe, compared with its
         // reference recording): two saws a few cents apart through a dark 12 dB low-pass that swells open over

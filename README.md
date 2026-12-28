@@ -271,9 +271,9 @@ Some things to try:
 - **Hold the keys** on Sweep Pad (the filter opens over several seconds) and Ocean Waves (the waves come and go).
 - **Echo Pluck:** play a few short notes and let the ping-pong echo make the pattern.
 - **Popcorn Lead:** short, detached notes around C5 and above, for the bouncy 70s melody it's named after.
-- **Jump Brass:** big chords in the middle of the keyboard, held for a beat or two, for the 80s rock anthem sound.
+- **Jump Brass:** big chords in the middle of the keyboard, held for a beat or two, for the sound of the 80s rock anthem.
 - **Africa Brass:** the softer side of 80s synth brass: hold chords and hear the filter swell open, then slowly close.
-- **Song-inspired presets:** Popcorn Lead, Jump Brass, Africa Brass, Take On Me Lead, Dancing Lead, Gimme Lead,
+- **Song-inspired presets:** Popcorn Lead, Africa Brass, Take On Me Lead, Dancing Lead, Gimme Lead,
   Jive Bass, Everything Bass, Sweet Dreams Bass, Freeway Bass, True Pad, Axel F Lead,
   Turquoise Keys and Respect Keys follow Syntorial's preset recipes for classic songs
   (with a detuned Osc 2 or the chorus where a recipe uses unison).
