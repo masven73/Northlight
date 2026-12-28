@@ -287,9 +287,9 @@ Some things to try:
   play it harder for more click.
 - **Analog Snare:** a body tone plus high-passed noise; around A#3 for the classic snare, higher for a tighter one.
 - **Tempo-synced presets:** the echoes of SH-101 Lead, Portamento Lead, Dream Pad, Space Pad, Synth Pluck,
-  Sci-Fi Sweep, Axel F Lead, Classic Lead (all three), Echo Pluck Bell, Downsweep 2, Pulsing Saws and Sync Lead,
-  the filter sweep of Evolving Pad, the pulse width of Axel F Lead, the tremolo of Tremolo Strings and the pulsing of
-  Pulsing Saws follow the DAW's tempo.
+  Sci-Fi Sweep, Axel F Lead, Classic Lead (all three), Echo Pluck Bell, Downsweep 2, Pulsing Saws, Sync Lead,
+  Late Vibrato Lead and Trance Gate, the filter sweep of Evolving Pad, the pulse width of Axel F Lead,
+  the tremolo of Tremolo Strings, the chopping of Trance Gate and the pulsing of Pulsing Saws follow the DAW's tempo.
 - **80s Brass 1–6:** a family of swelling and punchy brass sounds; hold chords. The "No FX" versions are dry,
   for adding your own effects.
 - **Rising Sweep:** hold a key for about five seconds: the pitch climbs an octave as the filter opens.

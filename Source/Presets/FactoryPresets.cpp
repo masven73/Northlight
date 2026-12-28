@@ -1354,6 +1354,63 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                           { unisonVoices, 3.0f }, { unisonDetune, 7.0f }, { unisonWidth, 1.0f },
                                           { reverbSize, 0.9f }, { reverbDamping, 0.35f }, { reverbMix, 0.4f },
                                           { gain, -13.0f } } },
+        // Added in 1.4.0: LFO 2, Free, Fade In, Pan and Smooth Rnd
+        // A singing mono lead: play a short note and it's straight, hold it and the vibrato comes in (LFO 1, Fade In).
+        // LFO 2 opens the filter a little on held notes too. Overlapping notes slide.
+        { "Late Vibrato Lead", Cat::lead, { { wave, Waveform::saw }, { osc2Wave, Waveform::pulse }, { osc2PulseWidth, 0.35f }, { osc2Detune, 6.0f }, { osc2Mix, 0.4f },
+                                          { voiceMode, VoiceMode::legato }, { glide, 0.06f },
+                                          { ampEnvCurve, EnvCurve::analog }, { attack, 0.01f }, { decay, 0.6f }, { sustain, 0.85f }, { release, 0.25f },
+                                          { cutoff, 2200.0f }, { filterSlope, FilterSlope::db24 }, { resonance, 1.2f }, { filterDrive, 0.2f }, { filterKeyTrack, 0.5f },
+                                          { filterVelocity, 0.2f }, { filterEnvAmount, 1.2f },
+                                          { filterEnvCurve, EnvCurve::analog }, { filterAttack, 0.005f }, { filterDecay, 0.6f }, { filterSustain, 0.4f }, { filterRelease, 0.25f },
+                                          { lfoTarget, LfoTarget::pitch }, { lfoRate, 5.6f }, { lfoFadeIn, 0.9f }, { lfoDepth, 0.03f },
+                                          { lfo2Target, LfoTarget::cutoff }, { lfo2Rate, 5.6f }, { lfo2FadeIn, 1.2f }, { lfo2Depth, 0.08f },
+                                          { delaySync, SyncDivision::eighthDotted }, { delayFeedback, 0.3f }, { delayTone, 3500.0f }, { delayMix, 0.16f },
+                                          { reverbSize, 0.6f }, { reverbMix, 0.18f },
+                                          { gain, -14.0f } } },
+        // The 70s electric piano with its stereo tremolo: the sound swings from side to side, all notes together (LFO 1 on
+        // Pan, Free). A soft triangle, and a high sine that rings only at the start of each note. Play harder for more bite.
+        { "Auto-Pan E-Piano", Cat::keys, { { wave, Waveform::triangle }, { osc2Wave, Waveform::sine }, { osc2Octave, 2.0f }, { osc2Semi, 7.0f }, { osc2Detune, 0.0f }, { osc2Mix, 0.22f },
+                                          { ampEnvCurve, EnvCurve::analog }, { attack, 0.002f }, { decay, 4.0f }, { sustain, 0.0f }, { release, 0.45f },
+                                          { cutoff, 900.0f }, { filterDrive, 0.25f }, { filterKeyTrack, 0.7f }, { filterVelocity, 0.35f }, { filterEnvAmount, 2.2f },
+                                          { filterEnvCurve, EnvCurve::analog }, { filterAttack, 0.001f }, { filterDecay, 0.7f }, { filterSustain, 0.0f }, { filterRelease, 0.4f },
+                                          { lfoTarget, LfoTarget::pan }, { lfoRate, 3.6f }, { lfoDepth, 0.6f }, { lfoFree, 1.0f },
+                                          { voiceSpread, 0.2f },
+                                          { reverbSize, 0.45f }, { reverbDamping, 0.5f }, { reverbMix, 0.14f },
+                                          { gain, -14.0f } } },
+        // Never quite the same twice: both LFOs wander at random (Smooth Rnd, different for each note), one over the
+        // filter and one across the stereo field. Hold a chord and let it move.
+        { "Drifting Pad",   Cat::pad,    { { wave, Waveform::saw }, { osc2Wave, Waveform::triangle }, { osc2Octave, -1.0f }, { osc2Detune, 6.0f }, { osc2Mix, 0.4f },
+                                          { unisonVoices, 2.0f }, { unisonDetune, 9.0f }, { unisonWidth, 0.6f }, { voiceSpread, 0.4f },
+                                          { ampEnvCurve, EnvCurve::analog }, { attack, 1.2f }, { decay, 1.5f }, { sustain, 0.85f }, { release, 2.5f },
+                                          { cutoff, 1100.0f }, { filterSlope, FilterSlope::db24 }, { resonance, 1.3f }, { filterKeyTrack, 0.5f },
+                                          { lfoShape, LfoShape::smoothRandom }, { lfoTarget, LfoTarget::cutoff }, { lfoRate, 0.45f }, { lfoDepth, 0.3f },
+                                          { lfo2Shape, LfoShape::smoothRandom }, { lfo2Target, LfoTarget::pan }, { lfo2Rate, 0.35f }, { lfo2Depth, 0.7f },
+                                          { chorusMode, ChorusMode::one }, { chorusMix, 0.4f },
+                                          { reverbSize, 0.85f }, { reverbDamping, 0.5f }, { reverbMix, 0.35f },
+                                          { gain, -11.0f } } },
+        // Osc 2 synced to Osc 1 with LFO 1 sweeping its pitch very slowly: the harmonics glide up and down while the chord
+        // stays in tune. LFO 2 moves the sound from side to side at another speed, so the two never line up.
+        { "Sync Sweep Pad", Cat::pad,    { { wave, Waveform::saw }, { osc2Wave, Waveform::saw }, { osc2Sync, 1.0f }, { osc2Octave, 1.0f }, { osc2Semi, 2.0f }, { osc2Detune, 0.0f }, { osc2Mix, 0.7f },
+                                          { unisonVoices, 3.0f }, { unisonDetune, 8.0f }, { unisonWidth, 0.8f },
+                                          { ampEnvCurve, EnvCurve::analog }, { attack, 0.7f }, { decay, 1.0f }, { sustain, 0.85f }, { release, 1.8f },
+                                          { cutoff, 3200.0f }, { resonance, 0.8f }, { filterKeyTrack, 0.4f },
+                                          { lfoShape, LfoShape::triangle }, { lfoTarget, LfoTarget::osc2Pitch }, { lfoRate, 0.13f }, { lfoDepth, 0.8f }, { lfoFree, 1.0f },
+                                          { lfo2Target, LfoTarget::pan }, { lfo2Rate, 0.31f }, { lfo2Depth, 0.45f }, { lfo2Free, 1.0f },
+                                          { chorusRate, 0.4f }, { chorusDepth, 0.4f }, { chorusMix, 0.3f },
+                                          { reverbSize, 0.8f }, { reverbDamping, 0.45f }, { reverbMix, 0.3f },
+                                          { gain, -13.0f } } },
+        // Hold a chord: LFO 1 chops it into sixteenths on the song's beat (Square on Volume, Sync and Free), while LFO 2
+        // opens and closes the filter over four bars. The echo fills the gaps.
+        { "Trance Gate",    Cat::pad,    { { wave, Waveform::saw }, { osc2Wave, Waveform::saw }, { osc2Octave, 1.0f }, { osc2Detune, 8.0f }, { osc2Mix, 0.4f },
+                                          { unisonVoices, 6.0f }, { unisonDetune, 18.0f }, { unisonWidth, 0.9f },
+                                          { attack, 0.005f }, { decay, 0.5f }, { sustain, 0.9f }, { release, 0.25f },
+                                          { cutoff, 2400.0f }, { filterSlope, FilterSlope::db24 }, { resonance, 1.2f }, { filterKeyTrack, 0.3f },
+                                          { lfoShape, LfoShape::square }, { lfoTarget, LfoTarget::volume }, { lfoSync, SyncDivision::eighth }, { lfoDepth, 1.0f }, { lfoFree, 1.0f },
+                                          { lfo2Shape, LfoShape::sine }, { lfo2Target, LfoTarget::cutoff }, { lfo2Sync, SyncDivision::fourBars }, { lfo2Depth, 0.35f }, { lfo2Free, 1.0f },
+                                          { delaySync, SyncDivision::eighthDotted }, { delayFeedback, 0.35f }, { delayTone, 4500.0f }, { delayMix, 0.18f },
+                                          { reverbSize, 0.65f }, { reverbMix, 0.2f },
+                                          { gain, -12.0f } } },
     };
    #if JUCE_MSVC
     #pragma warning (pop)
