@@ -29,6 +29,10 @@ private:
     void timerCallback() override;
     void createPanels();
     Panel& addPanel (size_t row, const juce::String& title);
+
+    struct LfoIDs { const char *shape, *target, *sync, *rate, *fadeIn, *depth, *free; };
+    void addLfoPanel (const juce::String& title, const LfoIDs&);
+
     void layOutCanvas();
     void paintCanvas (juce::Graphics&);
     void parentHierarchyChanged() override;

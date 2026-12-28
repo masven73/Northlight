@@ -1,9 +1,9 @@
 #include "DSP/SynthVoice.h"
 #include "Parameters.h"
 
-SynthVoice::SynthVoice (const VoiceParameters& parameters, const float& modWheelSource, const double& tempoSource,
+SynthVoice::SynthVoice (const VoiceParameters& parameters, const float& modWheelSource, const LfoClocks& lfoClockSource,
                         int voiceIndex)
-    : params (parameters), modWheel (modWheelSource), tempo (tempoSource), random ((voiceIndex + 1) * 7919)
+    : params (parameters), modWheel (modWheelSource), lfoClocks (lfoClockSource), random ((voiceIndex + 1) * 7919)
 {
     // Voice Spread: this voice's fixed character, and each copy's, drawn once from the voice's index
     juce::Random character (voiceIndex * 1000003 + 17);
@@ -55,7 +55,9 @@ void SynthVoice::prepare (double sampleRate, int maxBlockSize)
     // The wheel only has 128 steps: smooth it so vibrato depth changes don't step
     vibratoDepth.reset (sampleRate, 0.05);
 
-    lfo.prepare (sampleRate);
+    lfoFadeCoeff = 1.0 - std::exp (-1.0 / (0.004 * sampleRate));
+    for (auto& voiceLfo : lfos)
+        voiceLfo.lfo.prepare (sampleRate);
 }
 
 void SynthVoice::startNote (int midiNote, float velocity, juce::SynthesiserSound*, int currentPitchWheelPosition)
@@ -98,9 +100,20 @@ void SynthVoice::startNote (int midiNote, float velocity, juce::SynthesiserSound
 
     if (retrigger)
     {
-        // The LFO restarts with every note, so each note wobbles the same way
-        // (after updateParameters, so it starts with the current shape)
-        lfo.reset();
+        // The LFOs restart with every note, so each note wobbles the same way. With Free on they don't: a new note
+        // joins the clock all notes share. (After updateParameters, so they start with the current shape.)
+        for (size_t i = 0; i < lfos.size(); ++i)
+        {
+            auto& voiceLfo = lfos[i];
+            if (params.lfos[i].freeRun->load() <= 0.5f)
+                voiceLfo.lfo.reset();
+            else if (! continuing)
+                voiceLfo.lfo.startAt (lfoClocks[i].getPosition());
+
+            voiceLfo.fade = params.lfos[i].fadeIn->load() >= 0.0005f ? 0.0 : 1.0;
+            if (! continuing)
+                voiceLfo.fadeLevel = voiceLfo.fade;
+        }
 
         // The pitch envelope too (a legato note keeps sliding where it is). With an Attack it rises from 0, or from
         // where it is when the sound continues; without one it starts at the top.
@@ -304,6 +317,14 @@ void SynthVoice::renderNextBlock (juce::AudioBuffer<float>& output, int startSam
         }
         subOsc.advance (subIncrement);
 
+        // LFO target Pan: as for the copies, the far side fades out and the near side stays
+        if (! juce::exactlyEqual (mod.lfoPan, 0.0))
+        {
+            const float pan = juce::jlimit (-1.0f, 1.0f, (float) mod.lfoPan);
+            copiesLeft  *= pan > 0.0f ? 1.0f - pan : 1.0f;
+            copiesRight *= pan < 0.0f ? 1.0f + pan : 1.0f;
+        }
+
         // 4. Amp envelope (and LFO tremolo)
         const float amp = ampEnv.getNextSample();
         left[i]  = copiesLeft  * amp * (float) mod.lfoGain + declickOffset[0];
@@ -403,12 +424,21 @@ SynthVoice::BlockModulation SynthVoice::getBlockModulation()
 
     block.envOctaves = params.filterEnvAmount->load();
 
-    // LFO speed: the Rate knob, or synced to a note length at the host's tempo
-    const int    lfoDivision = (int) params.lfoSync->load();
-    const double lfoHz       = lfoDivision != SyncDivision::off ? SyncDivision::getHz (lfoDivision, tempo) : (double) params.lfoRate->load();
-    block.lfoIncrement = lfoHz / block.sampleRate;
-    block.lfoDepth     = params.lfoDepth->load();
-    block.lfoTarget    = (int) params.lfoTarget->load();
+    for (size_t i = 0; i < lfos.size(); ++i)
+    {
+        const auto& p = params.lfos[i];
+        const double fadeSeconds = p.fadeIn->load();
+        block.lfos[i].increment = lfoClocks[i].getIncrement();
+        block.lfos[i].depth     = p.depth->load();
+        block.lfos[i].fadeStep  = fadeSeconds >= 0.0005 ? 1.0 / (fadeSeconds * block.sampleRate) : 1.0;
+        block.lfos[i].target    = (int) p.target->load();
+
+        // Switched while a note sounds: Free moves it to the shared clock, and off lets it run on from there
+        if (p.freeRun->load() > 0.5f)
+            lfos[i].lfo.follow (lfoClocks[i].getPosition());
+        else
+            lfos[i].lfo.stopFollowing();
+    }
 
     // Pitch envelope: exponential, down to 1 % of Amount after the Decay time (an analog kick drum's quick drop)
     block.pitchEnvSemitones = params.pitchEnvAmount->load();
@@ -424,15 +454,36 @@ SynthVoice::SampleModulation SynthVoice::getNextModulation (const BlockModulatio
 {
     SampleModulation mod;
 
-    // LFO: -depth..+depth, sent to one target
-    const double lfoValue  = lfo.getNextSample (block.lfoIncrement);
-    const double lfoAmount = lfoValue * block.lfoDepth;
-    const int    target    = block.lfoTarget;
+    // LFOs: each -depth..+depth, sent to one target. Two on the same target add up.
+    double lfoSemitones = 0.0, lfoOctaves = 0.0, lfoOsc2Semitones = 0.0, lfoFm = 0.0;
 
-    const double lfoSemitones = target == LfoTarget::pitch  ? lfoAmount * maxLfoSemitones : 0.0;
-    const double lfoOctaves   = target == LfoTarget::cutoff ? lfoAmount * maxLfoOctaves   : 0.0;
-    mod.lfoWidth = target == LfoTarget::pulseWidth ? lfoAmount * maxLfoWidth : 0.0;
-    mod.lfoGain  = target == LfoTarget::volume ? 1.0 - block.lfoDepth * 0.5 * (1.0 - lfoValue) : 1.0;   // dips, never boosts
+    for (size_t i = 0; i < lfos.size(); ++i)
+    {
+        const auto& settings = block.lfos[i];
+        auto& voiceLfo = lfos[i];
+
+        // Fade In (always exactly 1 when it's off)
+        voiceLfo.fade = juce::jmin (1.0, voiceLfo.fade + settings.fadeStep);
+        voiceLfo.fadeLevel += lfoFadeCoeff * (voiceLfo.fade - voiceLfo.fadeLevel);
+        if (std::abs (voiceLfo.fade - voiceLfo.fadeLevel) < 1.0e-5)
+            voiceLfo.fadeLevel = voiceLfo.fade;
+
+        const double value  = voiceLfo.lfo.getNextSample (settings.increment);
+        const double depth  = settings.depth * voiceLfo.fadeLevel;
+        const double amount = value * depth;
+
+        switch (settings.target)
+        {
+            case LfoTarget::cutoff:     lfoOctaves       += amount * maxLfoOctaves;        break;
+            case LfoTarget::pitch:      lfoSemitones     += amount * maxLfoSemitones;      break;
+            case LfoTarget::volume:     mod.lfoGain      *= 1.0 - depth * 0.5 * (1.0 - value);   break;   // dips, never boosts
+            case LfoTarget::pulseWidth: mod.lfoWidth     += amount * maxLfoWidth;          break;
+            case LfoTarget::osc2Pitch:  lfoOsc2Semitones += amount * maxLfoSemitones;      break;
+            case LfoTarget::fm:         lfoFm            += amount * maxLfoFm;             break;
+            case LfoTarget::pan:        mod.lfoPan       += amount;                        break;
+            default:                    jassertfalse;                                      break;
+        }
+    }
 
     if (glideSamplesLeft > 0)
     {
@@ -459,18 +510,18 @@ SynthVoice::SampleModulation SynthVoice::getNextModulation (const BlockModulatio
     if (vibratoPhase >= 1.0)
         vibratoPhase -= 1.0;
 
-    // Pitch = note or glide + pitch bend + vibrato + LFO + pitch envelope (each copy then adds its own offset)
+    // Pitch = note or glide + pitch bend + vibrato + LFOs + pitch envelope (each copy then adds its own offset)
     const double semitones = currentNote - 69.0 + block.bendSemitones + vibrato + lfoSemitones + pitchEnv;   // from A4
     mod.increment = 440.0 * std::exp2 (semitones / 12.0) / block.sampleRate;
 
     // Osc 2 alone: moves against Osc 1, or changes the tone when it is synced
-    const double osc2Semitones = (target == LfoTarget::osc2Pitch ? lfoAmount * maxLfoSemitones : 0.0)
+    const double osc2Semitones = lfoOsc2Semitones
                                + (block.pitchEnvTarget == PitchEnvTarget::osc2 ? envelope : 0.0);
     if (! juce::exactlyEqual (osc2Semitones, 0.0))
         mod.osc2Shift = std::exp2 (osc2Semitones / 12.0);
 
     // FM amount, lightly smoothed (about 2 ms): a retriggered envelope jumps, and FM turns a jump into a click
-    const double fmOffset = (target == LfoTarget::fm ? lfoAmount * maxLfoFm : 0.0)
+    const double fmOffset = lfoFm
                           + (block.pitchEnvTarget == PitchEnvTarget::fm ? envelope / pitchEnvSemitonesForFullFm : 0.0);
     const float  fmTarget = juce::jlimit (0.0f, 1.0f, smoothedFm.getNextValue() + (float) fmOffset);
     fmLevel = fmLevel < 0.0f ? fmTarget : fmLevel + fmCoeff * (fmTarget - fmLevel);
@@ -478,7 +529,7 @@ SynthVoice::SampleModulation SynthVoice::getNextModulation (const BlockModulatio
         fmLevel = 0.0f;
     mod.fm = fmLevel;
 
-    // Filter cutoff = knob value (lowered for softer notes by Velocity), moved by the filter envelope, LFO
+    // Filter cutoff = knob value (lowered for softer notes by Velocity), moved by the filter envelope, LFOs
     // and key tracking (in octaves; Key Track follows the note and its glide, not bends or vibrato).
     const float keyOctaves = smoothedKeyTrack.getNextValue() * (float) ((currentNote - keyTrackCentre) / 12.0);
     mod.cutoffHz = smoothedCutoff.getNextValue()
@@ -559,7 +610,8 @@ void SynthVoice::updateParameters()
     subRatio = (int) params.subOctave->load() == SubOctave::down2 ? 0.25 : 0.5;
     smoothedSub.setTargetValue (params.subMix->load());
 
-    lfo.setShape ((int) params.lfoShape->load());
+    for (size_t i = 0; i < lfos.size(); ++i)
+        lfos[i].lfo.setShape ((int) params.lfos[i].shape->load());
 }
 
 // Cutoff knob, lowered for softer notes: at Velocity 100 % the hardest note plays at the knob's value

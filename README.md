@@ -5,7 +5,7 @@
 A polyphonic synth (16 voices, or mono/legato with glide) for Windows, macOS and Linux, as a VST3 plugin
 (also an Audio Unit on macOS) and a standalone app (with ASIO support on Windows). Two oscillators and a
 sub-oscillator, unison up to 8 copies per note, a low-, high- or band-pass filter with drive and its own
-envelope, an LFO, chorus, delay and reverb, presets, and a dark UI with an on-screen keyboard and pitch/mod wheels.
+envelope, two LFOs, chorus, delay and reverb, presets, and a dark UI with an on-screen keyboard and pitch/mod wheels.
 
 ![Northlight 1.3.1 with the 80s Brass preset](docs/screenshot.png)
 
@@ -48,8 +48,9 @@ or `Get-FileHash <file>.zip` in PowerShell (Windows) and compare the number with
 
 ## Controls
 The window has four rows of panels, in the order the sound flows: the sound sources (Osc 1, Sub, Osc 2, Unison),
-the filter with the envelope and LFO that move it (Filter, Filter Envelope, LFO), the other envelopes and how notes are
-played (Amp Envelope, Pitch Envelope, Voice), and the effects with the master volume (Chorus, Delay, Reverb, Output).
+the filter and the envelopes that move it and the pitch (Filter, Filter Envelope, Pitch Envelope), the volume's envelope
+and the LFOs (Amp Envelope, LFO 1, LFO 2), and how notes are played, the effects and the master volume (Voice, Chorus,
+Delay, Reverb, Output).
 Drag the window's corner to make it bigger or smaller (60 to 160 %); everything scales together, and a DAW project
 remembers the size.
 The effects run in that order after the synth: chorus → delay → reverb → Gain.
@@ -129,37 +130,8 @@ A resonant filter (12 or 24 dB per octave), with drive in front of it.
 - **Attack**, **Decay**, **Sustain**, **Release**: the cutoff envelope of each note
   (has no effect while Amount is 0).
 - **Amount**: how far the envelope moves the cutoff, −5 to +5 octaves.
-  Negative values sweep the cutoff down instead of up. (The envelope, LFO, Key Track and Velocity move the
+  Negative values sweep the cutoff down instead of up. (The envelope, LFOs, Key Track and Velocity move the
   cutoff the same way for every type.)
-
-### LFO
-A low-frequency oscillator that restarts with every note.
-- **Shape**: Sine, Triangle, Saw Up (rises, so each cycle swells in), Square, Random (a new random value each cycle) or
-  Saw Down (starts at the top and falls, so each cycle hits at once and fades: for rhythms, with Volume or Cutoff).
-- **Target**: what it modulates:
-  - Cutoff (up to ±4 octaves): wobble.
-  - Pitch (up to ±12 semitones).
-  - Volume: tremolo.
-  - Pulse Width (up to ±45 %): PWM. Affects both oscillators when they play Pulse.
-  - Osc 2 Pitch (up to ±12 semitones): only Osc 2. With Osc 2's Sync on, it sweeps the tone and not the pitch.
-  - FM (up to ±50 %): moves the FM knob. Turn FM up some, so the LFO has room both ways.
-- **Sync**: Off, or a note length (1/32 to 4 bars; T = triplet, D = dotted) for one cycle at the tempo:
-  the DAW's tempo, or 120 BPM in the standalone app. The cycle still restarts with every note.
-- **Rate**: 0.05–20 Hz.
-  Dimmed while Sync is on.
-- **Depth**: 0 % turns the LFO off.
-
-### Amp Envelope
-- **Curve**: the shape of the envelope (also in the Filter Envelope panel):
-  - **Linear** (the default): straight lines, as in Northlight 1.0 to 1.2.
-  - **Analog**: curved like an analog synth's envelope. Attack rises fast and rounds off at the top; Decay and
-    Release fall fast at first and then slow down, so a pluck is about 6 dB down after a fifth of its Decay time
-    and 20 dB down after 60 %. They still end in the set time, with no long tail. Plucks and basses sound snappier;
-    the same Decay sounds shorter than with Linear. A new curve applies from the next note that starts from silence.
-- **Attack**, **Decay**, **Sustain**, **Release**: the volume envelope of each note. Attack is the time to the top,
-  Decay the time from there down to Sustain, Release the time from where the key was let go down to silence.
-- **Velocity**: how much velocity sets the volume, 0–100 %. At 100 % (the default) soft notes are quiet
-  and hard notes loud; at 0 % every note plays at full level, like an organ. Takes effect from the next note.
 
 ### Pitch Envelope
 Bends each note at its start: it begins away from its pitch and slides to it. Off while Amount is 0.
@@ -173,6 +145,42 @@ Bends each note at its start: it begins away from its pitch and slides to it. Of
   Decay gives an analog kick drum; a few semitones give toms, zaps or a brassy "blip" at the attack.
 
 The envelope restarts with each new note; in Legato, overlapping notes keep sliding where they are.
+
+### Amp Envelope
+- **Curve**: the shape of the envelope (also in the Filter Envelope panel):
+  - **Linear** (the default): straight lines, as in Northlight 1.0 to 1.2.
+  - **Analog**: curved like an analog synth's envelope. Attack rises fast and rounds off at the top; Decay and
+    Release fall fast at first and then slow down, so a pluck is about 6 dB down after a fifth of its Decay time
+    and 20 dB down after 60 %. They still end in the set time, with no long tail. Plucks and basses sound snappier;
+    the same Decay sounds shorter than with Linear. A new curve applies from the next note that starts from silence.
+- **Attack**, **Decay**, **Sustain**, **Release**: the volume envelope of each note. Attack is the time to the top,
+  Decay the time from there down to Sustain, Release the time from where the key was let go down to silence.
+- **Velocity**: how much velocity sets the volume, 0–100 %. At 100 % (the default) soft notes are quiet
+  and hard notes loud; at 0 % every note plays at full level, like an organ. Takes effect from the next note.
+
+### LFO 1 and LFO 2
+Two low-frequency oscillators with the same controls. If both have the same target, their movements add up.
+- **Free** (the switch in the title line): off (the default), the LFO starts over with every note. On, it runs on by
+  itself, so all notes move together, like the single LFO of a classic analog synth. With Sync on as well it follows
+  the song position while the DAW plays, so it stays on the beat.
+- **Shape**: Sine, Triangle, Saw Up (rises, so each cycle swells in), Square, Random (a new random value each cycle),
+  Saw Down (starts at the top and falls, so each cycle hits at once and fades: for rhythms, with Volume or Cutoff) or
+  Smooth Rnd (glides from one random value to the next: for slow, natural drifting).
+- **Target**: what it modulates:
+  - Cutoff (up to ±4 octaves): wobble.
+  - Pitch (up to ±12 semitones).
+  - Volume: tremolo.
+  - Pulse Width (up to ±45 %): PWM. Affects both oscillators when they play Pulse.
+  - Osc 2 Pitch (up to ±12 semitones): only Osc 2. With Osc 2's Sync on, it sweeps the tone and not the pitch.
+  - FM (up to ±50 %): moves the FM knob. Turn FM up some, so the LFO has room both ways.
+  - Pan: from side to side. 100 % goes all the way out to the left and right.
+- **Sync**: Off, or a note length (1/32 to 4 bars; T = triplet, D = dotted) for one cycle at the tempo:
+  the DAW's tempo, or 120 BPM in the standalone app. The cycle still restarts with every note, unless Free is on.
+- **Rate**: 0.05–20 Hz.
+  Dimmed while Sync is on.
+- **Fade In**: how long the LFO takes to reach its Depth after a note starts, Off - 5 s. For vibrato that comes in late,
+  for example. In Legato, overlapping notes don't start it again.
+- **Depth**: 0 % turns the LFO off (the default for both).
 
 ### Voice
 How notes are played.
@@ -320,7 +328,7 @@ A Visual Studio 2026 solution for Windows, and a CMake build for Linux and macOS
   - `PluginProcessor`: defines the parameters and runs the synth
   - `DSP/`: the sound. `NorthlightSynthesiser` hands notes to the voices (Poly, Mono, Legato);
     `SynthVoice` is one playing note (oscillators, filter, envelopes, modulation, glide),
-    built from `Oscillator.h`, `Lfo.h`, `VoiceFilter.h` (drive and the filter, made of `Svf.h` stages) and `Envelope.h`
+    built from `Oscillator.h`, `Lfo.h` (`LfoClock.h` when it runs free), `VoiceFilter.h` (drive and the filter, made of `Svf.h` stages) and `Envelope.h`
     (Linear or `AnalogEnvelope.h` curves); with Unison it plays several copies of its oscillators and filter.
     `VoiceParameters.h` holds the parameters all voices read. `Effects/` has the effects after the synth (`Chorus`, `Delay`,
     `Reverb`) and `EffectChain`, which runs them in order and reads their parameters

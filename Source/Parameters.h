@@ -36,7 +36,7 @@ namespace ParamID
     inline constexpr const char* filterSustain   = "filterSustain";
     inline constexpr const char* filterRelease   = "filterRelease";
 
-    // LFO
+    // LFO 1
     inline constexpr const char* lfoShape       = "lfoShape";
     inline constexpr const char* lfoTarget      = "lfoTarget";
     inline constexpr const char* lfoRate        = "lfoRate";
@@ -115,6 +115,17 @@ namespace ParamID
     // Pitch envelope extras (added in 1.4.0)
     inline constexpr const char* pitchEnvTarget = "pitchEnvTarget";
     inline constexpr const char* pitchEnvAttack = "pitchEnvAttack";
+
+    // LFO extras, and LFO 2 (added in 1.4.0). The older "lfo..." IDs above are LFO 1's.
+    inline constexpr const char* lfoFree        = "lfoFree";
+    inline constexpr const char* lfoFadeIn      = "lfoFadeIn";
+    inline constexpr const char* lfo2Shape      = "lfo2Shape";
+    inline constexpr const char* lfo2Target     = "lfo2Target";
+    inline constexpr const char* lfo2Sync       = "lfo2Sync";
+    inline constexpr const char* lfo2Rate       = "lfo2Rate";
+    inline constexpr const char* lfo2FadeIn     = "lfo2FadeIn";
+    inline constexpr const char* lfo2Depth      = "lfo2Depth";
+    inline constexpr const char* lfo2Free       = "lfo2Free";
 }
 
 //==============================================================================
@@ -139,14 +150,14 @@ struct Waveform
 
 struct LfoShape
 {
-    enum Type : int { sine, triangle, saw, square, randomSteps, sawDown, count };   // saw: "Saw Up", randomSteps: "Random" in the menu
-    static inline const juce::StringArray names { "Sine", "Triangle", "Saw Up", "Square", "Random", "Saw Down" };
+    enum Type : int { sine, triangle, saw, square, randomSteps, sawDown, smoothRandom, count };   // saw: "Saw Up", randomSteps: "Random" in the menu
+    static inline const juce::StringArray names { "Sine", "Triangle", "Saw Up", "Square", "Random", "Saw Down", "Smooth Rnd" };
 };
 
 struct LfoTarget
 {
-    enum Type : int { cutoff, pitch, volume, pulseWidth, osc2Pitch, fm, count };
-    static inline const juce::StringArray names { "Cutoff", "Pitch", "Volume", "Pulse Width", "Osc 2 Pitch", "FM" };
+    enum Type : int { cutoff, pitch, volume, pulseWidth, osc2Pitch, fm, pan, count };
+    static inline const juce::StringArray names { "Cutoff", "Pitch", "Volume", "Pulse Width", "Osc 2 Pitch", "FM", "Pan" };
 };
 
 // What the pitch envelope moves: the whole note, only Osc 2 (sweeps the tone when Osc 2 is synced), or the FM amount
@@ -216,7 +227,7 @@ struct SubOctave
     static inline const juce::StringArray names { "-1 oct", "-2 oct" };
 };
 
-// Tempo sync for the LFO and Delay: Off (their Rate / Time knob applies), or a note length at the host's tempo.
+// Tempo sync for the LFOs and Delay: Off (their Rate / Time knob applies), or a note length at the host's tempo.
 // T = triplet (2/3 as long), D = dotted (1.5 times as long). Shortest to longest.
 struct SyncDivision
 {

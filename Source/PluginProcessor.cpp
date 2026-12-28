@@ -10,7 +10,7 @@ NorthlightProcessor::NorthlightProcessor()
     gain = getRawParameter (apvts, ParamID::gain);
 
     for (int i = 0; i < numVoices; ++i)
-        synth.addVoice (new SynthVoice (voiceParameters, synth.getModWheel(), synth.getTempo(), i));
+        synth.addVoice (new SynthVoice (voiceParameters, synth.getModWheel(), synth.getLfoClocks(), i));
 
     synth.addSound (new SynthSound());
 }
@@ -158,19 +158,17 @@ juce::AudioProcessorValueTreeState::ParameterLayout NorthlightProcessor::createP
                                                         AudioParameterFloatAttributes()
                                                             .withStringFromValueFunction ([] (float v, int) { return String (v, 1) + " Hz"; })));
 
-    // LFO. Depth 0 by default, so older presets and projects sound unchanged.
-    layout.add (std::make_unique<AudioParameterChoice> (ParameterID { ParamID::lfoShape, 1 }, "LFO Shape",
+    // LFO 1 (named just "LFO" before 1.4.0). Depth 0 by default, so older presets and projects sound unchanged.
+    layout.add (std::make_unique<AudioParameterChoice> (ParameterID { ParamID::lfoShape, 1 }, "LFO 1 Shape",
                                                          LfoShape::names, LfoShape::sine));
-    layout.add (std::make_unique<AudioParameterChoice> (ParameterID { ParamID::lfoTarget, 1 }, "LFO Target",
+    layout.add (std::make_unique<AudioParameterChoice> (ParameterID { ParamID::lfoTarget, 1 }, "LFO 1 Target",
                                                          LfoTarget::names, LfoTarget::cutoff));
-    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::lfoRate, 1 }, "LFO Rate",
-                                                        NormalisableRange<float> (0.05f, 20.0f, 0.0f, 0.3f), 2.0f,
-                                                        AudioParameterFloatAttributes()
-                                                            .withStringFromValueFunction ([] (float v, int)
-                                                            {
-                                                                return String (v, v < 1.0f ? 2 : 1) + " Hz";
-                                                            })));
-    addPercent (ParamID::lfoDepth, 1, "LFO Depth", 0.0f);
+    const auto lfoRateRange      = NormalisableRange<float> (0.05f, 20.0f, 0.0f, 0.3f);
+    const auto lfoRateAttributes = AudioParameterFloatAttributes()
+        .withStringFromValueFunction ([] (float v, int) { return String (v, v < 1.0f ? 2 : 1) + " Hz"; });
+    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::lfoRate, 1 }, "LFO 1 Rate",
+                                                        lfoRateRange, 2.0f, lfoRateAttributes));
+    addPercent (ParamID::lfoDepth, 1, "LFO 1 Depth", 0.0f);
 
     // Chorus. Mix 0 by default (off), so older presets and projects sound unchanged.
     layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::chorusRate, 1 }, "Chorus Rate",
@@ -256,7 +254,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout NorthlightProcessor::createP
                                                         timeRange, 0.1f, timeAttributes));
 
     // Tempo sync: Off by default, so the Rate and Time knobs apply as before
-    layout.add (std::make_unique<AudioParameterChoice> (ParameterID { ParamID::lfoSync, 3 }, "LFO Sync",
+    layout.add (std::make_unique<AudioParameterChoice> (ParameterID { ParamID::lfoSync, 3 }, "LFO 1 Sync",
                                                          SyncDivision::names, SyncDivision::off));
     layout.add (std::make_unique<AudioParameterChoice> (ParameterID { ParamID::delaySync, 3 }, "Delay Sync",
                                                          SyncDivision::names, SyncDivision::off));
@@ -320,6 +318,26 @@ juce::AudioProcessorValueTreeState::ParameterLayout NorthlightProcessor::createP
                                                          PitchEnvTarget::names, PitchEnvTarget::bothOscs));
     layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::pitchEnvAttack, 5 }, "Pitch Env Attack",
                                                         NormalisableRange<float> (0.0f, 5.0f, 0.0f, 0.3f), 0.0f, offTimeAttributes));
+
+    // Both LFOs: Free off (they restart with each note) and no Fade In by default, as before
+    const auto fadeInRange = NormalisableRange<float> (0.0f, 5.0f, 0.0f, 0.3f);
+    layout.add (std::make_unique<SwitchParameter> (ParameterID { ParamID::lfoFree, 5 }, "LFO 1 Free", false));
+    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::lfoFadeIn, 5 }, "LFO 1 Fade In",
+                                                        fadeInRange, 0.0f, offTimeAttributes));
+
+    // LFO 2: the same as LFO 1. Depth 0 by default: off. It starts on Pitch, so turning Depth up gives a second movement.
+    layout.add (std::make_unique<AudioParameterChoice> (ParameterID { ParamID::lfo2Shape, 5 }, "LFO 2 Shape",
+                                                         LfoShape::names, LfoShape::sine));
+    layout.add (std::make_unique<AudioParameterChoice> (ParameterID { ParamID::lfo2Target, 5 }, "LFO 2 Target",
+                                                         LfoTarget::names, LfoTarget::pitch));
+    layout.add (std::make_unique<AudioParameterChoice> (ParameterID { ParamID::lfo2Sync, 5 }, "LFO 2 Sync",
+                                                         SyncDivision::names, SyncDivision::off));
+    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::lfo2Rate, 5 }, "LFO 2 Rate",
+                                                        lfoRateRange, 2.0f, lfoRateAttributes));
+    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::lfo2FadeIn, 5 }, "LFO 2 Fade In",
+                                                        fadeInRange, 0.0f, offTimeAttributes));
+    addPercent (ParamID::lfo2Depth, 5, "LFO 2 Depth", 0.0f);
+    layout.add (std::make_unique<SwitchParameter> (ParameterID { ParamID::lfo2Free, 5 }, "LFO 2 Free", false));
     return layout;
 }
 
@@ -371,13 +389,22 @@ void NorthlightProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
             modWheelValue = 0;
     }
 
-    // The host's tempo, for the synced LFO and delay (the last one known, or 120 BPM if the host never gives one)
+    // The host's tempo, for the synced LFOs and delay (the last one known, or 120 BPM if the host never gives one),
+    // and where it is in the song while it plays, for LFOs that are synced and run free
+    juce::Optional<double> songPosition;
     if (auto* host = getPlayHead())
+    {
         if (auto position = host->getPosition())
+        {
             if (auto bpm = position->getBpm(); bpm.hasValue() && *bpm > 0.0)
                 tempo = *bpm;
 
-    synth.setTempo (tempo);
+            if (position->getIsPlaying())
+                songPosition = position->getPpqPosition();
+        }
+    }
+
+    synth.updateLfoClocks (tempo, songPosition);
     effects.setTempo (tempo);
 
     synth.renderNextBlock (buffer, midi, 0, buffer.getNumSamples());

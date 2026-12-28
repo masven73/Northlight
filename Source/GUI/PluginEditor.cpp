@@ -111,9 +111,9 @@ Panel& NorthlightEditor::addPanel (size_t row, const juce::String& title)
 
 // The panels and their controls, row by row from left to right, in the order the sound flows:
 //   Osc 1 | Sub | Osc 2 | Unison                 the sound sources
-//   Filter | Filter Envelope | LFO               the filter, with the envelope and LFO that move it
-//   Amp Envelope | Pitch Envelope | Voice        the envelopes, and how notes are played
-//   Chorus | Delay | Reverb | Output             the effects in their order, then the master volume
+//   Filter | Filter Envelope | Pitch Envelope    the filter, and the envelopes that move it and the pitch
+//   Amp Envelope | LFO 1 | LFO 2                 the volume's envelope, and the LFOs
+//   Voice | Chorus | Delay | Reverb | Output     how notes are played, the effects in their order, the master volume
 void NorthlightEditor::createPanels()
 {
     using namespace ParamID;
@@ -155,7 +155,7 @@ void NorthlightEditor::createPanels()
     unison.addKnob (voiceSpread, "Spread", "Small fixed differences in pitch, cutoff and envelope times between the voices (and the "
                                            "unison copies), like the voices of an analog synth. 0 %: all identical.");
 
-    // Row 2: the filter (Drive first: it comes before the filter), its envelope and the LFO
+    // Row 2: the filter (Drive first: it comes before the filter), its envelope and the pitch envelope
     auto& filter = addPanel (1, "Filter");
     filter.addMenu (filterType, "Type");
     filter.addMenu (filterSlope, "Slope", "How steeply the filter cuts: 12 dB per octave is soft and open, 24 dB is steeper and rounder, "
@@ -176,17 +176,15 @@ void NorthlightEditor::createPanels()
     filterEnv.addKnob (filterRelease, "Release");
     filterEnv.addKnob (filterEnvAmount, "Amount", "How far the envelope moves the cutoff, in octaves. Negative values sweep it down.");
 
-    // The Sync menus dim the Rate and Time knobs they replace
-    auto& lfo = addPanel (1, "LFO");
-    lfo.addMenu (lfoShape, "Shape");
-    lfo.addMenu (lfoTarget, "Target", "What the LFO moves. Osc 2 Pitch moves only Osc 2: with its Sync on, that sweeps the tone. "
-                                      "FM moves the FM knob.");
-    auto& lfoSyncMenu = lfo.addMenu (lfoSync, "Sync", "Off: the Rate knob sets the speed. A note length: one LFO cycle per note length, following the "
-                                                      "tempo (the DAW's, or 120 BPM in the standalone app).", true);
-    lfo.dimUnless (lfo.addKnob (lfoRate, "Rate"), lfoSyncMenu, SyncDivision::off);
-    lfo.addKnob (lfoDepth, "Depth");
+    auto& pitchEnv = addPanel (1, "Pitch Envelope");
+    pitchEnv.addMenu (pitchEnvTarget, "Target", "What the envelope moves. Osc 1+2: the pitch of the whole note. Osc 2: only Osc 2, which with Sync on gives "
+                                                "the classic sync sweep. FM: the FM knob (+48 st = all the way up).");
+    pitchEnv.addKnob (pitchEnvAttack, "Attack", "How long the envelope takes to reach Amount. Off: each note starts there.");
+    pitchEnv.addKnob (pitchEnvDecay, "Decay", "How long it then takes to fall back to the note.");
+    pitchEnv.addKnob (pitchEnvAmount, "Amount", "How far the envelope moves the pitch, in semitones, up or down. With Attack off each note starts there and "
+                                                "slides to its pitch: +24 with a short Decay gives an analog kick drum.");
 
-    // Row 3: the amp and pitch envelopes, and how notes are played
+    // Row 3: the amp envelope and the LFOs
     auto& ampEnv = addPanel (2, "Amp Envelope");
     ampEnv.addMenu (ampEnvCurve, "Curve", "Linear: straight lines. Analog: falls fast right after the peak and then slows, like an "
                                           "analog synth's envelope; plucks and basses sound snappier.");
@@ -196,22 +194,17 @@ void NorthlightEditor::createPanels()
     ampEnv.addKnob (release, "Release");
     ampEnv.addKnob (ampVelocity, "Velocity", "How much velocity sets the volume. At 0 % every note plays at full level.");
 
-    auto& pitchEnv = addPanel (2, "Pitch Envelope");
-    pitchEnv.addMenu (pitchEnvTarget, "Target", "What the envelope moves. Osc 1+2: the pitch of the whole note. Osc 2: only Osc 2, which with Sync on gives "
-                                                "the classic sync sweep. FM: the FM knob (+48 st = all the way up).");
-    pitchEnv.addKnob (pitchEnvAttack, "Attack", "How long the envelope takes to reach Amount. Off: each note starts there.");
-    pitchEnv.addKnob (pitchEnvDecay, "Decay", "How long it then takes to fall back to the note.");
-    pitchEnv.addKnob (pitchEnvAmount, "Amount", "How far the envelope moves the pitch, in semitones, up or down. With Attack off each note starts there and "
-                                                "slides to its pitch: +24 with a short Decay gives an analog kick drum.");
+    addLfoPanel ("LFO 1", { lfoShape,  lfoTarget,  lfoSync,  lfoRate,  lfoFadeIn,  lfoDepth,  lfoFree });
+    addLfoPanel ("LFO 2", { lfo2Shape, lfo2Target, lfo2Sync, lfo2Rate, lfo2FadeIn, lfo2Depth, lfo2Free });
 
-    auto& voice = addPanel (2, "Voice");
+    // Row 4: how notes are played, the effects in the order they run, then the master volume
+    auto& voice = addPanel (3, "Voice");
     voice.addMenu (voiceMode, "Mode", "Poly: chords. Mono: one note at a time. Legato: one note, and notes played "
                                       "while another key is held slide without a new attack");
     voice.addKnob (glide, "Glide");
     voice.addKnob (bendRange, "Bend", "Pitch wheel range, in semitones.");
     voice.addKnob (vibRate, "Vib Rate", "Speed of the vibrato the mod wheel adds.");
 
-    // Row 4: the effects in the order they run, then the master volume
     // Chorus Rate and Depth do nothing in the fixed chorus modes
     auto& chorus = addPanel (3, "Chorus");
     auto& chorusModeMenu = chorus.addMenu (chorusMode, "Mode", "Classic: the Rate and Depth knobs set the sweep. I, II and I+II: the fixed modes of a classic "
@@ -235,6 +228,23 @@ void NorthlightEditor::createPanels()
     reverb.addKnob (reverbMix, "Mix");
 
     addPanel (3, "Output").addKnob (gain, "Gain");
+}
+
+// Both LFO panels are the same
+void NorthlightEditor::addLfoPanel (const juce::String& title, const LfoIDs& ids)
+{
+    auto& lfo = addPanel (2, title);
+    lfo.addMenu (ids.shape, "Shape", "The LFO's movement. Random jumps to a new value each cycle, Smooth Rnd glides there.");
+    lfo.addMenu (ids.target, "Target", "What the LFO moves. Osc 2 Pitch moves only Osc 2: with its Sync on, that sweeps the tone. "
+                                       "FM moves the FM knob, Pan the sound from side to side. Two LFOs on the same target add up.");
+    auto& syncMenu = lfo.addMenu (ids.sync, "Sync", "Off: the Rate knob sets the speed. A note length: one LFO cycle per note length, following the "
+                                                    "tempo (the DAW's, or 120 BPM in the standalone app).", true);
+    lfo.dimUnless (lfo.addKnob (ids.rate, "Rate"), syncMenu, SyncDivision::off);   // Sync replaces the Rate knob
+    lfo.addKnob (ids.fadeIn, "Fade In", "How long the LFO takes to reach its Depth after a note starts, e.g. for vibrato that comes in late. "
+                                        "Off: the full Depth at once.");
+    lfo.addKnob (ids.depth, "Depth");
+    lfo.addTitleSwitch (ids.free, "Free", "Off: the LFO starts over with each note. On: it runs on by itself, and all notes move together. "
+                                          "With Sync on it then follows the DAW's beat.");
 }
 
 NorthlightEditor::~NorthlightEditor()

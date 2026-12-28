@@ -3,6 +3,19 @@
 #include "Parameters.h"
 
 //==============================================================================
+// One LFO's parameters, except its speed (see LfoClock)
+struct LfoParameters
+{
+    std::atomic<float>* shape;
+    std::atomic<float>* target;
+    std::atomic<float>* depth;
+    std::atomic<float>* freeRun;
+    std::atomic<float>* fadeIn;
+};
+
+inline constexpr int numLfos = 2;
+
+//==============================================================================
 // The parameters every voice reads, fetched once from the processor's AudioProcessorValueTreeState and shared by
 // all voices (the processor owns it). Each is the parameter's raw value: read it with load() on the audio thread.
 struct VoiceParameters
@@ -32,11 +45,16 @@ struct VoiceParameters
           filterDecay     (getRawParameter (state, ParamID::filterDecay)),
           filterSustain   (getRawParameter (state, ParamID::filterSustain)),
           filterRelease   (getRawParameter (state, ParamID::filterRelease)),
-          lfoShape        (getRawParameter (state, ParamID::lfoShape)),
-          lfoTarget       (getRawParameter (state, ParamID::lfoTarget)),
-          lfoRate         (getRawParameter (state, ParamID::lfoRate)),
-          lfoDepth        (getRawParameter (state, ParamID::lfoDepth)),
-          lfoSync         (getRawParameter (state, ParamID::lfoSync)),
+          lfos            {{ { getRawParameter (state, ParamID::lfoShape),
+                               getRawParameter (state, ParamID::lfoTarget),
+                               getRawParameter (state, ParamID::lfoDepth),
+                               getRawParameter (state, ParamID::lfoFree),
+                               getRawParameter (state, ParamID::lfoFadeIn) },
+                             { getRawParameter (state, ParamID::lfo2Shape),
+                               getRawParameter (state, ParamID::lfo2Target),
+                               getRawParameter (state, ParamID::lfo2Depth),
+                               getRawParameter (state, ParamID::lfo2Free),
+                               getRawParameter (state, ParamID::lfo2FadeIn) } }},
           bendRange       (getRawParameter (state, ParamID::bendRange)),
           vibRate         (getRawParameter (state, ParamID::vibRate)),
           glideTime       (getRawParameter (state, ParamID::glide)),
@@ -85,11 +103,7 @@ struct VoiceParameters
     std::atomic<float>* const filterDecay;
     std::atomic<float>* const filterSustain;
     std::atomic<float>* const filterRelease;
-    std::atomic<float>* const lfoShape;
-    std::atomic<float>* const lfoTarget;
-    std::atomic<float>* const lfoRate;
-    std::atomic<float>* const lfoDepth;
-    std::atomic<float>* const lfoSync;
+    const std::array<LfoParameters, numLfos> lfos;
     std::atomic<float>* const bendRange;
     std::atomic<float>* const vibRate;
     std::atomic<float>* const glideTime;

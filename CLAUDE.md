@@ -11,14 +11,15 @@ README.md has the user-facing guide and the file overview.
 - `Source/SwitchParameter.h`: on/off parameters; use it instead of `juce::AudioParameterBool`, which can report a value
   between off and on to the host after a project is loaded (pluginval fails on that, with some random seeds only).
 - `Source/PluginProcessor`: parameter layout and the audio entry point.
-- `Source/DSP/`: sound generation (`NorthlightSynthesiser`, `SynthVoice`, `Oscillator`, `Lfo`, `VoiceFilter` (drive into
+- `Source/DSP/`: sound generation (`NorthlightSynthesiser`, `SynthVoice`, `Oscillator`, `Lfo`, `LfoClock`, `VoiceFilter` (drive into
   two `Svf` stages, 12/24 dB), `Svf` (JUCE's TPT state-variable math, with coefficients shared between filters), `Envelope`, which is `juce::ADSR` for the
   Linear curve and `AnalogEnvelope` for the Analog one). A `SynthVoice` plays up to 8 unison copies (oscillators +
   filter each), plus one sub-oscillator (own filter, centred, never copied), into a stereo voice buffer; with one copy
   and Sub Mix 0 it's bit-identical to 1.2.0. Osc 2 can sync to, ring modulate and FM Osc 1: `SynthVoice::getOscillators()`
   (FM moves Osc 1's phase, never its pitch; with all three off the sound is bit-identical to 1.3.1). All voices read their parameters from one shared `VoiceParameters`
   (owned by the processor); the per-sample pitch/cutoff modulation is `getNextModulation()`. Voice Spread offsets are drawn
-  once from the voice's index (reproducible).
+  once from the voice's index (reproducible). The two LFOs (`numLfos`) run the same code; `NorthlightSynthesiser` owns an
+  `LfoClock` per LFO (speed, and the shared position for Free, locked to the song position with Sync).
   `NorthlightSynthesiser` (a `juce::Synthesiser`) does the voice modes: Poly is JUCE's own note handling;
   Mono/Legato use voice 0 with a note stack and pass a `SynthVoice::NoteStart` (continue/retrigger/glide)
   before `startVoice()`. Glide lives in the voice. Effects go in `DSP/Effects/` (`Chorus`, `Delay`, `Reverb`).
@@ -130,6 +131,8 @@ that links the same Northlight library as the plugin. Tests live in `Tests/`, on
   legato notes don't restart it, Attack, the targets Osc 2 and FM) and the LFO targets Osc 2 Pitch and FM.
 - `SyncTests.cpp`: Tempo sync (note lengths, LFO cycle and delay echo time at the host's tempo or 120 BPM without one,
   reported delay tail).
+- `LfoModTests.cpp`: LFO 2 (off by default, same as LFO 1, adding up), Fade In, Free (shared clock, song position with Sync),
+  the target Pan and the random shapes when following a clock.
 - `EnvelopeTests.cpp`: `AnalogEnvelope` (stage timing, Polysix-like curve, no jumps), `Envelope` (Linear = `juce::ADSR`
   sample for sample, a curve change waits for silence), and in the synth: Analog amp/filter curves and Key Track.
 - `UnisonTests.cpp`: Unison (one copy = mono and unaffected by Detune/Width, detune in cents, width, loudness,

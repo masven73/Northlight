@@ -56,6 +56,7 @@
     <ClInclude Include="Source\DSP\SynthVoice.h" />
     <ClInclude Include="Source\DSP\Oscillator.h" />
     <ClInclude Include="Source\DSP\Lfo.h" />
+    <ClInclude Include="Source\DSP\LfoClock.h" />
     <ClInclude Include="Source\DSP\AnalogEnvelope.h" />
     <ClInclude Include="Source\DSP\Envelope.h" />
     <ClInclude Include="Source\DSP\Svf.h" />

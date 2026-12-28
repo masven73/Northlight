@@ -5,10 +5,12 @@
 #include "DSP/SynthVoice.h"
 
 //==============================================================================
-// juce::Synthesiser plus two things the base class doesn't do:
+// juce::Synthesiser plus three things the base class doesn't do:
 //
 // The mod wheel position, shared by all voices. JUCE only forwards controller messages to
 // voices that are already playing, so a note started after the wheel moved would miss it.
+//
+// The LFOs' speeds and free-running positions (LfoClock), also shared by all voices.
 //
 // The voice modes (VoiceMode in Parameters.h):
 //   Poly   : JUCE's normal note handling over all voices.
@@ -26,14 +28,19 @@ public:
 
     const float& getModWheel() const noexcept { return modWheel; }
 
-    // The host's tempo in BPM, for voices with the LFO synced (set by the processor every block)
-    void setTempo (double bpm) noexcept       { tempo = bpm; }
-    const double& getTempo() const noexcept   { return tempo; }
+    // Called by the processor at the start of every block, with the host's tempo in BPM and, while it plays, the song
+    // position in quarter notes
+    void updateLfoClocks (double bpm, juce::Optional<double> songPosition) noexcept;
+    const SynthVoice::LfoClocks& getLfoClocks() const noexcept { return lfoClocks; }
 
     void noteOn (int midiChannel, int midiNoteNumber, float velocity) override;
     void noteOff (int midiChannel, int midiNoteNumber, float velocity, bool allowTailOff) override;
     void allNotesOff (int midiChannel, bool allowTailOff) override;
     void handleController (int midiChannel, int controllerNumber, int controllerValue) override;
+
+protected:
+    void renderVoices (juce::AudioBuffer<float>& output, int startSample, int numSamples) override;
+    using juce::Synthesiser::renderVoices;   // keeps the double-precision version visible (never used)
 
 private:
     struct HeldNote
@@ -55,7 +62,7 @@ private:
     int numHeldNotes = 0;
 
     float modWheel = 0.0f;   // 0..1
-    double tempo = SyncDivision::defaultTempo;
+    SynthVoice::LfoClocks lfoClocks;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (NorthlightSynthesiser)
 };

@@ -2,8 +2,26 @@
 #include "Parameters.h"
 
 NorthlightSynthesiser::NorthlightSynthesiser (juce::AudioProcessorValueTreeState& state)
-    : voiceMode (getRawParameter (state, ParamID::voiceMode))
+    : voiceMode (getRawParameter (state, ParamID::voiceMode)),
+      lfoClocks {{ { state, ParamID::lfoRate,  ParamID::lfoSync },
+                   { state, ParamID::lfo2Rate, ParamID::lfo2Sync } }}
 {
+}
+
+void NorthlightSynthesiser::updateLfoClocks (double bpm, juce::Optional<double> songPosition) noexcept
+{
+    for (auto& clock : lfoClocks)
+        clock.startBlock (getSampleRate(), bpm, songPosition);
+}
+
+// Called for each stretch between two MIDI events, also when no note plays: the clocks always run, and a note
+// starting inside the block finds them at its own time
+void NorthlightSynthesiser::renderVoices (juce::AudioBuffer<float>& output, int startSample, int numSamples)
+{
+    juce::Synthesiser::renderVoices (output, startSample, numSamples);
+
+    for (auto& clock : lfoClocks)
+        clock.advance (numSamples);
 }
 
 void NorthlightSynthesiser::noteOn (int midiChannel, int midiNoteNumber, float velocity)
