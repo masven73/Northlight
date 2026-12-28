@@ -18,6 +18,7 @@ public:
         testUserPresetRoundTrip (folder);
         testMenuOrder (folder);
         testPluginStateRoundTrip();
+        testStateAfterInBetweenValues();
         testUnlistedValuesReset();
         testCopyFromOldFolders (folder);
 
@@ -164,6 +165,35 @@ private:
 
         expectValuesEqual (getAllValues (restored), getAllValues (original));
         expectEquals (restored.presetManager.getCurrentPresetName(), juce::String ("Wobble Bass"));
+    }
+
+    void testStateAfterInBetweenValues()
+    {
+        beginTest ("Plugin state restores every parameter also when the host has sent values between two steps");
+
+        NorthlightProcessor processor;
+        juce::MemoryBlock state;
+        processor.getStateInformation (state);
+        const auto saved = getHostValues (processor);
+
+        // A host may send any number from 0 to 1, also to switches and menus
+        for (const auto sent : { 0.1f, 0.3f, 0.45f, 0.7f, 0.9f })
+        {
+            for (auto* param : processor.getParameters())
+                param->setValueNotifyingHost (sent);
+
+            processor.setStateInformation (state.getData(), (int) state.getSize());
+            expectValuesEqual (getHostValues (processor), saved);
+        }
+    }
+
+    // The values as the host sees them (0 to 1)
+    static std::vector<float> getHostValues (const NorthlightProcessor& processor)
+    {
+        std::vector<float> values;
+        for (const auto* param : processor.getParameters())
+            values.push_back (param->getValue());
+        return values;
     }
 
     void testUnlistedValuesReset()

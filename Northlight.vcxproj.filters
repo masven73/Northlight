@@ -25,6 +25,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Source\Parameters.h" />
+    <ClInclude Include="Source\SwitchParameter.h" />
     <ClCompile Include="Source\PluginProcessor.cpp" />
     <ClInclude Include="Source\PluginProcessor.h" />
     <ClCompile Include="Source\DSP\NorthlightSynthesiser.cpp"><Filter>DSP</Filter></ClCompile>

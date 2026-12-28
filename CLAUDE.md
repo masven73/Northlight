@@ -8,6 +8,8 @@ README.md has the user-facing guide and the file overview.
 
 - `Source/Parameters.h`: every parameter ID (`ParamID::`) and menu choice list (`Waveform`, `LfoShape`, `LfoTarget`).
   Always use these constants, never string literals or bare menu indices.
+- `Source/SwitchParameter.h`: on/off parameters; use it instead of `juce::AudioParameterBool`, which can report a value
+  between off and on to the host after a project is loaded (pluginval fails on that, with some random seeds only).
 - `Source/PluginProcessor`: parameter layout and the audio entry point.
 - `Source/DSP/`: sound generation (`NorthlightSynthesiser`, `SynthVoice`, `Oscillator`, `Lfo`, `VoiceFilter` (drive into
   two `Svf` stages, 12/24 dB), `Svf` (JUCE's TPT state-variable math, with coefficients shared between filters), `Envelope`, which is `juce::ADSR` for the

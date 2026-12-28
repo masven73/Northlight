@@ -1,4 +1,5 @@
 #include "PluginProcessor.h"
+#include "SwitchParameter.h"
 #include "GUI/PluginEditor.h"
 
 NorthlightProcessor::NorthlightProcessor()
@@ -310,7 +311,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout NorthlightProcessor::createP
     addPercent (ParamID::voiceSpread, 4, "Voice Spread", 0.0f);
 
     // Osc 2 with Osc 1: hard sync, ring modulation and FM (added in 1.4.0). Off by default.
-    layout.add (std::make_unique<AudioParameterBool> (ParameterID { ParamID::osc2Sync, 5 }, "Osc 2 Sync", false));
+    layout.add (std::make_unique<SwitchParameter> (ParameterID { ParamID::osc2Sync, 5 }, "Osc 2 Sync", false));
     addPercent (ParamID::osc2Ring, 5, "Osc 2 Ring", 0.0f);
     addPercent (ParamID::osc2Fm,   5, "Osc 2 FM",   0.0f);
 
