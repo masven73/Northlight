@@ -63,8 +63,6 @@ private:
     std::atomic<int>  pitchWheelValue { 8192 }, modWheelValue { 0 };
     std::atomic<bool> pitchWheelChanged { false }, modWheelChanged { false };
 
-    static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
-
     VoiceParameters voiceParameters { apvts };   // shared by all voices
     NorthlightSynthesiser synth;
     EffectChain effects { apvts };   // chorus, delay, reverb

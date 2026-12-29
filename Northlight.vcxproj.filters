@@ -26,6 +26,8 @@
   <ItemGroup>
     <ClInclude Include="Source\Parameters.h" />
     <ClInclude Include="Source\SwitchParameter.h" />
+    <ClCompile Include="Source\ParameterLayout.cpp" />
+    <ClInclude Include="Source\ParameterLayout.h" />
     <ClCompile Include="Source\PluginProcessor.cpp" />
     <ClInclude Include="Source\PluginProcessor.h" />
     <ClCompile Include="Source\DSP\NorthlightSynthesiser.cpp"><Filter>DSP</Filter></ClCompile>
@@ -39,6 +41,8 @@
     <ClInclude Include="Source\DSP\Envelope.h"><Filter>DSP</Filter></ClInclude>
     <ClInclude Include="Source\DSP\Svf.h"><Filter>DSP</Filter></ClInclude>
     <ClInclude Include="Source\DSP\VoiceFilter.h"><Filter>DSP</Filter></ClInclude>
+    <ClCompile Include="Source\DSP\VoiceModulation.cpp"><Filter>DSP</Filter></ClCompile>
+    <ClInclude Include="Source\DSP\VoiceModulation.h"><Filter>DSP</Filter></ClInclude>
     <ClInclude Include="Source\DSP\VoiceParameters.h"><Filter>DSP</Filter></ClInclude>
     <ClCompile Include="Source\DSP\Effects\Chorus.cpp"><Filter>DSP\Effects</Filter></ClCompile>
     <ClInclude Include="Source\DSP\Effects\Chorus.h"><Filter>DSP\Effects</Filter></ClInclude>

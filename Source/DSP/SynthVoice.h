@@ -2,10 +2,9 @@
 
 #include <juce_audio_utils/juce_audio_utils.h>
 #include "DSP/Oscillator.h"
-#include "DSP/Lfo.h"
-#include "DSP/LfoClock.h"
 #include "DSP/Envelope.h"
 #include "DSP/VoiceFilter.h"
+#include "DSP/VoiceModulation.h"
 #include "DSP/VoiceParameters.h"
 
 //==============================================================================
@@ -25,16 +24,16 @@ struct SynthSound : public juce::SynthesiserSound
 // The sub-oscillator is not copied by Unison: one per voice, in the centre, with its own drive and filter
 // (set like copy 0's), added to the copies' sum, so the low end stays solid with any Unison setting.
 // With Unison Voices at 1 there is one copy in the centre: the voice is mono, as before 1.3.0.
-// The two LFOs, filter envelope, key tracking, velocity, pitch wheel, vibrato, glide and pitch envelope modulate along the way.
+// The filter envelope, key tracking and velocity modulate along the way, and so does VoiceModulation: the two LFOs, pitch
+// wheel, vibrato, glide and pitch envelope.
 //
 // Voice Spread gives every voice (and every copy) small fixed offsets in pitch, cutoff and envelope times, drawn
 // once from the voice's index: like the slightly different voices of an analog synth, and the same on every run.
 class SynthVoice : public juce::SynthesiserVoice
 {
 public:
-    using LfoClocks = std::array<LfoClock, numLfos>;
-
-    SynthVoice (const VoiceParameters& parameters, const float& modWheelSource, const LfoClocks& lfoClockSource, int voiceIndex);
+    SynthVoice (const VoiceParameters& parameters, const float& modWheelSource,
+                const VoiceModulation::LfoClocks& lfoClockSource, int voiceIndex);
 
     static constexpr int maxUnison = 8;
 
@@ -56,13 +55,9 @@ public:
     void startNote (int midiNote, float velocity, juce::SynthesiserSound*, int currentPitchWheelPosition) override;
     void stopNote (float velocity, bool allowTailOff) override;
 
-    // MIDI pitch wheel: 0..16383, centre 8192. Stored as -1..+1, scaled by the bend range when rendering.
-    void pitchWheelMoved (int newPitchWheelValue) override
-    {
-        pitchWheel = juce::jlimit (-1.0f, 1.0f, (float) (newPitchWheelValue - 8192) / 8191.0f);
-    }
+    void pitchWheelMoved (int newPitchWheelValue) override { modulation.setPitchWheel (newPitchWheelValue); }
 
-    // The mod wheel is read from NorthlightSynthesiser instead (see above)
+    // The mod wheel is read from NorthlightSynthesiser instead (see VoiceModulation)
     void controllerMoved (int, int) override {}
 
     void renderNextBlock (juce::AudioBuffer<float>& output, int startSample, int numSamples) override;
@@ -72,51 +67,14 @@ private:
     void updateParameters();
     void renderDeclickOnly (juce::AudioBuffer<float>& output, int startSample, int numSamples);
     void addToOutput (juce::AudioBuffer<float>& output, int startSample, int numSamples);
-    void startGlide (int midiNote, bool allowGlide);
     float getCutoffTarget() const;
+    float getNextCutoff (const VoiceModulation::Sample&, float envOctaves);
     float getLevel (float velocity) const;
     void setUpUnison();
     void updateCopyOffsets (float detuneSemitones, float spread);
 
-    struct BlockLfo
-    {
-        double increment = 0.0;   // phase step per sample
-        double depth     = 0.0;
-        double fadeStep  = 1.0;   // Fade In: how much of Depth is added per sample
-        int    target    = LfoTarget::cutoff;
-    };
-
-    // Modulation settings that stay the same for a whole block (read from the parameters at its start)
-    struct BlockModulation
-    {
-        double sampleRate        = 44100.0;
-        double bendSemitones     = 0.0;   // pitch wheel times Bend Range
-        double vibratoIncrement  = 0.0;   // vibrato phase step per sample
-        float  envOctaves        = 0.0f;  // Filter Env Amount
-        std::array<BlockLfo, numLfos> lfos;
-        double pitchEnvSemitones = 0.0;   // Pitch Env Amount
-        double pitchEnvCoeff     = 0.0;   // pitch envelope fall per sample
-        double pitchEnvRise      = 1.0;   // pitch envelope rise per sample, during its Attack
-        int    pitchEnvTarget    = PitchEnvTarget::bothOscs;
-    };
-
-    // Where the modulation puts the voice for one sample
-    struct SampleModulation
-    {
-        double increment = 0.0;   // Osc 1 phase step (before each copy's own pitch offset)
-        float  cutoffHz  = 0.0f;  // filter cutoff (before each copy's Voice Spread offset)
-        double lfoWidth  = 0.0;   // pulse width offset from the LFOs
-        double lfoGain   = 1.0;   // level from the LFOs (tremolo)
-        double lfoPan    = 0.0;   // position from the LFOs: -1 left, 0 centre, +1 right
-        double osc2Shift = 1.0;   // Osc 2's extra frequency ratio, from the LFOs and pitch envelope
-        float  fm        = 0.0f;  // FM amount: the knob, moved by the LFOs and pitch envelope (0..1)
-    };
-
     struct Copy;
     float getOscillators (Copy&, double increment1, double increment2, double lfoWidth, float mix, float ring, float fm);
-
-    BlockModulation getBlockModulation();
-    SampleModulation getNextModulation (const BlockModulation&);   // advances the LFOs, glide, envelopes and vibrato
 
     static constexpr float maxVelocityOctaves  = 4.0f;   // Velocity at 100 %: the softest notes play 4 octaves darker
     static constexpr double keyTrackCentre     = 60.0;   // Key Track: middle C (C4) plays at the Cutoff knob's value
@@ -124,21 +82,9 @@ private:
     // Pulse width after LFO modulation, kept inside the knob's range
     static double clampWidth (double w) { return juce::jlimit (0.05, 0.95, w); }
 
-    // How far each LFO target moves with Depth at 100 %
-    static constexpr double maxLfoOctaves   = 4.0;    // cutoff
-    static constexpr double maxLfoSemitones = 12.0;   // pitch
-    static constexpr double maxLfoWidth     = 0.45;   // pulse width (0..1 of a cycle)
-    static constexpr double maxLfoFm        = 0.5;    // FM knob (0..1)
-
-    // Pitch envelope on FM: this many semitones of Amount move the FM knob all the way
-    static constexpr double pitchEnvSemitonesForFullFm = 48.0;
-
     // FM at 100 %: how far a sine on Osc 2 pushes Osc 1's phase, in cycles (one cycle = a modulation index of 6.3)
     static constexpr double maxFmCycles = 1.0;
     static constexpr double maxNoiseFm  = 0.25;   // the same for Noise, which is much rougher
-
-    // Vibrato depth with the mod wheel fully up: +/- half a semitone (50 cents)
-    static constexpr float maxVibratoSemitones = 0.5f;
 
     // Voice Spread at 100 %: the largest offsets a voice or copy can get
     static constexpr float maxSpreadSemitones = 0.15f;   // pitch, +/- 15 cents
@@ -146,8 +92,7 @@ private:
     static constexpr float maxSpreadEnvTime   = 0.25f;   // envelope times, +/- 25 %
 
     const VoiceParameters& params;   // shared by all voices, owned by the processor
-    const float& modWheel;   // owned by NorthlightSynthesiser
-    const LfoClocks& lfoClocks;   // the LFOs' speeds and free-running positions, owned by NorthlightSynthesiser
+    VoiceModulation modulation;      // LFOs, glide, pitch wheel, vibrato and pitch envelope
 
     // Unison copies: each has its own oscillators and filter. Copy 0 alone is the classic voice.
     struct Copy
@@ -180,9 +125,6 @@ private:
     juce::SmoothedValue<float> smoothedMix;
     bool   osc2Synced = false;                           // Osc 2 starts over with every cycle of Osc 1
     juce::SmoothedValue<float> smoothedRing;             // 0..1: Osc 2 fades into Osc 1 x Osc 2
-    juce::SmoothedValue<float> smoothedFm;               // 0..1: Osc 2 modulates Osc 1's frequency
-    float  fmLevel = -1.0f;                              // the FM amount after modulation, smoothed; -1: jump to the next one
-    float  fmCoeff = 1.0f;
     float  dcCoeff = 0.0f;                               // how fast dcLevel follows
 
     // Sub-oscillator: one per voice (not unisoned), follows Osc 1's pitch (and copy 0's Voice Spread offset)
@@ -204,31 +146,6 @@ private:
     float noteVelocity     = 1.0f;    // 0..1, for Velocity -> cutoff (a legato note keeps its phrase's velocity)
     juce::SmoothedValue<float> smoothedDrive;
     juce::SmoothedValue<float> smoothedKeyTrack;         // 0..1: how much the cutoff follows the note
-
-    // Modulation
-    struct VoiceLfo
-    {
-        Lfo    lfo;
-        double fade      = 1.0;   // Fade In: 0..1, how much of Depth this note has reached
-        double fadeLevel = 1.0;   // the same, smoothed: a Mono note that starts the fade again doesn't click
-    };
-
-    std::array<VoiceLfo, numLfos> lfos {{ { Lfo { 0 } }, { Lfo { 1 } } }};
-    double lfoFadeCoeff = 1.0;
-    juce::SmoothedValue<float> vibratoDepth;
-    double vibratoPhase = 0.0;
-    float  pitchWheel   = 0.0f;   // -1..+1
-
-    // Pitch as a MIDI note number with fractions, so a glide is a straight line in semitones.
-    // Kept after the note ends: the voice's next note glides from here.
-    double currentNote      = -1.0;   // -1: never played yet (nothing to glide from)
-    double targetNote       = 69.0;
-    double glideStep        = 0.0;    // semitones per sample
-    int    glideSamplesLeft = 0;
-
-    // Pitch envelope: rises to 1 during its Attack (or starts there), then falls towards 0. Times Amount.
-    double pitchEnvLevel  = 0.0;
-    bool   pitchEnvRising = false;
 
     NoteStart nextStart;
     juce::SmoothedValue<float> smoothedLevel;   // note velocity; smoothed for Mono notes that change it mid-sound

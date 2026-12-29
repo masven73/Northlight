@@ -31,7 +31,7 @@ public:
     // Called by the processor at the start of every block, with the host's tempo in BPM and, while it plays, the song
     // position in quarter notes
     void updateLfoClocks (double bpm, juce::Optional<double> songPosition) noexcept;
-    const SynthVoice::LfoClocks& getLfoClocks() const noexcept { return lfoClocks; }
+    const VoiceModulation::LfoClocks& getLfoClocks() const noexcept { return lfoClocks; }
 
     void noteOn (int midiChannel, int midiNoteNumber, float velocity) override;
     void noteOff (int midiChannel, int midiNoteNumber, float velocity, bool allowTailOff) override;
@@ -62,7 +62,7 @@ private:
     int numHeldNotes = 0;
 
     float modWheel = 0.0f;   // 0..1
-    SynthVoice::LfoClocks lfoClocks;
+    VoiceModulation::LfoClocks lfoClocks;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (NorthlightSynthesiser)
 };

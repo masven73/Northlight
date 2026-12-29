@@ -325,10 +325,11 @@ A Visual Studio 2026 solution for Windows, and a CMake build for Linux and macOS
   them to that release
 - `Source/`: the synth code
   - `Parameters.h`: every parameter ID and menu choice list, shared by all the other files
-  - `PluginProcessor`: defines the parameters and runs the synth
+  - `ParameterLayout`: defines the parameters (range, default and how values are shown)
+  - `PluginProcessor`: runs the synth
   - `DSP/`: the sound. `NorthlightSynthesiser` hands notes to the voices (Poly, Mono, Legato);
-    `SynthVoice` is one playing note (oscillators, filter, envelopes, modulation, glide),
-    built from `Oscillator.h`, `Lfo.h` (`LfoClock.h` when it runs free), `VoiceFilter.h` (drive and the filter, made of `Svf.h` stages) and `Envelope.h`
+    `SynthVoice` is one playing note (oscillators, filter, envelopes),
+    built from `Oscillator.h`, `VoiceModulation` (the LFOs, glide, vibrato and pitch envelope; uses `Lfo.h` and `LfoClock.h`), `VoiceFilter.h` (drive and the filter, made of `Svf.h` stages) and `Envelope.h`
     (Linear or `AnalogEnvelope.h` curves); with Unison it plays several copies of its oscillators and filter.
     `VoiceParameters.h` holds the parameters all voices read. `Effects/` has the effects after the synth (`Chorus`, `Delay`,
     `Reverb`) and `EffectChain`, which runs them in order and reads their parameters

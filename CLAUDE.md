@@ -10,19 +10,22 @@ README.md has the user-facing guide and the file overview.
   Always use these constants, never string literals or bare menu indices.
 - `Source/SwitchParameter.h`: on/off parameters; use it instead of `juce::AudioParameterBool`, which can report a value
   between off and on to the host after a project is loaded (pluginval fails on that, with some random seeds only).
-- `Source/PluginProcessor`: parameter layout and the audio entry point.
-- `Source/DSP/`: sound generation (`NorthlightSynthesiser`, `SynthVoice`, `Oscillator`, `Lfo`, `LfoClock`, `VoiceFilter` (drive into
+- `Source/ParameterLayout`: `createParameterLayout()`, every parameter's range, default and value text, in one function per
+  section, grouped by release. The order is fixed (hosts may go by position): new ones go at the end.
+- `Source/PluginProcessor`: the audio entry point.
+- `Source/DSP/`: sound generation (`NorthlightSynthesiser`, `SynthVoice`, `VoiceModulation`, `Oscillator`, `Lfo`, `LfoClock`, `VoiceFilter` (drive into
   two `Svf` stages, 12/24 dB), `Svf` (JUCE's TPT state-variable math, with coefficients shared between filters), `Envelope`, which is `juce::ADSR` for the
   Linear curve and `AnalogEnvelope` for the Analog one). A `SynthVoice` plays up to 8 unison copies (oscillators +
   filter each), plus one sub-oscillator (own filter, centred, never copied), into a stereo voice buffer; with one copy
   and Sub Mix 0 it's bit-identical to 1.2.0. Osc 2 can sync to, ring modulate and FM Osc 1: `SynthVoice::getOscillators()`
   (FM moves Osc 1's phase, never its pitch; with all three off the sound is bit-identical to 1.3.1). All voices read their parameters from one shared `VoiceParameters`
-  (owned by the processor); the per-sample pitch/cutoff modulation is `getNextModulation()`. Voice Spread offsets are drawn
+  (owned by the processor). `VoiceModulation` (one per voice) is what moves a note: both LFOs and their targets, glide, pitch wheel,
+  vibrato and pitch envelope; `getNextSample()` gives the result per sample. The filter envelope and Key Track are added in `SynthVoice::getNextCutoff()`. Voice Spread offsets are drawn
   once from the voice's index (reproducible). The two LFOs (`numLfos`) run the same code; `NorthlightSynthesiser` owns an
   `LfoClock` per LFO (speed, and the shared position for Free, locked to the song position with Sync).
   `NorthlightSynthesiser` (a `juce::Synthesiser`) does the voice modes: Poly is JUCE's own note handling;
   Mono/Legato use voice 0 with a note stack and pass a `SynthVoice::NoteStart` (continue/retrigger/glide)
-  before `startVoice()`. Glide lives in the voice. Effects go in `DSP/Effects/` (`Chorus`, `Delay`, `Reverb`).
+  before `startVoice()`. Glide lives in `VoiceModulation`. Effects go in `DSP/Effects/` (`Chorus`, `Delay`, `Reverb`).
   `EffectChain` owns them, reads their parameters, runs them in order (chorus → delay → reverb) from `processBlock`
   after the synth and before Gain, and sums their tails for `getTailLengthSeconds()`. A new effect is added there.
 - `Source/GUI/`: the editor and its components (`Panel`, `PresetBar`, `Knob`, `Menu`, `Switch`, `Wheel`, `DarkLookAndFeel`).
@@ -78,7 +81,7 @@ braces on their own line, `JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR` in clas
 ## Adding a parameter
 
 1. `ParamID` constant in `Parameters.h` (plus an enum + names if it's a menu).
-2. Add it to `createParameterLayout()` in `PluginProcessor.cpp`.
+2. Add it to `ParameterLayout.cpp`, in a function under the coming release (at the end of the list).
 3. Read it where it's used: fetch its pointer once with `getRawParameter (state, ParamID::...)` (in `Parameters.h`),
    e.g. in `VoiceParameters` (for the voice) or the `EffectChain` constructor.
 4. Add its control to its panel in `PluginEditor::createPanels()` and update the README's section for that panel.
