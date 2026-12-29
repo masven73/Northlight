@@ -102,9 +102,13 @@ CMake build (Linux, macOS; also works on Windows, output in `build/`, not in git
 - On Windows: `cmake -B build` then `cmake --build build --config Debug` (cmake.exe is in
   `C:\Program Files\Microsoft Visual Studio\18\Community\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\`).
   In Git Bash, set `MSYS_NO_PATHCONV=1` before passing `/v:minimal` style MSBuild options after `--`.
-- `.github/workflows/build.yml` builds and runs the tests with CMake on Linux, macOS and Windows on each push.
+- `.github/workflows/build.yml` builds and runs the tests with CMake on Linux and Windows on each push to main, and on
+  macOS too for release tags, pull requests and runs started by hand (GitHub often has no free macOS machine, and then
+  reports the run as failed: rerun it with `gh run rerun <id> --failed`).
   After a push, check that run (`gh run list`, `gh run view --log-failed`): it is the only check of the
   Linux and macOS builds, since they can't be built on this PC.
+  Before tagging a release, run it by hand on main (`gh workflow run build.yml --ref main`) and wait until macOS passes.
+  macOS uses Apple Silicon machines: the Intel ones (`macos-15-intel`) are too slow for the CPU test (tried 2026-12-29).
 - `JUCE/` is JUCE 9.0.6 as released, minus `examples/`, `docs/`, the top-level text files except LICENSE.md, and `extras/` other than `extras/Build`
   (which JUCE's CMake needs). Don't edit files in it; to update JUCE, replace those folders from the new release.
 
@@ -168,7 +172,7 @@ Exit code 0 and "SUCCESS" at the end means it passed; the reports land in `bin\p
 Takes about 15 s. The "Skipping vst3 validator" note is expected (Steinberg's separate validator isn't installed).
 pluginval (https://github.com/Tracktion/pluginval/releases, Windows zip) is at `%USERPROFILE%\Tools\pluginval.exe`,
 outside the repo. If it's missing, ask the user to install it rather than downloading it.
-The GitHub build also runs pluginval (v1.0.4, same strictness) on the VST3 on all three systems and the AU on
+The GitHub build also runs pluginval (v1.0.4, same strictness) on the VST3 on every system it builds, and the AU on
 macOS; the local run is still the check before pushing.
 
 ## Working with the user
