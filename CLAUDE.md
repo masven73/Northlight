@@ -61,8 +61,8 @@ braces on their own line, `JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR` in clas
   New choices go at the end of their list, in the enum and the names list.
 - New parameters should default to "off" (e.g. depth/mix 0) so existing presets sound unchanged.
 - Version hints follow the releases: parameters in 1.0.0 (tag `v1.0.0`) have hint 1, those added in
-  1.1.0 (tag `v1.1.0`) hint 2, in 1.2.0 hint 3, in 1.3.0 hint 4 (1.3.1 added none). Parameters added after 1.3.1 get hint 5 in
-  `ParameterID { id, 5 }` (6 after the next release, and so on); existing ones keep their hint. Hosts use it to keep automation stable.
+  1.1.0 (tag `v1.1.0`) hint 2, in 1.2.0 hint 3, in 1.3.0 hint 4 (1.3.1 added none), in 1.4.0 hint 5. Parameters added after 1.4.0 get hint 6 in
+  `ParameterID { id, 6 }` (7 after the next release, and so on); existing ones keep their hint. Hosts use it to keep automation stable.
 - Version number: `JucePlugin_Version`, `JucePlugin_VersionString` and `JucePlugin_VersionCode`
   (0xMMmmpp) in `Northlight.props`. Bump all three, and tag the commit `vX.Y.Z`, when the user makes a release.
   Pushing the tag makes the workflow create a draft GitHub release with the Windows, Linux and macOS zips;

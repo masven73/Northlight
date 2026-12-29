@@ -24,6 +24,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout NorthlightProcessor::createP
     jassert (Waveform::names.size()  == Waveform::count);
     jassert (LfoShape::names.size()  == LfoShape::count);
     jassert (LfoTarget::names.size() == LfoTarget::count);
+    jassert (PitchEnvTarget::names.size() == PitchEnvTarget::count);
     jassert (SyncDivision::names.size() == SyncDivision::count);
     jassert (DelayMode::names.size() == DelayMode::count);
     jassert (VoiceMode::names.size() == VoiceMode::count);

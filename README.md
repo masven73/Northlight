@@ -7,7 +7,7 @@ A polyphonic synth (16 voices, or mono/legato with glide) for Windows, macOS and
 sub-oscillator, unison up to 8 copies per note, a low-, high- or band-pass filter with drive and its own
 envelope, two LFOs, chorus, delay and reverb, presets, and a dark UI with an on-screen keyboard and pitch/mod wheels.
 
-![Northlight 1.3.1 with the 80s Brass preset](docs/screenshot.png)
+![Northlight 1.4.0 with the Sync Sweep Pad preset](docs/screenshot.png)
 
 ## Download
 Ready-built versions are on the [Releases page](https://github.com/masven73/Northlight/releases).
@@ -425,6 +425,20 @@ Release builds link the C++ runtime in (`/MT`, set in `Northlight.props`), so th
 Windows PC without the Visual C++ Redistributable. Debug builds still use the runtime DLLs.
 
 ## Version history
+
+**1.4.0**
+- Osc 2: hard sync (the Sync switch), ring modulation (Ring) and FM, for sync leads, bells, electric pianos and growls.
+- LFO 2, with the same controls as LFO 1. Both get Free (the LFO runs on by itself instead of restarting with each note,
+  and with Sync on it follows the song's beat) and Fade In (for vibrato that comes in late).
+- LFO: new targets Osc 2 Pitch, FM and Pan, and the new shape Smooth Rnd. Automation of the Target and Shape menus may
+  need checking in older projects, since the menus got longer.
+- Pitch Envelope: a Target (both oscillators, only Osc 2 for sync sweeps, or FM) and an Attack.
+- 11 new presets: Sync Lead, Sync Bass, Ring Bells, FM E-Piano, FM Growl Bass, Metal Gong, Late Vibrato Lead,
+  Auto-Pan E-Piano, Drifting Pad, Sync Sweep Pad and Trance Gate. In a DAW they come after the older presets, so every
+  program number stays the same.
+- Jump Brass has a new sound: a brassier attack, and chords that keep their level while held. Projects that use it keep
+  the old sound.
+- New layout: the LFOs side by side, Pitch Envelope next to Filter Envelope, and Voice first in the bottom row.
 
 **1.3.1**
 - 32 presets modified by [Lukas Lundh](https://www.lukaslundh.com/), in a new submenu of the preset menu: Lukas Lundh Presets.
