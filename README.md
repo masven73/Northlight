@@ -47,7 +47,7 @@ To check that a download is complete and unchanged, compare it with `SHA256SUMS.
 or `Get-FileHash <file>.zip` in PowerShell (Windows) and compare the number with the file's line.
 
 ## Controls
-The window has four rows of panels, in the order the sound flows: the sound sources (Osc 1, Sub, Osc 2, Unison),
+The window has four rows of panels, in the order the sound flows: the sound sources (Osc 1, Sub + Noise, Osc 2, Unison),
 the filter and the envelopes that move it and the pitch (Filter, Filter Envelope, Pitch Envelope), the volume's envelope
 and the LFOs (Amp Envelope, LFO 1, LFO 2), and how notes are played, the effects and the master volume (Voice, Chorus,
 Delay, Reverb, Output).
@@ -60,7 +60,7 @@ The effects run in that order after the synth: chorus → delay → reverb → G
   Saw, Square, Triangle and Pulse are anti-aliased.
 - **PW**: pulse width, 5–95 %. Only active when the waveform is Pulse.
 
-### Sub
+### Sub + Noise
 The sub-oscillator plays under Osc 1, like the sub-octave on classic analog synths: a solid low end for basses
 without giving up Osc 2. It follows Osc 1's pitch (glide, bends, vibrato, LFO and pitch envelope), runs through the
 filter, starts every note at the same point in its cycle, and is never copied by Unison: there is one per note, in the
@@ -68,6 +68,10 @@ centre, so the low end stays solid however many copies play.
 - **Wave**: Square or Sine.
 - **Octave**: −1 or −2 octaves below Osc 1.
 - **Mix**: the sub's level, added to Osc 1 and Osc 2. 0 % = off (the default), 100 % = as loud as Osc 1.
+- **Noise**: noise added to the oscillators, so you don't have to use one of them for it. 0 % = off (the default),
+  100 % = as loud as Osc 1 with the Noise waveform. It goes through the filter and the amp envelope with the rest of the sound: a few percent
+  give breath to a flute or air to a pad, more makes the tick of a pluck or the rattle of a snare. A nearly closed filter
+  hides it. One noise per note, in the centre, also with Unison.
 
 ### Osc 2
 Mixed in with Osc 1. It is silent until you turn up Mix.
@@ -275,27 +279,29 @@ The menu in the header lists the factory presets, one submenu per category, and 
 presets are kept.
 
 Some things to try:
-- **Arpeggiator presets:** hold a chord on Juno Arp, Night Drive Arp, Falling Stars and Acid Arp (three notes low on the keyboard),
-  or a single key on Octave Bass Arp. Switch Hold on to have both hands free for the knobs.
+- **Arpeggiator presets:** hold a chord on Juno Arp, Night Drive Arp, Falling Stars and Acid Arp (three notes low on the keyboard).
+  Switch Hold on to have both hands free for the knobs.
 - **Drift presets:** hold long notes on Two Saw Lead and chords on Worn Poly and Faded Tape Pad, then turn Drift down to hear what it does.
-- **Legato presets** (Acid Bass, Rubber Bass, Wobble Bass, Supersaw Lead, Vocal Lead, Whistle, Flute,
-  Breathy Flute, Gimme Lead, Minimoog Lead, Portamento Lead, Moog Bass, Moog Bass 2): play overlapping notes to hear them slide
+- **Legato presets** (Acid Bass, Rubber Bass, Supersaw Lead, Vocal Lead, Whistle, Flute,
+  Gimme Lead, Minimoog Lead, Portamento Lead, Moog Bass, Moog Bass 2): play overlapping notes to hear them slide
   (Flute and Gimme Lead change note without a glide; Portamento Lead has the longest glide).
 - **Mono presets** (Fat Bass, Reese Bass, Picked Bass, Bright Lead, Screamer Lead, Chip Lead,
   Popcorn Lead, Jive Bass, Everything Bass, Sweet Dreams Bass, Freeway Bass,
   Take On Me Lead, Dancing Lead, SH-101 Bass, Resonant Bass, Funky Bass, Synth Pop Bass,
-  SH-101 Lead, Soft Lead, Axel F Bass, Axel F Lead, Fat Line Bass, Fat Line Bass 2, Classic Lead): one note at a time, like a classic monosynth.
+  SH-101 Lead, Soft Lead, Axel F Bass, Axel F Lead, Fat Line Bass, Fat Line Bass 2, Supersaw Bass,
+  Classic Lead): one note at a time, like a classic monosynth.
 - **Velocity:** play harder for a brighter sound on Plucky Bass, Acid Bass, Fat Bass, Rubber Bass, Picked Bass,
-  Synth Brass, Vocal Lead, E-Piano, Clav, Bright Pluck, Moog Bass, SH-101 Bass, Funky Bass, Brass Stab and
-  Synth Pluck.
-- **Filter types:** Airy Pad uses the high-pass filter; Vocal Lead and Choir Pad the band-pass filter.
+  Synth Brass, Vocal Lead, E-Piano, Reed E-Piano, Clav, Wah Clav, Bright Pluck, Moog Bass, SH-101 Bass, Funky Bass,
+  Brass Stab, Supersaw Bass and Synth Pluck.
+- **Filter types:** Analog Snare uses the high-pass filter; Vocal Lead and Wah Clav the band-pass filter.
+- **Clav and Wah Clav:** short, detached notes with soft ghost notes in between, for the funk.
 - **Hold the keys** on Sweep Pad (the filter opens over several seconds) and Ocean Waves (the waves come and go).
 - **Echo Pluck:** play a few short notes and let the ping-pong echo make the pattern.
 - **Popcorn Lead:** short, detached notes around C5 and above, for the bouncy 70s melody it's named after.
 - **Jump Brass:** big chords in the middle of the keyboard, held for a beat or two, for the sound of the 80s rock anthem.
 - **Africa Brass:** the softer side of 80s synth brass: hold chords and hear the filter swell open, then slowly close.
 - **Song-inspired presets:** Popcorn Lead, Africa Brass, Take On Me Lead, Dancing Lead, Gimme Lead,
-  Jive Bass, Everything Bass, Sweet Dreams Bass, Freeway Bass, True Pad, Axel F Lead,
+  Jive Bass, Everything Bass, Sweet Dreams Bass, Freeway Bass, Axel F Lead,
   Turquoise Keys and Respect Keys follow Syntorial's preset recipes for classic songs
   (with a detuned Osc 2 or the chorus where a recipe uses unison).
 - **Forever Pad:** warm 80s chords in the style of Alphaville's "Forever Young". Play triads or add sevenths and
@@ -310,7 +316,7 @@ Some things to try:
 - **Tempo-synced presets:** the echoes of SH-101 Lead, Portamento Lead, Dream Pad, Space Pad, Synth Pluck,
   Sci-Fi Sweep, Axel F Lead, Classic Lead (all three), Echo Pluck Bell, Downsweep 2, Pulsing Saws, Sync Lead,
   Late Vibrato Lead and Trance Gate, the filter sweep of Evolving Pad, the pulse width of Axel F Lead,
-  the tremolo of Tremolo Strings, the chopping of Trance Gate and the pulsing of Pulsing Saws follow the DAW's tempo.
+  the chopping of Trance Gate and the pulsing of Pulsing Saws follow the DAW's tempo.
 - **80s Brass 1–6:** a family of swelling and punchy brass sounds; hold chords. The "No FX" versions are dry,
   for adding your own effects.
 - **Rising Sweep:** hold a key for about five seconds: the pitch climbs an octave as the filter opens.

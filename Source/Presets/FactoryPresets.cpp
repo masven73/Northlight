@@ -18,43 +18,51 @@ const std::vector<FactoryPreset>& getFactoryPresets()
     {
         { "Init", Cat::init, {} },
 
-        // Second saw slightly detuned: thicker pluck. Velocity on the filter: play harder for more snap.
-        { "Plucky Bass", Cat::bass,  { { wave, Waveform::saw }, { osc2Wave, Waveform::saw }, { osc2Detune, 6.0f }, { osc2Mix, 0.35f },
-                                       { attack, 0.002f }, { decay, 0.4f }, { sustain, 0.6f }, { release, 0.08f },
-                                       { cutoff, 250.0f }, { resonance, 1.8f }, { filterEnvAmount, 4.0f },
-                                       { filterAttack, 0.001f }, { filterDecay, 0.36f }, { filterSustain, 0.0f }, { filterRelease, 0.2f },
-                                       { filterVelocity, 0.5f },
-                                       { filterEnvCurve, EnvCurve::analog }, { gain, -14.0f } } },
+        // Two saws in three unison copies over a sine sub: a thick pluck. Velocity on the filter: play harder for more snap.
+        { "Plucky Bass", Cat::bass,     { { osc2Detune, 6.0f }, { osc2Mix, 0.25f },
+                                          { subWave, SubWave::sine }, { subMix, 0.3f },
+                                          { unisonVoices, 3.0f }, { unisonDetune, 6.0f }, { unisonWidth, 0.4f }, { unisonPhase, UnisonPhase::syncedStart },
+                                          { ampEnvCurve, EnvCurve::analog }, { attack, 0.002f }, { decay, 0.7f }, { sustain, 0.5f }, { release, 0.1f },
+                                          { cutoff, 620.0f }, { filterSlope, FilterSlope::db24 }, { resonance, 2.0f }, { filterDrive, 0.45f }, { filterKeyTrack, 0.5f }, { filterVelocity, 0.5f }, { filterEnvAmount, 4.0f },
+                                          { filterEnvCurve, EnvCurve::analog }, { filterAttack, 0.001f }, { filterDecay, 0.32f }, { filterSustain, 0.08f }, { filterRelease, 0.2f },
+                                          { gain, -18.2f } } },
 
-        // Deliberately one saw, like the classic acid bass line synth. Legato with a short glide:
-        // overlapping notes slide without a new filter sweep, separate notes pluck.
-        // Some drive for the squelch, and velocity on the filter as an accent: hard notes bite.
-        { "Acid Bass",   Cat::bass,  { { wave, Waveform::saw },
-                                       { attack, 0.002f }, { decay, 0.3f }, { sustain, 0.7f }, { release, 0.06f },
-                                       { cutoff, 180.0f }, { resonance, 3.8f }, { filterEnvAmount, 4.5f },
-                                       { filterAttack, 0.001f }, { filterDecay, 0.3f }, { filterSustain, 0.0f }, { filterRelease, 0.1f },
-                                       { filterDrive, 0.35f }, { filterVelocity, 0.4f },
-                                       { voiceMode, VoiceMode::legato }, { glide, 0.06f },
-                                       { gain, -18.0f } } },   // high resonance peaks loud
+        // The classic acid bass line, fatter: a saw with a little square in three unison copies over a sine sub. The resonant
+        // filter glides down with a squelch (12 dB and a Linear curve, so the peak is heard on its way through the treble).
+        // Legato with a glide: overlapping notes slide without a new sweep. Velocity is the accent: hard notes bite.
+        { "Acid Bass", Cat::bass,       { { osc2Wave, Waveform::square }, { osc2Detune, 5.0f }, { osc2Mix, 0.2f },
+                                          { subWave, SubWave::sine }, { subMix, 0.25f },
+                                          { unisonVoices, 3.0f }, { unisonDetune, 3.5f }, { unisonWidth, 0.25f }, { unisonPhase, UnisonPhase::syncedStart }, { voiceDrift, 0.15f },
+                                          { voiceMode, VoiceMode::legato }, { glide, 0.06f },
+                                          { ampEnvCurve, EnvCurve::analog }, { attack, 0.002f }, { decay, 0.3f }, { sustain, 0.7f }, { release, 0.06f },
+                                          { cutoff, 300.0f }, { resonance, 4.8f }, { filterDrive, 0.4f }, { filterKeyTrack, 0.4f }, { filterVelocity, 0.4f }, { filterEnvAmount, 4.9f },
+                                          { filterAttack, 0.001f }, { filterDecay, 0.32f }, { filterSustain, 0.03f }, { filterRelease, 0.1f },
+                                          { gain, -18.3f } } },
 
-        // Sine + a quiet triangle an octave up, so the bass is audible on small speakers too. Mono, so low notes
-        // don't pile up; a little drive behind a low cutoff adds soft harmonics around the round sine core.
-        { "Sub Bass",    Cat::bass,  { { wave, Waveform::sine }, { osc2Wave, Waveform::triangle }, { osc2Octave, 1.0f }, { osc2Detune, 0.0f }, { osc2Mix, 0.2f },
-                                       { voiceMode, VoiceMode::mono },
-                                       { ampEnvCurve, EnvCurve::analog }, { attack, 0.005f }, { decay, 0.2f }, { sustain, 1.0f }, { release, 0.12f },
-                                       { cutoff, 900.0f }, { resonance, 0.707f }, { filterDrive, 0.25f },
-                                       { gain, -15.0f } } },
+        // Three unison copies of a triangle and a saw, slightly detuned and spread, over a sine sub an octave down that stays in
+        // the centre. A dark, driven filter that closes a little after each note starts. The copies start in phase, for a solid
+        // start, and Key Track keeps low and high notes equally full. Mono, so low notes don't pile up.
+        { "Sub Bass", Cat::bass,        { { wave, Waveform::triangle }, { osc2Detune, 0.0f }, { osc2Mix, 0.4f },
+                                          { subWave, SubWave::sine }, { subMix, 0.4f },
+                                          { unisonVoices, 3.0f }, { unisonDetune, 4.0f }, { unisonWidth, 0.35f }, { unisonPhase, UnisonPhase::syncedStart },
+                                          { voiceMode, VoiceMode::mono },
+                                          { ampEnvCurve, EnvCurve::analog }, { attack, 0.003f }, { decay, 0.9f }, { release, 0.12f },
+                                          { cutoff, 700.0f }, { filterSlope, FilterSlope::db24 }, { filterDrive, 0.6f }, { filterKeyTrack, 1.0f }, { filterEnvAmount, 1.3f },
+                                          { filterEnvCurve, EnvCurve::analog }, { filterAttack, 0.002f }, { filterRelease, 0.12f },
+                                          { gain, -13.6f } } },
 
-        // Two detuned saws, and a very slow LFO that keeps the filter gently moving. Slow, deep chorus for width. A large, soft reverb.
+        // Two detuned saws over a soft sine sub, and a very slow LFO that keeps the filter gently moving. A little drive and
+        // drift for warmth, a slow, deep chorus for width. A large, dark reverb.
         { "Soft Pad",    Cat::pad,   { { wave, Waveform::saw }, { osc2Wave, Waveform::saw }, { osc2Detune, 8.0f }, { osc2Mix, 0.5f },
-                                       { attack, 0.8f }, { decay, 1.0f }, { sustain, 0.8f }, { release, 1.5f },
-                                       { cutoff, 600.0f }, { resonance, 0.9f }, { filterEnvAmount, 2.0f },
-                                       { filterAttack, 1.5f }, { filterDecay, 2.0f }, { filterSustain, 0.5f }, { filterRelease, 1.5f },
+                                       { subWave, SubWave::sine }, { subMix, 0.25f },
+                                       { ampEnvCurve, EnvCurve::analog }, { attack, 0.8f }, { decay, 1.0f }, { sustain, 0.8f }, { release, 1.5f },
+                                       { cutoff, 700.0f }, { filterSlope, FilterSlope::db24 }, { resonance, 0.9f }, { filterDrive, 0.25f }, { filterKeyTrack, 0.4f }, { filterEnvAmount, 1.8f },
+                                       { filterEnvCurve, EnvCurve::analog }, { filterAttack, 1.5f }, { filterDecay, 2.0f }, { filterSustain, 0.5f }, { filterRelease, 1.5f },
                                        { lfoShape, LfoShape::sine }, { lfoTarget, LfoTarget::cutoff }, { lfoRate, 0.25f }, { lfoDepth, 0.15f },
-                                       { chorusRate, 0.4f }, { chorusDepth, 0.7f }, { chorusMix, 0.5f },
-                                       { reverbSize, 0.8f }, { reverbDamping, 0.5f }, { reverbMix, 0.43f },
-                                       { voiceSpread, 0.3f },
-                                       { vibRate, 4.5f }, { gain, -14.0f } } },
+                                       { chorusRate, 0.4f }, { chorusDepth, 0.7f }, { chorusMix, 0.4f },
+                                       { reverbSize, 0.8f }, { reverbDamping, 0.6f }, { reverbMix, 0.38f },
+                                       { voiceSpread, 0.3f }, { voiceDrift, 0.2f },
+                                       { vibRate, 4.5f }, { gain, -18.5f } } },
 
         // Square with a quiet saw an octave up for extra bite; a dotted-eighth ping-pong echo (375 ms = 120 BPM).
         // Mono with a quick glide between every note, like a classic monosynth lead. A little drive for grit.
@@ -74,10 +82,9 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                        { cutoff, 4000.0f }, { resonance, 2.5f }, { filterEnvAmount, -3.0f },
                                        { filterAttack, 0.001f }, { filterDecay, 1.5f }, { filterSustain, 0.0f }, { filterRelease, 0.4f } } },
 
-        // Triangle on its own: soft and hollow. Push the mod wheel up for vibrato. Played in a small hall.
+        // A soft, hollow triangle with a little noise as breath. Push the mod wheel up for vibrato. Played in a small hall.
         // Legato, like a real flute: overlapping notes are slurred (no new attack).
-        // (Breathy Flute further down is the two-oscillator version.)
-        { "Flute",       Cat::lead,  { { wave, Waveform::triangle },
+        { "Flute",       Cat::lead,  { { wave, Waveform::triangle }, { noiseMix, 0.025f },
                                        { attack, 0.08f }, { decay, 0.3f }, { sustain, 0.85f }, { release, 0.25f },
                                        { cutoff, 3000.0f }, { resonance, 0.707f }, { vibRate, 5.0f },
                                        { reverbSize, 0.6f }, { reverbDamping, 0.6f }, { reverbMix, 0.28f },
@@ -140,19 +147,15 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                           { reverbSize, 0.85f }, { reverbDamping, 0.4f }, { reverbMix, 0.47f },
                                           { gain, -15.0f } } },
 
-        // A little noise under a triangle sounds like breath; a slightly bigger room than Flute.
-        // Legato with a touch of glide: slurred notes bend into each other, like a flute played expressively.
-        { "Breathy Flute",  Cat::lead,  { { wave, Waveform::triangle }, { osc2Wave, Waveform::noise }, { osc2Mix, 0.05f },
-                                          { attack, 0.08f }, { decay, 0.3f }, { sustain, 0.85f }, { release, 0.25f },
-                                          { cutoff, 3500.0f }, { resonance, 0.707f }, { vibRate, 5.0f },
-                                          { reverbSize, 0.7f }, { reverbDamping, 0.6f }, { reverbMix, 0.37f },
-                                          { voiceMode, VoiceMode::legato }, { glide, 0.04f } } },
-
-        // Sine plus a square an octave up, no filter movement: simple organ
-        // (Tremolo Organ further down adds an LFO on volume)
-        { "Organ",          Cat::keys,  { { wave, Waveform::sine }, { osc2Wave, Waveform::square }, { osc2Octave, 1.0f }, { osc2Detune, 0.0f }, { osc2Mix, 0.35f },
-                                          { attack, 0.005f }, { decay, 0.1f }, { sustain, 1.0f }, { release, 0.08f },
-                                          { cutoff, 4000.0f }, { resonance, 0.707f }, { gain, -14.0f } } },
+        // A pipe organ in a big hall: a triangle with a quieter square an octave up and a sine an octave down as ranks of pipes,
+        // two slightly detuned copies, and a little noise as wind. Every note plays at full level, however hard the key is hit.
+        { "Organ",          Cat::keys,  { { wave, Waveform::triangle }, { osc2Wave, Waveform::square }, { osc2Octave, 1.0f }, { osc2Detune, 2.0f }, { osc2Mix, 0.22f },
+                                          { subWave, SubWave::sine }, { subMix, 0.4f }, { noiseMix, 0.02f },
+                                          { unisonVoices, 2.0f }, { unisonDetune, 4.0f }, { unisonWidth, 0.8f }, { voiceDrift, 0.1f },
+                                          { attack, 0.03f }, { decay, 0.1f }, { sustain, 1.0f }, { release, 0.25f }, { ampVelocity, 0.0f },
+                                          { cutoff, 3500.0f }, { resonance, 0.707f }, { filterKeyTrack, 0.3f },
+                                          { reverbSize, 0.9f }, { reverbDamping, 0.45f }, { reverbMix, 0.4f },
+                                          { gain, -16.3f } } },
 
         // Narrow pulse (thin, reedy) + wider detuned pulse (fuller): the two drift
         // against each other. Fixed widths on purpose: PWM Strings is the LFO-swept version.
@@ -167,22 +170,6 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                           { vibRate, 4.5f }, { gain, -16.0f } } },
 
         // ---- LFO ----
-
-        // LFO opens and closes a resonant filter: the classic wobble. Legato: overlapping notes glide
-        // and the wobble keeps going, separate notes restart it. Drive makes the wobble growl.
-        { "Wobble Bass",    Cat::bass,  { { wave, Waveform::saw }, { osc2Wave, Waveform::square }, { osc2Octave, -1.0f }, { osc2Detune, 0.0f }, { osc2Mix, 0.4f },
-                                          { attack, 0.002f }, { decay, 0.3f }, { sustain, 1.0f }, { release, 0.1f },
-                                          { cutoff, 220.0f }, { resonance, 2.5f }, { filterDrive, 0.4f },
-                                          { lfoShape, LfoShape::sine }, { lfoTarget, LfoTarget::cutoff }, { lfoRate, 3.0f }, { lfoDepth, 0.8f },
-                                          { voiceMode, VoiceMode::legato }, { glide, 0.08f },
-                                          { gain, -14.0f } } },
-
-        // LFO on volume: organ with a rotary-speaker-like tremolo
-        { "Tremolo Organ",  Cat::keys,  { { wave, Waveform::sine }, { osc2Wave, Waveform::square }, { osc2Octave, 1.0f }, { osc2Detune, 0.0f }, { osc2Mix, 0.35f },
-                                          { attack, 0.005f }, { decay, 0.1f }, { sustain, 1.0f }, { release, 0.08f },
-                                          { cutoff, 4000.0f }, { resonance, 0.707f },
-                                          { lfoShape, LfoShape::sine }, { lfoTarget, LfoTarget::volume }, { lfoRate, 6.0f }, { lfoDepth, 0.5f },
-                                          { gain, -14.0f } } },
 
         // LFO sweeps both pulse widths slowly: the classic PWM string pad. The chorus runs at a
         // different speed from the LFO, so the two movements don't line up. Reverb like a string section in a hall.
@@ -207,15 +194,16 @@ const std::vector<FactoryPreset>& getFactoryPresets()
 
         // Added after 1.0.0 (new presets go at the end, so the DAW's program numbers stay the same)
 
-        // High-pass filter: two saws an octave apart with all the low end taken out, so it floats above
-        // a bass line. A very slow LFO breathes the cutoff; chorus and a big soft reverb add the air.
-        { "Airy Pad",       Cat::pad,   { { wave, Waveform::saw }, { osc2Wave, Waveform::saw }, { osc2Octave, 1.0f }, { osc2Detune, 6.0f }, { osc2Mix, 0.4f },
-                                          { attack, 1.2f }, { decay, 1.0f }, { sustain, 0.9f }, { release, 2.0f },
-                                          { filterType, FilterType::highPass }, { cutoff, 600.0f }, { resonance, 1.2f },
-                                          { lfoShape, LfoShape::triangle }, { lfoTarget, LfoTarget::cutoff }, { lfoRate, 0.12f }, { lfoDepth, 0.25f },
-                                          { chorusRate, 0.3f }, { chorusDepth, 0.6f }, { chorusMix, 0.5f },
-                                          { reverbSize, 0.85f }, { reverbDamping, 0.3f }, { reverbMix, 0.5f },
-                                          { gain, -12.0f } } },
+        // Two saws an octave apart in three wide unison copies, softened by a gentle low-pass that follows the keyboard, with some
+        // noise as breath. A very slow LFO breathes the cutoff; chorus and a big soft reverb add the air.
+        { "Airy Pad",       Cat::pad,   { { wave, Waveform::saw }, { osc2Wave, Waveform::saw }, { osc2Octave, 1.0f }, { osc2Detune, 6.0f }, { osc2Mix, 0.4f }, { noiseMix, 0.12f },
+                                          { unisonVoices, 3.0f }, { unisonDetune, 10.0f }, { unisonWidth, 0.9f }, { voiceSpread, 0.25f }, { voiceDrift, 0.2f },
+                                          { ampEnvCurve, EnvCurve::analog }, { attack, 1.2f }, { decay, 1.0f }, { sustain, 0.9f }, { release, 2.0f },
+                                          { cutoff, 1800.0f }, { resonance, 0.707f }, { filterKeyTrack, 0.5f },
+                                          { lfoShape, LfoShape::triangle }, { lfoTarget, LfoTarget::cutoff }, { lfoRate, 0.12f }, { lfoDepth, 0.12f },
+                                          { chorusRate, 0.3f }, { chorusDepth, 0.6f }, { chorusMix, 0.4f },
+                                          { reverbSize, 0.85f }, { reverbDamping, 0.35f }, { reverbMix, 0.45f },
+                                          { gain, -10.4f } } },
 
         // Band-pass filter with high resonance: a vowel-like peak, and a slow LFO moves it like a mouth
         // opening and closing. Driven a little, velocity opens the filter, legato with a short glide.
@@ -245,25 +233,26 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                           { voiceMode, VoiceMode::mono }, { glide, 0.05f },
                                           { gain, -12.0f } } },
 
-        // Square with a sine an octave below, and a resonant filter that snaps shut: a bouncy, rubbery bass.
-        // Legato with a longer glide, so overlapping notes slide like a fretless bass.
-        { "Rubber Bass",    Cat::bass,  { { wave, Waveform::square }, { osc2Wave, Waveform::sine }, { osc2Octave, -1.0f }, { osc2Detune, 0.0f }, { osc2Mix, 0.5f },
-                                          { attack, 0.002f }, { decay, 0.35f }, { sustain, 0.5f }, { release, 0.08f },
-                                          { cutoff, 200.0f }, { resonance, 2.8f }, { filterEnvAmount, 3.5f },
-                                          { filterAttack, 0.001f }, { filterDecay, 0.15f }, { filterSustain, 0.0f }, { filterRelease, 0.08f },
-                                          { filterVelocity, 0.3f },
-                                          { voiceMode, VoiceMode::legato }, { glide, 0.12f },
-                                          { gain, -16.0f } } },
+        // A detuned saw and square in two unison copies over a sine sub. Each note bends up into pitch while the resonant filter
+        // opens and falls back: the "bwow" of a rubber band. Play harder to open it more. Legato, so overlapping notes slide.
+        { "Rubber Bass", Cat::bass,     { { osc2Wave, Waveform::square }, { osc2Detune, 8.0f }, { osc2Mix, 0.45f },
+                                          { subWave, SubWave::sine }, { subMix, 0.3f },
+                                          { unisonVoices, 2.0f }, { unisonDetune, 5.0f }, { unisonWidth, 0.3f }, { unisonPhase, UnisonPhase::syncedStart }, { voiceDrift, 0.2f },
+                                          { voiceMode, VoiceMode::legato }, { glide, 0.08f },
+                                          { ampEnvCurve, EnvCurve::analog }, { attack, 0.003f }, { decay, 0.7f }, { sustain, 0.65f }, { release, 0.1f },
+                                          { cutoff, 420.0f }, { filterSlope, FilterSlope::db24 }, { resonance, 2.8f }, { filterDrive, 0.6f }, { filterKeyTrack, 0.5f }, { filterVelocity, 0.35f }, { filterEnvAmount, 3.4f },
+                                          { filterEnvCurve, EnvCurve::analog }, { filterAttack, 0.025f }, { filterDecay, 0.38f }, { filterSustain, 0.2f }, { filterRelease, 0.1f },
+                                          { pitchEnvAmount, -2.0f }, { pitchEnvDecay, 0.07f },
+                                          { gain, -15.1f } } },
 
-        // A saw that fades out like a plucked string, with a sine an octave below for body: an electric bass.
-        // Velocity sets how bright each note is, like picking harder.
-        { "Picked Bass",    Cat::bass,  { { wave, Waveform::saw }, { osc2Wave, Waveform::sine }, { osc2Octave, -1.0f }, { osc2Detune, 0.0f }, { osc2Mix, 0.35f },
-                                          { attack, 0.002f }, { decay, 1.2f }, { sustain, 0.3f }, { release, 0.1f },
-                                          { cutoff, 400.0f }, { resonance, 0.9f }, { filterEnvAmount, 2.5f },
-                                          { filterAttack, 0.001f }, { filterDecay, 0.25f }, { filterSustain, 0.2f }, { filterRelease, 0.1f },
-                                          { filterVelocity, 0.5f },
+        // A saw that rings out like a plucked string, with a sine an octave below for body: an electric bass.
+        // Velocity sets how bright each note is, like picking harder; Key Track keeps high notes as clear as low ones.
+        { "Picked Bass", Cat::bass,     { { osc2Wave, Waveform::sine }, { osc2Octave, -1.0f }, { osc2Detune, 0.0f }, { osc2Mix, 0.3f },
                                           { voiceMode, VoiceMode::mono },
-                                          { gain, -10.0f } } },
+                                          { ampEnvCurve, EnvCurve::analog }, { attack, 0.002f }, { decay, 2.0f }, { sustain, 0.3f }, { release, 0.1f },
+                                          { cutoff, 560.0f }, { resonance, 1.1f }, { filterDrive, 0.35f }, { filterKeyTrack, 0.5f }, { filterVelocity, 0.5f }, { filterEnvAmount, 2.9f },
+                                          { filterEnvCurve, EnvCurve::analog }, { filterAttack, 0.001f }, { filterSustain, 0.2f }, { filterRelease, 0.1f },
+                                          { gain, -13.9f } } },
 
         // The Minimoog bass of the Bee Gees' "Jive Talkin'" (after Syntorial's recipe): a saw with a square an octave
         // below, through a very resonant low-pass that snaps shut over half a second. Dry, mono.
@@ -322,42 +311,45 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                           { voiceMode, VoiceMode::mono },
                                           { filterEnvCurve, EnvCurve::analog }, { gain, -10.0f } } },
 
-        // The small single-oscillator monosynth bass: a saw plus its square sub-oscillator an octave down, and a
-        // short, snappy filter envelope. Play harder for more snap.
-        { "SH-101 Bass",    Cat::bass,  { { wave, Waveform::saw }, { osc2Wave, Waveform::square }, { osc2Octave, -1.0f }, { osc2Detune, 0.0f }, { osc2Mix, 0.4f },
-                                          { attack, 0.001f }, { decay, 0.3f }, { sustain, 0.7f }, { release, 0.05f },
-                                          { cutoff, 350.0f }, { filterSlope, FilterSlope::db24 }, { resonance, 1.6f }, { filterEnvAmount, 3.0f },
-                                          { filterAttack, 0.001f }, { filterDecay, 0.4f }, { filterSustain, 0.1f }, { filterRelease, 0.1f },
-                                          { filterVelocity, 0.4f },
+        // The small monosynth bass: a saw and a pulse with the square sub-oscillator an octave down, and a short, snappy
+        // filter envelope. Play harder for more snap.
+        { "SH-101 Bass", Cat::bass,     { { osc2Wave, Waveform::pulse }, { osc2PulseWidth, 0.35f }, { osc2Detune, 0.0f }, { osc2Mix, 0.35f },
+                                          { subMix, 0.5f },
                                           { voiceMode, VoiceMode::mono },
-                                          { subWave, SubWave::square }, { subOctave, SubOctave::down2 }, { subMix, 0.25f },
-                                          { filterEnvCurve, EnvCurve::analog }, { gain, -10.9f } } },
+                                          { ampEnvCurve, EnvCurve::analog }, { attack, 0.001f }, { decay, 0.3f }, { sustain, 0.7f }, { release, 0.05f },
+                                          { cutoff, 480.0f }, { filterSlope, FilterSlope::db24 }, { resonance, 1.9f }, { filterDrive, 0.35f }, { filterKeyTrack, 0.5f }, { filterVelocity, 0.4f }, { filterEnvAmount, 3.0f },
+                                          { filterEnvCurve, EnvCurve::analog }, { filterAttack, 0.001f }, { filterDecay, 0.45f }, { filterSustain, 0.1f }, { filterRelease, 0.1f },
+                                          { gain, -15.0f } } },
 
-        // A dark saw with a lot of resonance: the filter envelope makes each note "squelch" down.
-        { "Resonant Bass",  Cat::bass,  { { wave, Waveform::saw }, { osc2Wave, Waveform::saw }, { osc2Octave, -1.0f }, { osc2Detune, 0.0f }, { osc2Mix, 0.2f },
-                                          { attack, 0.002f }, { decay, 0.3f }, { sustain, 0.6f }, { release, 0.08f },
-                                          { cutoff, 200.0f }, { filterSlope, FilterSlope::db24 }, { resonance, 3.5f }, { filterEnvAmount, 3.5f },
-                                          { filterAttack, 0.001f }, { filterDecay, 0.6f }, { filterSustain, 0.15f }, { filterRelease, 0.16f },
+        // A dark saw with a lot of resonance and a little drive: the filter envelope makes each note "squelch" down.
+        { "Resonant Bass", Cat::bass,   { { osc2Octave, -1.0f }, { osc2Detune, 0.0f }, { osc2Mix, 0.3f },
                                           { voiceMode, VoiceMode::mono },
-                                          { filterEnvCurve, EnvCurve::analog }, { gain, -12.1f } } },
+                                          { ampEnvCurve, EnvCurve::analog }, { attack, 0.002f }, { decay, 0.7f }, { sustain, 0.6f }, { release, 0.08f },
+                                          { cutoff, 300.0f }, { filterSlope, FilterSlope::db24 }, { resonance, 3.8f }, { filterDrive, 0.35f }, { filterKeyTrack, 0.5f }, { filterEnvAmount, 3.5f },
+                                          { filterEnvCurve, EnvCurve::analog }, { filterAttack, 0.001f }, { filterDecay, 0.65f }, { filterSustain, 0.15f }, { filterRelease, 0.16f },
+                                          { gain, -14.9f } } },
 
-        // A hollow narrow pulse plus a quieter saw and a quick, velocity-driven filter blip: for funky, syncopated lines.
-        { "Funky Bass",     Cat::bass,  { { wave, Waveform::pulse }, { pulseWidth, 0.3f }, { osc2Wave, Waveform::saw }, { osc2Detune, 3.0f }, { osc2Mix, 0.4f },
-                                          { attack, 0.001f }, { decay, 0.25f }, { sustain, 0.6f }, { release, 0.06f },
-                                          { cutoff, 400.0f }, { resonance, 1.5f }, { filterEnvAmount, 3.0f },
-                                          { filterAttack, 0.001f }, { filterDecay, 0.3f }, { filterSustain, 0.1f }, { filterRelease, 0.12f },
-                                          { filterVelocity, 0.5f },
+        // A hollow pulse that slowly changes width plus a quieter saw, and a quick filter blip that velocity opens: for funky,
+        // syncopated lines.
+        { "Funky Bass", Cat::bass,      { { wave, Waveform::pulse }, { pulseWidth, 0.3f }, { osc2Detune, 3.0f }, { osc2Mix, 0.3f },
                                           { voiceMode, VoiceMode::mono },
-                                          { filterEnvCurve, EnvCurve::analog }, { gain, -7.0f } } },
+                                          { ampEnvCurve, EnvCurve::analog }, { attack, 0.001f }, { decay, 0.5f }, { sustain, 0.55f }, { release, 0.06f },
+                                          { cutoff, 760.0f }, { filterSlope, FilterSlope::db24 }, { resonance, 2.2f }, { filterDrive, 0.35f }, { filterKeyTrack, 0.5f }, { filterVelocity, 0.5f }, { filterEnvAmount, 3.2f },
+                                          { filterEnvCurve, EnvCurve::analog }, { filterAttack, 0.001f }, { filterDecay, 0.28f }, { filterSustain, 0.1f }, { filterRelease, 0.12f },
+                                          { lfoTarget, LfoTarget::pulseWidth }, { lfoRate, 0.6f }, { lfoDepth, 0.2f },
+                                          { gain, -14.8f } } },
 
-        // Two slightly detuned saws, a gentle filter envelope and a touch of chorus: the smooth 80s synth-pop bass.
-        { "Synth Pop Bass", Cat::bass,  { { wave, Waveform::saw }, { osc2Wave, Waveform::saw }, { osc2Detune, 6.0f }, { osc2Mix, 0.45f },
-                                          { attack, 0.002f }, { decay, 0.35f }, { sustain, 0.7f }, { release, 0.12f },
-                                          { cutoff, 500.0f }, { filterSlope, FilterSlope::db24 }, { resonance, 1.2f }, { filterEnvAmount, 2.5f },
-                                          { filterAttack, 0.001f }, { filterDecay, 0.35f }, { filterSustain, 0.3f }, { filterRelease, 0.15f },
-                                          { chorusRate, 0.8f }, { chorusDepth, 0.3f }, { chorusMix, 0.2f },
+        // Detuned saws in three wide unison copies over a sine sub, a gentle filter envelope and a touch of chorus I: the smooth
+        // 80s synth-pop bass, bigger.
+        { "Synth Pop Bass", Cat::bass,  { { osc2Detune, 8.0f }, { osc2Mix, 0.25f },
+                                          { subWave, SubWave::sine }, { subMix, 0.3f },
+                                          { unisonVoices, 3.0f }, { unisonDetune, 7.0f }, { unisonPhase, UnisonPhase::syncedStart },
                                           { voiceMode, VoiceMode::mono },
-                                          { gain, -7.0f } } },
+                                          { ampEnvCurve, EnvCurve::analog }, { attack, 0.002f }, { decay, 0.6f }, { sustain, 0.7f }, { release, 0.12f },
+                                          { cutoff, 900.0f }, { filterSlope, FilterSlope::db24 }, { resonance, 1.4f }, { filterDrive, 0.4f }, { filterKeyTrack, 0.5f }, { filterEnvAmount, 2.5f },
+                                          { filterEnvCurve, EnvCurve::analog }, { filterAttack, 0.001f }, { filterDecay, 0.45f }, { filterRelease, 0.15f },
+                                          { chorusMode, ChorusMode::one }, { chorusDepth, 0.3f }, { chorusMix, 0.25f },
+                                          { gain, -13.6f } } },
 
         // In the style of the synth bass of Harold Faltermeyer's "Axel F": a saw with a square sub an octave below (no
         // detune, so the low end stays tight), full sustain and a short release for crisp staccato notes, and a filter
@@ -395,15 +387,16 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                           { voiceMode, VoiceMode::legato }, { glide, 0.05f } } },
 
         // The filter opens a little after each note starts, like a brass player's breath. Play harder for
-        // a brighter, more biting note. A touch of chorus and room.
+        // a brighter, more biting note. A soft sine sub, some drive and the Juno chorus make it round and warm.
         { "Synth Brass",    Cat::brass, { { wave, Waveform::saw }, { osc2Wave, Waveform::saw }, { osc2Detune, 7.0f }, { osc2Mix, 0.5f },
-                                          { attack, 0.05f }, { decay, 0.4f }, { sustain, 0.8f }, { release, 0.25f },
-                                          { cutoff, 500.0f }, { resonance, 1.0f }, { filterEnvAmount, 2.5f },
-                                          { filterAttack, 0.08f }, { filterDecay, 0.5f }, { filterSustain, 0.5f }, { filterRelease, 0.25f },
+                                          { subWave, SubWave::sine }, { subMix, 0.22f }, { voiceDrift, 0.15f },
+                                          { ampEnvCurve, EnvCurve::analog }, { attack, 0.05f }, { decay, 0.4f }, { sustain, 0.8f }, { release, 0.25f },
+                                          { cutoff, 600.0f }, { filterSlope, FilterSlope::db24 }, { resonance, 0.9f }, { filterDrive, 0.3f }, { filterKeyTrack, 0.35f }, { filterEnvAmount, 2.8f },
+                                          { filterEnvCurve, EnvCurve::analog }, { filterAttack, 0.1f }, { filterDecay, 0.7f }, { filterSustain, 0.55f }, { filterRelease, 0.25f },
                                           { filterVelocity, 0.5f },
-                                          { chorusRate, 0.6f }, { chorusDepth, 0.4f }, { chorusMix, 0.25f },
-                                          { reverbSize, 0.5f }, { reverbDamping, 0.5f }, { reverbMix, 0.15f },
-                                          { gain, -15.0f } } },
+                                          { chorusMode, ChorusMode::one }, { chorusMix, 0.3f },
+                                          { reverbSize, 0.5f }, { reverbDamping, 0.5f }, { reverbMix, 0.18f },
+                                          { gain, -18.3f } } },
 
         // The bouncy staccato square lead of the early-70s instrumental "Popcorn" (after Syntorial's recipe):
         // one square, Mono, a very short envelope that pops and dies away, no effects. Play it in the upper
@@ -465,17 +458,17 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                           { voiceMode, VoiceMode::mono },
                                           { gain, -12.0f } } },
 
-        // The ARP Odyssey lead of ABBA's "Gimme! Gimme! Gimme!" (after Syntorial's recipe): a saw with a narrow pulse
-        // an octave up (the recipe's 90 % width; 10 % sounds the same), a fast, shallow vibrato from the LFO, chorus
-        // and a medium room. Legato with no glide, so overlapping notes change pitch without a new attack.
-        { "Gimme Lead",     Cat::lead,  { { wave, Waveform::saw }, { osc2Wave, Waveform::pulse }, { osc2PulseWidth, 0.1f }, { osc2Octave, 1.0f }, { osc2Detune, 0.0f }, { osc2Mix, 0.5f },
+        // The ARP Odyssey lead of ABBA's "Gimme! Gimme! Gimme!", matched to the audio of Syntorial's recipe: a saw under a louder,
+        // almost square pulse an octave up (the recipe's 90 % width), an open filter with some resonance, a fast, shallow vibrato
+        // from the LFO, chorus and a medium room. Legato with no glide, so overlapping notes change pitch without a new attack.
+        { "Gimme Lead",     Cat::lead,  { { wave, Waveform::saw }, { osc2Wave, Waveform::pulse }, { osc2PulseWidth, 0.47f }, { osc2Octave, 1.0f }, { osc2Detune, 0.0f }, { osc2Mix, 0.6f },
                                           { attack, 0.001f }, { decay, 0.2f }, { sustain, 1.0f }, { release, 0.02f },
-                                          { cutoff, 7000.0f }, { resonance, 0.9f },
-                                          { lfoShape, LfoShape::triangle }, { lfoTarget, LfoTarget::pitch }, { lfoRate, 8.0f }, { lfoDepth, 0.035f },
+                                          { cutoff, 9500.0f }, { resonance, 1.4f },
+                                          { lfoShape, LfoShape::triangle }, { lfoTarget, LfoTarget::pitch }, { lfoRate, 8.0f }, { lfoDepth, 0.0175f },
                                           { chorusRate, 1.0f }, { chorusDepth, 0.4f }, { chorusMix, 0.3f },
                                           { reverbSize, 0.5f }, { reverbDamping, 0.5f }, { reverbMix, 0.2f },
                                           { voiceMode, VoiceMode::legato },
-                                          { gain, -10.0f } } },
+                                          { gain, -14.2f } } },
 
         // Classic analog leads (after a bank of starting points for analog synths).
         // Two saws a few cents apart through the 24 dB filter with a little drive, gliding between overlapping
@@ -532,16 +525,17 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                           { gain, -15.4f } } },
 
         // Short, punchy brass chords: the filter snaps open and falls back fast. Play harder for more bite.
-        // Four unison copies and a square sub an octave down make it full and wide.
-        { "Brass Stab",     Cat::brass, { { wave, Waveform::saw }, { osc2Wave, Waveform::saw }, { osc2Detune, 8.0f }, { osc2Mix, 0.5f },
-                                          { subWave, SubWave::square }, { subMix, 0.3f },
-                                          { unisonVoices, 4.0f }, { unisonDetune, 10.0f }, { unisonWidth, 0.8f }, { voiceSpread, 0.3f },
-                                          { attack, 0.005f }, { decay, 0.375f }, { sustain, 0.5f }, { release, 0.225f },
-                                          { cutoff, 1600.0f }, { filterSlope, FilterSlope::db24 }, { resonance, 1.0f }, { filterEnvAmount, 3.0f },
-                                          { filterAttack, 0.02f }, { filterDecay, 0.4f }, { filterSustain, 0.2f }, { filterRelease, 0.3f },
+        // Six unison copies, a saw and a square sub an octave down, and plenty of drive make it huge and wide.
+        { "Brass Stab",     Cat::brass, { { wave, Waveform::saw }, { osc2Wave, Waveform::saw }, { osc2Octave, -1.0f }, { osc2Detune, 8.0f }, { osc2Mix, 0.45f },
+                                          { subWave, SubWave::square }, { subMix, 0.25f },
+                                          { unisonVoices, 6.0f }, { unisonDetune, 15.0f }, { unisonWidth, 0.9f }, { voiceSpread, 0.3f }, { voiceDrift, 0.15f },
+                                          { ampEnvCurve, EnvCurve::analog }, { attack, 0.005f }, { decay, 0.5f }, { sustain, 0.6f }, { release, 0.225f },
+                                          { cutoff, 1400.0f }, { filterSlope, FilterSlope::db24 }, { resonance, 1.0f }, { filterDrive, 0.55f }, { filterKeyTrack, 0.3f }, { filterEnvAmount, 3.0f },
+                                          { filterEnvCurve, EnvCurve::analog }, { filterAttack, 0.02f }, { filterDecay, 0.5f }, { filterSustain, 0.3f }, { filterRelease, 0.3f },
                                           { filterVelocity, 0.4f },
-                                          { reverbSize, 0.4f }, { reverbDamping, 0.5f }, { reverbMix, 0.15f },
-                                          { filterEnvCurve, EnvCurve::analog }, { ampEnvCurve, EnvCurve::analog }, { gain, -15.4f } } },
+                                          { chorusMode, ChorusMode::one }, { chorusMix, 0.2f },
+                                          { reverbSize, 0.4f }, { reverbDamping, 0.5f }, { reverbMix, 0.2f },
+                                          { gain, -22.7f } } },
 
         // ---- Pad ----
 
@@ -555,25 +549,29 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                           { voiceSpread, 0.3f },
                                           { gain, -9.2f } } },
 
-        // Band-pass filter on two detuned saws: an "aah"-like vowel. Deep chorus makes it a choir,
-        // and a slow LFO moves the vowel a little.
-        { "Choir Pad",      Cat::pad,   { { wave, Waveform::saw }, { osc2Wave, Waveform::saw }, { osc2Detune, 10.0f }, { osc2Mix, 0.5f },
-                                          { attack, 0.9f }, { decay, 1.0f }, { sustain, 0.9f }, { release, 1.8f },
-                                          { filterType, FilterType::bandPass }, { cutoff, 1000.0f }, { resonance, 1.5f },
+        // Five wide copies of two detuned saws, with a resonant low-pass whose peak gives an "aah"-like vowel. A soft sub for body, some
+        // noise as breath, deep chorus to make it a choir, and a slow LFO that moves the vowel a little.
+        { "Choir Pad",      Cat::pad,   { { wave, Waveform::saw }, { osc2Wave, Waveform::saw }, { osc2Detune, 10.0f }, { osc2Mix, 0.5f }, { noiseMix, 0.1f },
+                                          { subWave, SubWave::sine }, { subMix, 0.12f },
+                                          { unisonVoices, 5.0f }, { unisonDetune, 12.0f }, { unisonWidth, 0.9f }, { voiceSpread, 0.3f }, { voiceDrift, 0.25f },
+                                          { ampEnvCurve, EnvCurve::analog }, { attack, 0.9f }, { decay, 1.0f }, { sustain, 0.9f }, { release, 1.8f },
+                                          { cutoff, 1500.0f }, { resonance, 1.6f }, { filterDrive, 0.15f }, { filterKeyTrack, 0.3f },
                                           { lfoShape, LfoShape::triangle }, { lfoTarget, LfoTarget::cutoff }, { lfoRate, 0.3f }, { lfoDepth, 0.1f },
-                                          { chorusRate, 0.5f }, { chorusDepth, 0.7f }, { chorusMix, 0.5f },
-                                          { reverbSize, 0.8f }, { reverbDamping, 0.5f }, { reverbMix, 0.45f },
-                                          { unisonVoices, 3.0f }, { unisonDetune, 7.0f }, { unisonWidth, 0.7f }, { voiceSpread, 0.3f },
-                                          { vibRate, 5.0f }, { gain, -7.1f } } },
+                                          { chorusRate, 0.5f }, { chorusDepth, 0.7f }, { chorusMix, 0.35f },
+                                          { reverbSize, 0.8f }, { reverbDamping, 0.5f }, { reverbMix, 0.4f },
+                                          { vibRate, 5.0f }, { gain, -14.3f } } },
 
         // A slow filter envelope: every chord starts dark and opens over several seconds. Hold the keys.
+        // Three wide copies over a soft sine sub.
         { "Sweep Pad",      Cat::pad,   { { wave, Waveform::saw }, { osc2Wave, Waveform::pulse }, { osc2PulseWidth, 0.3f }, { osc2Detune, 8.0f }, { osc2Mix, 0.5f },
+                                          { subWave, SubWave::sine }, { subMix, 0.22f },
+                                          { unisonVoices, 3.0f }, { unisonDetune, 10.0f }, { unisonWidth, 0.8f }, { voiceSpread, 0.2f }, { voiceDrift, 0.2f },
                                           { attack, 0.5f }, { decay, 1.0f }, { sustain, 1.0f }, { release, 2.0f },
-                                          { cutoff, 200.0f }, { resonance, 2.0f }, { filterEnvAmount, 4.0f },
+                                          { cutoff, 300.0f }, { filterSlope, FilterSlope::db24 }, { resonance, 1.6f }, { filterKeyTrack, 0.3f }, { filterEnvAmount, 4.0f },
                                           { filterAttack, 4.0f }, { filterDecay, 4.0f }, { filterSustain, 0.3f }, { filterRelease, 2.0f },
-                                          { chorusRate, 0.4f }, { chorusDepth, 0.6f }, { chorusMix, 0.4f },
+                                          { chorusRate, 0.4f }, { chorusDepth, 0.6f }, { chorusMix, 0.3f },
                                           { reverbSize, 0.8f }, { reverbDamping, 0.5f }, { reverbMix, 0.4f },
-                                          { gain, -16.0f } } },
+                                          { gain, -13.5f } } },
 
         // An Alphaville "Forever Young" style pad: two saws a little apart (18 cents) for the wide 80s analog
         // thickness, through a warm low-pass with little resonance that blooms open over half a second, a smooth
@@ -590,34 +588,26 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                           { unisonVoices, 4.0f }, { unisonDetune, 10.0f }, { unisonWidth, 1.0f }, { voiceSpread, 0.3f },
                                           { gain, -10.7f } } },
 
-        // The Prophet-5 chords of Spandau Ballet's "True" (after Syntorial's recipe): two saws 9 cents apart, a soft
-        // 60 ms start, and a filter that blooms and then slowly settles while the chord fades over several seconds,
-        // which gives the gentle shimmer. Velocity sets the level. A 24 dB filter like the Prophet's; the recipe's
-        // stereo spread is two unison copies, and Voice Spread makes the voices differ slightly, as on the original.
-        { "True Pad",       Cat::pad,   { { wave, Waveform::saw }, { osc2Wave, Waveform::saw }, { osc2Detune, 9.0f }, { osc2Mix, 0.5f },
-                                          { attack, 0.06f }, { decay, 5.0f }, { sustain, 0.0f }, { release, 0.03f },
-                                          { cutoff, 1300.0f }, { filterSlope, FilterSlope::db24 }, { resonance, 0.707f }, { filterEnvAmount, 2.4f },
-                                          { filterAttack, 0.001f }, { filterDecay, 5.0f }, { filterSustain, 0.3f }, { filterRelease, 0.04f },
-                                          { unisonVoices, 2.0f }, { unisonDetune, 4.0f }, { unisonWidth, 0.5f }, { voiceSpread, 0.2f },
-                                          { ampEnvCurve, EnvCurve::analog }, { filterEnvCurve, EnvCurve::analog }, { gain, -9.6f } } },
-
-        // An 80s Juno-60 style pad (after MusicRadar's walkthrough for TAL U-NO-LX): a string-like saw with the Juno's
+        // An 80s Juno-60 style pad (after MusicRadar's walkthrough for TAL U-NO-LX): a string-like saw and a pulse over the Juno's
         // square sub oscillator an octave down, a slow swell and long release, a slow LFO that makes the pitch waver
         // very slightly, and the Juno's chorus II. The Juno uses one envelope for volume and filter, with the filter
         // set to dip as the note swells: here the filter envelope copies the amp envelope with a negative amount.
-        { "Juno Pad",       Cat::pad,   { { wave, Waveform::saw }, { osc2Wave, Waveform::square }, { osc2Octave, -1.0f }, { osc2Detune, 0.0f }, { osc2Mix, 0.35f },
-                                          { attack, 0.8f }, { decay, 3.0f }, { sustain, 0.8f }, { release, 1.5f },
-                                          { cutoff, 4200.0f }, { filterSlope, FilterSlope::db24 }, { resonance, 1.0f }, { filterEnvAmount, -1.2f },
-                                          { filterAttack, 0.8f }, { filterDecay, 3.0f }, { filterSustain, 0.8f }, { filterRelease, 1.5f },
+        // Two copies and a medium reverb make it fatter than the original.
+        { "Juno Pad",       Cat::pad,   { { wave, Waveform::saw }, { osc2Wave, Waveform::pulse }, { osc2PulseWidth, 0.35f }, { osc2Detune, 0.0f }, { osc2Mix, 0.45f },
+                                          { subWave, SubWave::square }, { subMix, 0.25f },
+                                          { unisonVoices, 2.0f }, { unisonDetune, 8.0f }, { unisonWidth, 0.7f }, { voiceSpread, 0.3f }, { voiceDrift, 0.2f },
+                                          { ampEnvCurve, EnvCurve::analog }, { attack, 0.8f }, { decay, 3.0f }, { sustain, 0.8f }, { release, 1.5f },
+                                          { cutoff, 5500.0f }, { filterSlope, FilterSlope::db24 }, { resonance, 0.9f }, { filterKeyTrack, 0.4f }, { filterEnvAmount, -1.2f },
+                                          { filterEnvCurve, EnvCurve::analog }, { filterAttack, 0.8f }, { filterDecay, 3.0f }, { filterSustain, 0.8f }, { filterRelease, 1.5f },
                                           { lfoShape, LfoShape::triangle }, { lfoTarget, LfoTarget::pitch }, { lfoRate, 0.4f }, { lfoDepth, 0.01f },
                                           { chorusMode, ChorusMode::two }, { chorusMix, 0.5f },
-                                          { voiceSpread, 0.3f },
-                                          { gain, -13.9f } } },
+                                          { reverbSize, 0.65f }, { reverbMix, 0.22f },
+                                          { gain, -12.7f } } },
 
         // Analog pads and strings (after a bank of starting points for analog synths).
         // A triangle with a saw an octave below, a slow swell, a filter that breathes slowly, chorus and hall.
-        // Three wide unison copies, analog curves, and half Key Track so high chord notes stay clear.
-        { "Warm Pad",       Cat::pad,   { { wave, Waveform::triangle }, { osc2Wave, Waveform::saw }, { osc2Octave, -1.0f }, { osc2Detune, 5.0f }, { osc2Mix, 0.5f },
+        // Three wide unison copies, analog curves, and half Key Track so high chord notes stay clear. Some noise for air.
+        { "Warm Pad",       Cat::pad,   { { wave, Waveform::triangle }, { osc2Wave, Waveform::saw }, { osc2Octave, -1.0f }, { osc2Detune, 5.0f }, { osc2Mix, 0.5f }, { noiseMix, 0.15f },
                                           { unisonVoices, 3.0f }, { unisonDetune, 8.0f }, { unisonWidth, 0.7f },
                                           { ampEnvCurve, EnvCurve::analog }, { attack, 0.8f }, { decay, 1.0f }, { sustain, 0.8f }, { release, 1.8f },
                                           { cutoff, 1200.0f }, { filterSlope, FilterSlope::db24 }, { resonance, 0.9f }, { filterEnvAmount, 1.0f },
@@ -651,15 +641,15 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                           { reverbSize, 0.9f }, { reverbDamping, 0.4f }, { reverbMix, 0.45f },
                                           { gain, -16.0f } } },
 
-        // Wide saws an octave apart, a resonant filter that drifts very slowly, long half-note echoes and a huge hall.
+        // Wide saws an octave apart, a resonant filter that drifts very slowly, half-note echoes and a big hall.
         { "Space Pad",      Cat::pad,   { { wave, Waveform::saw }, { osc2Wave, Waveform::saw }, { osc2Octave, 1.0f }, { osc2Detune, 9.0f }, { osc2Mix, 0.4f },
-                                          { attack, 1.5f }, { decay, 2.0f }, { sustain, 0.7f }, { release, 4.0f },
+                                          { attack, 1.5f }, { decay, 2.0f }, { sustain, 0.7f }, { release, 1.5f },
                                           { cutoff, 700.0f }, { filterSlope, FilterSlope::db24 }, { resonance, 2.5f }, { filterEnvAmount, 1.5f },
-                                          { filterAttack, 2.0f }, { filterDecay, 3.0f }, { filterSustain, 0.4f }, { filterRelease, 4.0f },
+                                          { filterAttack, 2.0f }, { filterDecay, 3.0f }, { filterSustain, 0.4f }, { filterRelease, 1.5f },
                                           { lfoShape, LfoShape::sine }, { lfoTarget, LfoTarget::cutoff }, { lfoRate, 0.08f }, { lfoDepth, 0.25f },
-                                          { delayMode, DelayMode::pingPong }, { delaySync, SyncDivision::half }, { delayFeedback, 0.5f },
+                                          { delayMode, DelayMode::pingPong }, { delaySync, SyncDivision::half }, { delayFeedback, 0.35f },
                                           { delayTone, 3000.0f }, { delayMix, 0.25f },
-                                          { reverbSize, 0.95f }, { reverbDamping, 0.6f }, { reverbMix, 0.5f },
+                                          { reverbSize, 0.85f }, { reverbDamping, 0.6f }, { reverbMix, 0.5f },
                                           { gain, -16.0f } } },
 
         // The 70s string machine: two saws wide apart, an open filter and a thick chorus ensemble.
@@ -684,37 +674,30 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                           { reverbSize, 0.6f }, { reverbDamping, 0.5f }, { reverbMix, 0.25f },
                                           { gain, -8.8f } } },
 
-        // Strings with a fast tremolo in sixteenth notes (the LFO on volume, synced to the tempo).
-        { "Tremolo Strings", Cat::pad,  { { wave, Waveform::saw }, { osc2Wave, Waveform::saw }, { osc2Detune, 5.0f }, { osc2Mix, 0.5f },
-                                          { attack, 0.2f }, { decay, 0.3f }, { sustain, 0.9f }, { release, 0.5f },
-                                          { cutoff, 3000.0f }, { resonance, 0.707f },
-                                          { lfoShape, LfoShape::sine }, { lfoTarget, LfoTarget::volume }, { lfoSync, SyncDivision::sixteenth }, { lfoDepth, 0.6f },
-                                          { chorusRate, 0.5f }, { chorusDepth, 0.5f }, { chorusMix, 0.3f },
-                                          { reverbSize, 0.6f }, { reverbDamping, 0.5f }, { reverbMix, 0.3f },
-                                          { gain, -14.0f } } },
-
         // ---- Keys ----
 
-        // Sine with a quiet triangle an octave up, fading like a struck tine. A gentle tremolo from the LFO
-        // and some chorus give the classic electric piano wobble. Harder notes are brighter.
-        { "E-Piano",        Cat::keys,  { { wave, Waveform::sine }, { osc2Wave, Waveform::triangle }, { osc2Octave, 1.0f }, { osc2Detune, 2.0f }, { osc2Mix, 0.25f },
-                                          { attack, 0.002f }, { decay, 2.7f }, { sustain, 0.25f }, { release, 0.6f },
-                                          { cutoff, 3000.0f }, { resonance, 0.707f }, { filterEnvAmount, 1.0f },
-                                          { filterAttack, 0.001f }, { filterDecay, 1.2f }, { filterSustain, 0.0f }, { filterRelease, 0.8f },
-                                          { filterVelocity, 0.4f },
-                                          { lfoShape, LfoShape::sine }, { lfoTarget, LfoTarget::volume }, { lfoRate, 4.5f }, { lfoDepth, 0.2f },
-                                          { chorusRate, 0.5f }, { chorusDepth, 0.4f }, { chorusMix, 0.3f },
-                                          { reverbSize, 0.5f }, { reverbDamping, 0.5f }, { reverbMix, 0.15f },
-                                          { ampEnvCurve, EnvCurve::analog }, { filterEnvCurve, EnvCurve::analog }, { filterKeyTrack, 1.0f }, { gain, -10.7f } } },
+        // A mellow 70s electric piano: a sine modulated a little by another at the same pitch (FM), a touch more at the start of each
+        // note, dying away like a struck tine. A gentle tremolo from the LFO and light chorus. Harder notes are brighter.
+        { "E-Piano",        Cat::keys,  { { wave, Waveform::sine }, { osc2Wave, Waveform::sine }, { osc2Detune, 1.0f }, { osc2Fm, 0.2f },
+                                          { pitchEnvTarget, PitchEnvTarget::fm }, { pitchEnvDecay, 0.35f }, { pitchEnvAmount, 5.0f },
+                                          { subWave, SubWave::sine }, { subMix, 0.06f },
+                                          { voiceSpread, 0.15f }, { voiceDrift, 0.1f },
+                                          { ampEnvCurve, EnvCurve::analog }, { attack, 0.001f }, { decay, 4.5f }, { sustain, 0.0f }, { release, 0.35f },
+                                          { cutoff, 1700.0f }, { resonance, 0.707f }, { filterDrive, 0.15f }, { filterKeyTrack, 0.6f }, { filterVelocity, 0.45f }, { filterEnvAmount, 1.5f },
+                                          { filterEnvCurve, EnvCurve::analog }, { filterAttack, 0.001f }, { filterDecay, 0.8f }, { filterSustain, 0.0f }, { filterRelease, 0.8f },
+                                          { lfoShape, LfoShape::sine }, { lfoTarget, LfoTarget::volume }, { lfoRate, 4.8f }, { lfoDepth, 0.12f },
+                                          { chorusMode, ChorusMode::one }, { chorusMix, 0.2f },
+                                          { reverbSize, 0.5f }, { reverbDamping, 0.5f }, { reverbMix, 0.16f },
+                                          { gain, -15.9f } } },
 
-        // Narrow pulse through a resonant filter that snaps shut: the funky, percussive clavinet.
-        // Velocity on the filter: play harder for more snap.
-        { "Clav",           Cat::keys,  { { wave, Waveform::pulse }, { pulseWidth, 0.15f },
-                                          { attack, 0.001f }, { decay, 0.75f }, { sustain, 0.3f }, { release, 0.075f },
-                                          { cutoff, 1200.0f }, { resonance, 2.0f }, { filterEnvAmount, 2.0f },
-                                          { filterAttack, 0.001f }, { filterDecay, 0.4f }, { filterSustain, 0.1f }, { filterRelease, 0.1f },
-                                          { filterVelocity, 0.6f },
-                                          { ampEnvCurve, EnvCurve::analog }, { filterEnvCurve, EnvCurve::analog }, { filterKeyTrack, 1.0f }, { gain, -21.0f } } },
+        // The funky clavinet through a pushed amp: a very narrow pulse and a saw as its two pickups, lots of drive, and a resonant
+        // filter that snaps shut. Stops dead when the key is let go. Play harder for more bite, and soft ghost notes in between.
+        { "Clav",           Cat::keys,  { { wave, Waveform::pulse }, { pulseWidth, 0.1f }, { osc2Wave, Waveform::saw }, { osc2Detune, 2.0f }, { osc2Mix, 0.3f },
+                                          { ampEnvCurve, EnvCurve::analog }, { attack, 0.001f }, { decay, 1.3f }, { sustain, 0.0f }, { release, 0.04f }, { ampVelocity, 0.8f },
+                                          { cutoff, 2600.0f }, { resonance, 2.2f }, { filterDrive, 0.5f }, { filterKeyTrack, 0.6f }, { filterVelocity, 0.45f }, { filterEnvAmount, 2.2f },
+                                          { filterEnvCurve, EnvCurve::analog }, { filterAttack, 0.001f }, { filterDecay, 0.2f }, { filterSustain, 0.0f }, { filterRelease, 0.05f },
+                                          { reverbSize, 0.25f }, { reverbMix, 0.06f },
+                                          { gain, -20.3f } } },
 
         // Two sines an octave and a fifth apart that ring on after the key is released: bells.
         // A long, bright reverb.
@@ -977,17 +960,6 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                           { cutoff, 5000.0f }, { resonance, 0.707f },
                                           { reverbSize, 0.6f }, { reverbDamping, 0.5f }, { reverbMix, 0.2f },
                                           { gain, -15.3f } } },
-        // A clean, deep bass for under a mix: a sine with the sine sub an octave down and a little saw on top
-        // so it still shows on small speakers. Key Track keeps every note equally bright; a short filter bump and
-        // light drive mark each note, and overlapping notes glide (Legato).
-        { "Deep Sub Bass",  Cat::bass, { { wave, Waveform::sine }, { osc2Wave, Waveform::saw }, { osc2Detune, 0.0f }, { osc2Mix, 0.15f },
-                                          { subWave, SubWave::sine }, { subMix, 0.5f },
-                                          { voiceMode, VoiceMode::legato }, { glide, 0.04f },
-                                          { ampEnvCurve, EnvCurve::analog }, { attack, 0.002f }, { decay, 1.2f }, { sustain, 0.6f }, { release, 0.15f },
-                                          { cutoff, 400.0f }, { resonance, 0.707f }, { filterKeyTrack, 1.0f }, { filterDrive, 0.15f },
-                                          { filterEnvAmount, 1.0f }, { filterEnvCurve, EnvCurve::analog },
-                                          { filterAttack, 0.001f }, { filterDecay, 0.25f }, { filterSustain, 0.0f },
-                                          { gain, -13.5f } } },
         // Bright poly keys on Chorus I+II, the fast, shimmering vibrato mode of the Juno-60's chorus.
         { "Vibrato Keys",   Cat::keys, { { wave, Waveform::square }, { osc2Wave, Waveform::saw }, { osc2Detune, 0.0f }, { osc2Mix, 0.3f },
                                           { ampEnvCurve, EnvCurve::analog }, { attack, 0.003f }, { decay, 1.5f }, { sustain, 0.6f }, { release, 0.3f },
@@ -1441,14 +1413,6 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                            { delaySync, SyncDivision::eighthDotted }, { delayFeedback, 0.45f }, { delayTone, 3500.0f }, { delayMix, 0.3f },
                                            { reverbSize, 0.7f }, { reverbMix, 0.18f },
                                            { gain, -12.3f } } },
-        // Hold one key: the arpeggiator jumps between the note and its octave in eighths, the Italo disco bass line.
-        { "Octave Bass Arp", Cat::bass, { { osc2Wave, Waveform::square }, { osc2Detune, 4.0f }, { osc2Mix, 0.4f },
-                                          { voiceMode, VoiceMode::mono },
-                                          { ampEnvCurve, EnvCurve::analog }, { attack, 0.002f }, { decay, 0.35f }, { sustain, 0.5f }, { release, 0.06f },
-                                          { cutoff, 350.0f }, { filterSlope, FilterSlope::db24 }, { resonance, 1.6f }, { filterDrive, 0.3f }, { filterKeyTrack, 0.3f }, { filterEnvAmount, 3.0f },
-                                          { filterEnvCurve, EnvCurve::analog }, { filterAttack, 0.001f }, { filterDecay, 0.2f }, { filterSustain, 0.1f }, { filterRelease, 0.08f },
-                                          { arpOn, 1.0f }, { arpRange, ArpRange::twoOctaves }, { arpSync, SyncDivision::eighth },
-                                          { gain, -10.1f } } },
         // Gate at 100 % ties the steps together, so with Legato and Glide they slide into each other. The resonant filter
         // opens and closes over four bars. Try three notes low on the keyboard.
         { "Acid Arp", Cat::bass,        { { voiceMode, VoiceMode::legato }, { glide, 0.05f },
@@ -1500,6 +1464,35 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                           { delaySync, SyncDivision::eighthDotted }, { delayFeedback, 0.3f }, { delayTone, 3500.0f }, { delayMix, 0.17f },
                                           { reverbSize, 0.6f }, { reverbMix, 0.16f },
                                           { gain, -15.2f } } },
+        // Sixteen saws per note, half of them an octave up, spread wide over a sine sub that keeps the bottom solid and centred.
+        { "Supersaw Bass",  Cat::bass,  { { wave, Waveform::saw }, { osc2Wave, Waveform::saw }, { osc2Octave, 1.0f }, { osc2Detune, 10.0f }, { osc2Mix, 0.45f },
+                                          { subWave, SubWave::sine }, { subMix, 0.33f },
+                                          { unisonVoices, 8.0f }, { unisonDetune, 24.0f }, { unisonWidth, 1.0f }, { voiceDrift, 0.1f },
+                                          { voiceMode, VoiceMode::mono },
+                                          { ampEnvCurve, EnvCurve::analog }, { attack, 0.002f }, { decay, 1.0f }, { sustain, 0.85f }, { release, 0.12f }, { ampVelocity, 0.5f },
+                                          { cutoff, 2800.0f }, { filterSlope, FilterSlope::db24 }, { resonance, 0.9f }, { filterDrive, 0.35f }, { filterKeyTrack, 0.2f }, { filterVelocity, 0.3f }, { filterEnvAmount, 3.0f },
+                                          { filterEnvCurve, EnvCurve::analog }, { filterAttack, 0.002f }, { filterDecay, 0.6f }, { filterSustain, 0.6f }, { filterRelease, 0.12f },
+                                          { reverbSize, 0.35f }, { reverbMix, 0.08f },
+                                          { gain, -15.2f } } },
+        // The reedy 60s electric piano: a sine modulated by one an octave up (FM) gives the odd harmonics of a reed, and drive the bark
+        // of hard notes. A faster tremolo, all notes together, and no chorus.
+        { "Reed E-Piano",   Cat::keys,  { { wave, Waveform::sine }, { osc2Wave, Waveform::sine }, { osc2Octave, 1.0f }, { osc2Detune, 0.0f }, { osc2Fm, 0.38f },
+                                          { pitchEnvTarget, PitchEnvTarget::fm }, { pitchEnvDecay, 0.6f }, { pitchEnvAmount, 8.0f },
+                                          { voiceSpread, 0.15f }, { voiceDrift, 0.1f },
+                                          { ampEnvCurve, EnvCurve::analog }, { attack, 0.001f }, { decay, 3.0f }, { sustain, 0.0f }, { release, 0.2f },
+                                          { cutoff, 1600.0f }, { resonance, 0.707f }, { filterDrive, 0.45f }, { filterKeyTrack, 0.5f }, { filterVelocity, 0.55f }, { filterEnvAmount, 1.0f },
+                                          { filterEnvCurve, EnvCurve::analog }, { filterAttack, 0.001f }, { filterDecay, 0.7f }, { filterSustain, 0.0f }, { filterRelease, 0.8f },
+                                          { lfoShape, LfoShape::sine }, { lfoTarget, LfoTarget::volume }, { lfoRate, 5.6f }, { lfoDepth, 0.35f }, { lfoFree, 1.0f },
+                                          { reverbSize, 0.4f }, { reverbDamping, 0.5f }, { reverbMix, 0.12f },
+                                          { gain, -18.9f } } },
+        // The clavinet through an auto-wah: two narrow pulses, driven, into a resonant band-pass that opens and closes on every note.
+        // Harder notes open it further.
+        { "Wah Clav",       Cat::keys,  { { wave, Waveform::pulse }, { pulseWidth, 0.12f }, { osc2Wave, Waveform::pulse }, { osc2PulseWidth, 0.25f }, { osc2Detune, 2.0f }, { osc2Mix, 0.35f },
+                                          { ampEnvCurve, EnvCurve::analog }, { attack, 0.001f }, { decay, 1.6f }, { sustain, 0.0f }, { release, 0.05f }, { ampVelocity, 0.8f },
+                                          { filterType, FilterType::bandPass }, { cutoff, 600.0f }, { resonance, 3.4f }, { filterDrive, 0.45f }, { filterKeyTrack, 0.2f }, { filterVelocity, 0.5f }, { filterEnvAmount, 2.7f },
+                                          { filterEnvCurve, EnvCurve::analog }, { filterAttack, 0.025f }, { filterDecay, 0.28f }, { filterSustain, 0.0f }, { filterRelease, 0.06f },
+                                          { reverbSize, 0.25f }, { reverbMix, 0.06f },
+                                          { gain, -20.3f } } },
     };
    #if JUCE_MSVC
     #pragma warning (pop)

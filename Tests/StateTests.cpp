@@ -154,7 +154,7 @@ private:
         beginTest ("Plugin state (what a DAW project stores) restores every parameter and the preset name");
 
         NorthlightProcessor original;
-        original.presetManager.loadPreset (original.presetManager.findPreset ("Wobble Bass"));
+        original.presetManager.loadPreset (original.presetManager.findPreset ("Acid Bass"));
         setValue (original, ParamID::lfoRate, 4.25f);
 
         juce::MemoryBlock state;
@@ -164,7 +164,7 @@ private:
         restored.setStateInformation (state.getData(), (int) state.getSize());
 
         expectValuesEqual (getAllValues (restored), getAllValues (original));
-        expectEquals (restored.presetManager.getCurrentPresetName(), juce::String ("Wobble Bass"));
+        expectEquals (restored.presetManager.getCurrentPresetName(), juce::String ("Acid Bass"));
     }
 
     void testStateAfterInBetweenValues()
@@ -204,7 +204,7 @@ private:
         setValue (processor, ParamID::lfoDepth, 0.7f);
         setValue (processor, ParamID::osc2Mix, 0.9f);
 
-        processor.presetManager.loadPreset (processor.presetManager.findPreset ("Acid Bass"));   // one saw, no LFO
+        processor.presetManager.loadPreset (processor.presetManager.findPreset ("Flute"));   // one oscillator, no LFO
 
         expectWithinAbsoluteError (getValue (processor, ParamID::lfoDepth), 0.0f, 1.0e-6f);
         expectWithinAbsoluteError (getValue (processor, ParamID::osc2Mix),  0.0f, 1.0e-6f);
