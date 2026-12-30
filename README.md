@@ -5,7 +5,7 @@
 A polyphonic synth (16 voices, or mono/legato with glide) for Windows, macOS and Linux, as a VST3 plugin
 (also an Audio Unit on macOS) and a standalone app (with ASIO support on Windows). Two oscillators and a
 sub-oscillator, unison up to 8 copies per note, a low-, high- or band-pass filter with drive and its own
-envelope, two LFOs, chorus, delay and reverb, presets, and a dark UI with an on-screen keyboard and pitch/mod wheels.
+envelope, two LFOs, an arpeggiator, chorus, delay and reverb, presets, and a dark UI with an on-screen keyboard and pitch/mod wheels.
 
 ![Northlight 1.4.0 with the Sync Sweep Pad preset](docs/screenshot.png)
 
@@ -243,6 +243,20 @@ A long, loud sound still builds up in the reverb, so lower Gain if the output cl
 ### Output
 - **Gain**: master volume, −48 to 0 dB. Comes after the effects.
 
+### Arpeggiator
+The strip above the keyboard. It plays the keys you hold one at a time, in steps.
+- **On**: off by default. Switched on while you hold keys, it takes them over.
+- **Hold**: keeps playing when you let go of the keys, until you play new ones, switch Hold off or stop the DAW. The
+  sustain pedal does the same while the arpeggiator is on.
+- **Mode**: Up, Down, Up+Down (the top and bottom notes are played once) or Random (never the same step twice in a row).
+- **Range**: 1 to 3 octaves. The keys you hold are followed by the same notes one and two octaves higher.
+- **Sync**: a note length per step, from 1/32 to 4 bars (1/16 by default), at the DAW's tempo, or 120 BPM in the standalone
+  app. While the DAW plays, the steps are on the song's beat; otherwise they start with your first key. Off: the Rate
+  slider sets the speed.
+- **Rate**: 0.5 to 20 steps per second, when Sync is off.
+- **Gate**: how long each note lasts, 5 to 100 % of a step. At 100 % the notes overlap slightly, so with Voice Mode on
+  Legato they flow into each other, with Glide too.
+
 ### Keyboard and wheels
 - The on-screen keyboard (C2–C7) plays notes with the mouse.
 - The **pitch wheel** bends notes and springs back to the centre.
@@ -327,17 +341,17 @@ A Visual Studio 2026 solution for Windows, and a CMake build for Linux and macOS
   - `Parameters.h`: every parameter ID and menu choice list, shared by all the other files
   - `ParameterLayout`: defines the parameters (range, default and how values are shown)
   - `PluginProcessor`: runs the synth
-  - `DSP/`: the sound. `NorthlightSynthesiser` hands notes to the voices (Poly, Mono, Legato);
+  - `DSP/`: the sound. `Arpeggiator` turns the keys held into steps; `NorthlightSynthesiser` hands notes to the voices (Poly, Mono, Legato);
     `SynthVoice` is one playing note (oscillators, filter, envelopes),
     built from `Oscillator.h`, `VoiceModulation` (the LFOs, glide, vibrato and pitch envelope; uses `Lfo.h` and `LfoClock.h`), `VoiceFilter.h` (drive and the filter, made of `Svf.h` stages) and `Envelope.h`
     (Linear or `AnalogEnvelope.h` curves); with Unison it plays several copies of its oscillators and filter.
     `VoiceParameters.h` holds the parameters all voices read. `Effects/` has the effects after the synth (`Chorus`, `Delay`,
     `Reverb`) and `EffectChain`, which runs them in order and reads their parameters
   - `GUI/`: the window. `PluginEditor` creates the panels and lays them out; a `Panel` (Osc 1, Filter, ...) owns its
-    controls and lays them out; `PresetBar`, `Knob`, `Menu` and `Wheel` are the parts;
+    controls and lays them out; `ArpeggiatorStrip` is the row above the keyboard; `PresetBar`, `Knob`, `Menu` and `Wheel` are the parts;
     `DarkLookAndFeel.h` has the colours and knob drawing
   - `Presets/`: `PresetManager` loads and saves presets; `FactoryPresets.cpp` holds the built-in ones
-- `Tests/`: the unit tests (presets, saved state, oscillator, LFO, envelopes, voice modes and glide, unison and voice spread, sub-oscillator, filter, key tracking, amp velocity, pitch envelope, tempo sync, chorus, delay and reverb), and `RenderTool`, which plays a MIDI file through a preset into a WAV file (see Tests)
+- `Tests/`: the unit tests (presets, saved state, arpeggiator, oscillator, LFO, envelopes, voice modes and glide, unison and voice spread, sub-oscillator, filter, key tracking, amp velocity, pitch envelope, tempo sync, chorus, delay and reverb), and `RenderTool`, which plays a MIDI file through a preset into a WAV file (see Tests)
 - `docs/`: pictures: `screenshot.png` for this README, `icon.png`, and `social.png`, the GitHub social preview
 - `Resources/`: the standalone app's icon: `Northlight.ico`, built into the .exe by `Northlight.rc`, and `MakeIcon.ps1`,
   which draws it (run `powershell -ExecutionPolicy Bypass -File Resources\MakeIcon.ps1` after changing the drawing)

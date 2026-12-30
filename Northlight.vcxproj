@@ -52,6 +52,8 @@
     <ClCompile Include="Source\PluginProcessor.cpp" />
     <ClInclude Include="Source\PluginProcessor.h" />
     <!-- DSP -->
+    <ClCompile Include="Source\DSP\Arpeggiator.cpp" />
+    <ClInclude Include="Source\DSP\Arpeggiator.h" />
     <ClCompile Include="Source\DSP\NorthlightSynthesiser.cpp" />
     <ClInclude Include="Source\DSP\NorthlightSynthesiser.h" />
     <ClCompile Include="Source\DSP\SynthVoice.cpp" />
@@ -75,6 +77,8 @@
     <ClCompile Include="Source\DSP\Effects\EffectChain.cpp" />
     <ClInclude Include="Source\DSP\Effects\EffectChain.h" />
     <!-- GUI -->
+    <ClCompile Include="Source\GUI\ArpeggiatorStrip.cpp" />
+    <ClInclude Include="Source\GUI\ArpeggiatorStrip.h" />
     <ClCompile Include="Source\GUI\Menu.cpp" />
     <ClInclude Include="Source\GUI\Menu.h" />
     <ClCompile Include="Source\GUI\Switch.cpp" />

@@ -63,6 +63,7 @@
     <ClCompile Include="Tests\SubOscTests.cpp" />
     <ClCompile Include="Tests\OscModTests.cpp" />
     <ClCompile Include="Tests\UnisonTests.cpp" />
+    <ClCompile Include="Tests\ArpeggiatorTests.cpp" />
     <ClCompile Include="Tests\RenderTool.cpp" />
     <ClInclude Include="Tests\TestHelpers.h" />
     <ClInclude Include="Tests\RenderTool.h" />

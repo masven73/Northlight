@@ -30,6 +30,8 @@
     <ClInclude Include="Source\ParameterLayout.h" />
     <ClCompile Include="Source\PluginProcessor.cpp" />
     <ClInclude Include="Source\PluginProcessor.h" />
+    <ClCompile Include="Source\DSP\Arpeggiator.cpp"><Filter>DSP</Filter></ClCompile>
+    <ClInclude Include="Source\DSP\Arpeggiator.h"><Filter>DSP</Filter></ClInclude>
     <ClCompile Include="Source\DSP\NorthlightSynthesiser.cpp"><Filter>DSP</Filter></ClCompile>
     <ClInclude Include="Source\DSP\NorthlightSynthesiser.h"><Filter>DSP</Filter></ClInclude>
     <ClCompile Include="Source\DSP\SynthVoice.cpp"><Filter>DSP</Filter></ClCompile>
@@ -52,6 +54,8 @@
     <ClInclude Include="Source\DSP\Effects\Reverb.h"><Filter>DSP\Effects</Filter></ClInclude>
     <ClCompile Include="Source\DSP\Effects\EffectChain.cpp"><Filter>DSP\Effects</Filter></ClCompile>
     <ClInclude Include="Source\DSP\Effects\EffectChain.h"><Filter>DSP\Effects</Filter></ClInclude>
+    <ClCompile Include="Source\GUI\ArpeggiatorStrip.cpp"><Filter>GUI</Filter></ClCompile>
+    <ClInclude Include="Source\GUI\ArpeggiatorStrip.h"><Filter>GUI</Filter></ClInclude>
     <ClCompile Include="Source\GUI\Menu.cpp"><Filter>GUI</Filter></ClCompile>
     <ClInclude Include="Source\GUI\Menu.h"><Filter>GUI</Filter></ClInclude>
     <ClCompile Include="Source\GUI\Switch.cpp"><Filter>GUI</Filter></ClCompile>

@@ -368,6 +368,21 @@ namespace
     }
 
     //==============================================================================
+    // 1.5.0: version hint 6
+
+    void addArpeggiator (Builder& b)
+    {
+        // Off by default. In steps of 1/16, so it follows the song as soon as it's switched on.
+        b.addSwitch (ParamID::arpOn,    6, "Arp On");
+        b.addSwitch (ParamID::arpHold,  6, "Arp Hold");
+        b.addMenu   (ParamID::arpMode,  6, "Arp Mode",  ArpMode::names,      ArpMode::up);
+        b.addMenu   (ParamID::arpRange, 6, "Arp Range", ArpRange::names,     ArpRange::oneOctave);
+        b.addMenu   (ParamID::arpSync,  6, "Arp Sync",  SyncDivision::names, SyncDivision::sixteenth);
+        b.addFloat  (ParamID::arpRate,  6, "Arp Rate",  { 0.5f, 20.0f, 0.0f, 0.4f }, 8.0f, number (1, "Hz"));   // steps per second
+        b.addFloat  (ParamID::arpGate,  6, "Arp Gate",  { 0.05f, 1.0f }, 0.6f, percent());
+    }
+
+    //==============================================================================
     // The menu names come from Parameters.h, in the same order as the enums the voice uses
     void checkMenuNames()
     {
@@ -385,6 +400,8 @@ namespace
         jassert (ChorusMode::names.size()     == ChorusMode::count);
         jassert (SubWave::names.size()        == SubWave::count);
         jassert (SubOctave::names.size()      == SubOctave::count);
+        jassert (ArpMode::names.size()        == ArpMode::count);
+        jassert (ArpRange::names.size()       == ArpRange::count);
     }
 }
 
@@ -427,6 +444,9 @@ AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
     addPitchEnvelopeTargetAndAttack (b);
     addLfo1FreeAndFadeIn (b);
     addLfo2 (b);
+
+    // 1.5.0
+    addArpeggiator (b);
 
     return std::move (b.layout);
 }

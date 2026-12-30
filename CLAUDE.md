@@ -13,7 +13,7 @@ README.md has the user-facing guide and the file overview.
 - `Source/ParameterLayout`: `createParameterLayout()`, every parameter's range, default and value text, in one function per
   section, grouped by release. The order is fixed (hosts may go by position): new ones go at the end.
 - `Source/PluginProcessor`: the audio entry point.
-- `Source/DSP/`: sound generation (`NorthlightSynthesiser`, `SynthVoice`, `VoiceModulation`, `Oscillator`, `Lfo`, `LfoClock`, `VoiceFilter` (drive into
+- `Source/DSP/`: sound generation (`Arpeggiator`, `NorthlightSynthesiser`, `SynthVoice`, `VoiceModulation`, `Oscillator`, `Lfo`, `LfoClock`, `VoiceFilter` (drive into
   two `Svf` stages, 12/24 dB), `Svf` (JUCE's TPT state-variable math, with coefficients shared between filters), `Envelope`, which is `juce::ADSR` for the
   Linear curve and `AnalogEnvelope` for the Analog one). A `SynthVoice` plays up to 8 unison copies (oscillators +
   filter each), plus one sub-oscillator (own filter, centred, never copied), into a stereo voice buffer; with one copy
@@ -26,9 +26,11 @@ README.md has the user-facing guide and the file overview.
   `NorthlightSynthesiser` (a `juce::Synthesiser`) does the voice modes: Poly is JUCE's own note handling;
   Mono/Legato use voice 0 with a note stack and pass a `SynthVoice::NoteStart` (continue/retrigger/glide)
   before `startVoice()`. Glide lives in `VoiceModulation`. Effects go in `DSP/Effects/` (`Chorus`, `Delay`, `Reverb`).
-  `EffectChain` owns them, reads their parameters, runs them in order (chorus → delay → reverb) from `processBlock`
+  `Arpeggiator` sits between the incoming MIDI and the synth in `processBlock`: off, it returns the MIDI untouched; on, it keeps
+  the keys (and the sustain pedal) and sends one note at a time, on the song position with Sync while the host plays.
+  `EffectChain` owns the effects, reads their parameters, runs them in order (chorus → delay → reverb) from `processBlock`
   after the synth and before Gain, and sums their tails for `getTailLengthSeconds()`. A new effect is added there.
-- `Source/GUI/`: the editor and its components (`Panel`, `PresetBar`, `Knob`, `Menu`, `Switch`, `Wheel`, `DarkLookAndFeel`).
+- `Source/GUI/`: the editor and its components (`Panel`, `ArpeggiatorStrip` (the row above the keyboard), `PresetBar`, `Knob`, `Menu`, `Switch`, `Wheel`, `DarkLookAndFeel`).
   `PluginEditor::createPanels()` builds the panels row by row; a `Panel` owns its knobs, menus and waveform pictures,
   lays them out as columns, and dims knobs that do nothing (`dimUnless`).
   The editor lays everything out at a fixed design size on a canvas component and scales the canvas to the window
@@ -64,8 +66,8 @@ braces on their own line, `JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR` in clas
   New choices go at the end of their list, in the enum and the names list.
 - New parameters should default to "off" (e.g. depth/mix 0) so existing presets sound unchanged.
 - Version hints follow the releases: parameters in 1.0.0 (tag `v1.0.0`) have hint 1, those added in
-  1.1.0 (tag `v1.1.0`) hint 2, in 1.2.0 hint 3, in 1.3.0 hint 4 (1.3.1 added none), in 1.4.0 hint 5. Parameters added after 1.4.0 get hint 6 in
-  `ParameterID { id, 6 }` (7 after the next release, and so on); existing ones keep their hint. Hosts use it to keep automation stable.
+  1.1.0 (tag `v1.1.0`) hint 2, in 1.2.0 hint 3, in 1.3.0 hint 4 (1.3.1 added none), in 1.4.0 hint 5. Parameters for 1.5.0 (in progress) get hint 6 in
+  `ParameterID { id, 6 }` (7 after that release, and so on); existing ones keep their hint. Hosts use it to keep automation stable.
 - Version number: `JucePlugin_Version`, `JucePlugin_VersionString` and `JucePlugin_VersionCode`
   (0xMMmmpp) in `Northlight.props`. Bump all three, and tag the commit `vX.Y.Z`, when the user makes a release.
   Pushing the tag makes the workflow create a draft GitHub release with the Windows, Linux and macOS zips;
@@ -150,6 +152,8 @@ that links the same Northlight library as the plugin. Tests live in `Tests/`, on
   not copied by Unison and centred, follows pitch bend, no click when Sub Mix is turned up).
 - `OscModTests.cpp`: Osc 2 Sync (Osc 1's pitch, band-limited restart), Ring (sum and difference), FM (textbook sidebands, in tune
   also with Sync), no constant offset, no clicks, bounded with every waveform and note.
+- `ArpeggiatorTests.cpp`: `Arpeggiator` on its own (off = MIDI untouched, modes, Range, speed in any block size, Gate, on the beat in a
+  song also after jumps and loops, Hold, sustain pedal, random actions without hanging notes) and switched on and off in the synth.
 - `RenderTool.cpp` is not a test: `Northlight_Tests.exe --render <preset|init> <file.mid> <out.wav> [paramID=value ...]`
   plays a MIDI file through a preset (factory preset name, .xml or .vstpreset) into a 48 kHz WAV, for comparing
   with recordings or hearing a preset before and after re-voicing.

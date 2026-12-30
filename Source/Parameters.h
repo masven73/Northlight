@@ -126,6 +126,15 @@ namespace ParamID
     inline constexpr const char* lfo2FadeIn     = "lfo2FadeIn";
     inline constexpr const char* lfo2Depth      = "lfo2Depth";
     inline constexpr const char* lfo2Free       = "lfo2Free";
+
+    // Arpeggiator (added in 1.5.0)
+    inline constexpr const char* arpOn          = "arpOn";
+    inline constexpr const char* arpHold        = "arpHold";
+    inline constexpr const char* arpMode        = "arpMode";
+    inline constexpr const char* arpRange       = "arpRange";
+    inline constexpr const char* arpSync        = "arpSync";
+    inline constexpr const char* arpRate        = "arpRate";
+    inline constexpr const char* arpGate        = "arpGate";
 }
 
 //==============================================================================
@@ -227,7 +236,20 @@ struct SubOctave
     static inline const juce::StringArray names { "-1 oct", "-2 oct" };
 };
 
-// Tempo sync for the LFOs and Delay: Off (their Rate / Time knob applies), or a note length at the host's tempo.
+// The order the arpeggiator plays the held keys in, and over how many octaves
+struct ArpMode
+{
+    enum Type : int { up, down, upDown, randomOrder, count };
+    static inline const juce::StringArray names { "Up", "Down", "Up+Down", "Random" };
+};
+
+struct ArpRange
+{
+    enum Type : int { oneOctave, twoOctaves, threeOctaves, count };
+    static inline const juce::StringArray names { "1 oct", "2 oct", "3 oct" };
+};
+
+// Tempo sync for the LFOs, Delay and arpeggiator: Off (their Rate / Time control applies), or a note length at the host's tempo.
 // T = triplet (2/3 as long), D = dotted (1.5 times as long). Shortest to longest.
 struct SyncDivision
 {

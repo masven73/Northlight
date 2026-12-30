@@ -3,6 +3,7 @@
 #include <juce_audio_utils/juce_audio_utils.h>
 #include <juce_dsp/juce_dsp.h>
 #include "Parameters.h"
+#include "DSP/Arpeggiator.h"
 #include "DSP/NorthlightSynthesiser.h"
 #include "DSP/Effects/EffectChain.h"
 #include "Presets/PresetManager.h"
@@ -63,6 +64,7 @@ private:
     std::atomic<int>  pitchWheelValue { 8192 }, modWheelValue { 0 };
     std::atomic<bool> pitchWheelChanged { false }, modWheelChanged { false };
 
+    Arpeggiator arpeggiator { apvts };           // turns the incoming notes into the synth's
     VoiceParameters voiceParameters { apvts };   // shared by all voices
     NorthlightSynthesiser synth;
     EffectChain effects { apvts };   // chorus, delay, reverb

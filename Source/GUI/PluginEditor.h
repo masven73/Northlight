@@ -4,6 +4,7 @@
 #include "GUI/DarkLookAndFeel.h"
 #include "GUI/PresetBar.h"
 #include "GUI/Panel.h"
+#include "GUI/ArpeggiatorStrip.h"
 #include "GUI/Wheel.h"
 
 //==============================================================================
@@ -54,6 +55,7 @@ private:
     juce::OwnedArray<Panel> panels;
     std::array<std::vector<Panel*>, numRows> rows;
 
+    ArpeggiatorStrip arpeggiator;   // below the panels, above the keyboard
     Wheel pitchWheel { true }, modWheel { false };
     juce::MidiKeyboardComponent keyboard;
 

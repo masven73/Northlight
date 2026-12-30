@@ -26,6 +26,7 @@ NorthlightEditor::NorthlightEditor (NorthlightProcessor& p)
     : AudioProcessorEditor (p),
       synthProcessor (p),
       presetBar (p.presetManager),
+      arpeggiator (p.apvts),
       keyboard (p.keyboardState, juce::MidiKeyboardComponent::horizontalKeyboard),
       isStandalone (p.wrapperType == juce::AudioProcessor::wrapperType_Standalone)
 {
@@ -38,6 +39,7 @@ NorthlightEditor::NorthlightEditor (NorthlightProcessor& p)
     canvas.addAndMakeVisible (presetBar);
 
     createPanels();
+    canvas.addAndMakeVisible (arpeggiator);
 
     // Pitch and mod wheels
     pitchWheel.setValue (p.getPitchWheel(), juce::dontSendNotification);
@@ -77,7 +79,7 @@ NorthlightEditor::NorthlightEditor (NorthlightProcessor& p)
     }
 
     designWidth  = 2 * margin + rowWidth;
-    designHeight = headerH + margin + (int) numRows * (sectionH + gap) + keyboardH + margin;
+    designHeight = headerH + margin + (int) numRows * (sectionH + gap) + ArpeggiatorStrip::height + gap + keyboardH + margin;
 
     canvas.setBounds (0, 0, designWidth, designHeight);
     layOutCanvas();
@@ -114,6 +116,7 @@ Panel& NorthlightEditor::addPanel (size_t row, const juce::String& title)
 //   Filter | Filter Envelope | Pitch Envelope    the filter, and the envelopes that move it and the pitch
 //   Amp Envelope | LFO 1 | LFO 2                 the volume's envelope, and the LFOs
 //   Voice | Chorus | Delay | Reverb | Output     how notes are played, the effects in their order, the master volume
+// The arpeggiator has its own strip (ArpeggiatorStrip) between the panels and the keyboard.
 void NorthlightEditor::createPanels()
 {
     using namespace ParamID;
@@ -260,6 +263,7 @@ void NorthlightEditor::timerCallback()
     // Waveform, pulse width or sync changed (also from the host or a preset): update the pictures and dimmed knobs
     for (auto* panel : panels)
         panel->update();
+    arpeggiator.update();
 
     // The host can change the preset too (program change, loading a project)
     presetBar.refreshIfChanged();
@@ -355,6 +359,9 @@ void NorthlightEditor::layOutCanvas()
     kb.removeFromLeft (gap);
     keyboard.setBounds (kb);
     keyboard.setKeyWidth ((float) kb.getWidth() / (float) numWhiteKeys);
+    area.removeFromBottom (gap);
+
+    arpeggiator.setBounds (area.removeFromBottom (ArpeggiatorStrip::height));
     area.removeFromBottom (gap);
 
     // Panels, row by row from left to right. A row shorter than the longest shares the width left over evenly

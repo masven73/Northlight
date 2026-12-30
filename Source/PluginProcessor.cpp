@@ -23,6 +23,7 @@ void NorthlightProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
         if (auto* voice = dynamic_cast<SynthVoice*> (synth.getVoice (i)))
             voice->prepare (sampleRate, samplesPerBlock);
 
+    arpeggiator.prepare (sampleRate);
     effects.prepare (sampleRate, samplesPerBlock);
 
     smoothedGain.reset (sampleRate, 0.02);
@@ -63,8 +64,8 @@ void NorthlightProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
             modWheelValue = 0;
     }
 
-    // The host's tempo, for the synced LFOs and delay (the last one known, or 120 BPM if the host never gives one),
-    // and where it is in the song while it plays, for LFOs that are synced and run free
+    // The host's tempo, for the arpeggiator and the synced LFOs and delay (the last one known, or 120 BPM if the host never
+    // gives one), and where it is in the song while it plays, for the arpeggiator and LFOs that are synced and run free
     juce::Optional<double> songPosition;
     if (auto* host = getPlayHead())
     {
@@ -81,7 +82,8 @@ void NorthlightProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
     synth.updateLfoClocks (tempo, songPosition);
     effects.setTempo (tempo);
 
-    synth.renderNextBlock (buffer, midi, 0, buffer.getNumSamples());
+    const auto& notes = arpeggiator.process (midi, buffer.getNumSamples(), tempo, songPosition);   // off: midi itself
+    synth.renderNextBlock (buffer, notes, 0, buffer.getNumSamples());
 
     effects.process (buffer);   // chorus -> delay -> reverb
 
