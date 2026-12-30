@@ -5,8 +5,11 @@
 //       bin\<Config>\Tests\Northlight_Tests.exe Presets    only the tests in one category
 //       bin\<Config>\Tests\Northlight_Tests.exe --render <preset|init> <midi> <out.wav> [paramID=value ...]
 //                                                          plays a MIDI file through a preset into a WAV file
+//       bin\<Config>\Tests\Northlight_Tests.exe --preset-to-cpp <preset> [category]
+//                                                          prints a preset as C++ for FactoryPresets.cpp
 
 #include <juce_gui_basics/juce_gui_basics.h>
+#include "PresetTool.h"
 #include "RenderTool.h"
 
 namespace
@@ -21,24 +24,34 @@ namespace
     };
 }
 
-int main (int argc, char* argv[])
+// Windows gives plain main() its arguments without the letters its code page lacks (a preset's name can have any)
+#if JUCE_WINDOWS
+ static juce::String toString (const wchar_t* argument) { return { argument }; }
+ int wmain (int argc, wchar_t* argv[])
+#else
+ static juce::String toString (const char* argument) { return juce::String::fromUTF8 (argument); }
+ int main (int argc, char* argv[])
+#endif
 {
     // The processor and its parameters need JUCE's message manager
     juce::ScopedJuceInitialiser_GUI juce;
 
-    if (argc > 1 && juce::String (argv[1]) == "--render")
+    juce::StringArray args;
+    for (int i = 1; i < argc; ++i)
+        args.add (toString (argv[i]));
+
+    if (args[0] == "--render" || args[0] == "--preset-to-cpp")
     {
-        juce::StringArray args;
-        for (int i = 2; i < argc; ++i)
-            args.add (juce::String::fromUTF8 (argv[i]));
-        return RenderTool::run (args);
+        const auto tool = args[0];
+        args.remove (0);
+        return tool == "--render" ? RenderTool::run (args) : PresetTool::run (args);
     }
 
     ConsoleRunner runner;
     runner.setAssertOnFailure (false);
 
-    if (argc > 1)
-        runner.runTestsInCategory (argv[1]);
+    if (! args.isEmpty())
+        runner.runTestsInCategory (args[0]);
     else
         runner.runAllTests();
 

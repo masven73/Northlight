@@ -3,34 +3,14 @@
 //
 //   Northlight_Tests.exe --render <preset> <midi file> <out.wav> [paramID=value ...]
 //
-// <preset>: a factory preset's name, a Northlight user preset (.xml), a .vstpreset saved by a host, or "init" for
-// the default sound.
+// <preset>: a factory preset's name, the name or .xml file of a preset saved in Northlight, a .vstpreset saved by a
+// host, or "init" for the default sound (see PresetLoader.h).
 // paramID=value pairs change parameters afterwards, in real values (seconds, Hz, menu index, ...).
 // Output: 48 kHz, 24-bit stereo; the whole MIDI file plus 2 s.
 
 #include "RenderTool.h"
+#include "PresetLoader.h"
 #include "TestHelpers.h"
-
-namespace
-{
-    // The plugin state is XML with a PARAMETERS root. A .vstpreset has it inside its binary container.
-    std::unique_ptr<juce::XmlElement> loadPresetXml (const juce::File& file)
-    {
-        juce::MemoryBlock data;
-        if (! file.loadFileAsData (data))
-            return nullptr;
-
-        // Searched as raw bytes: the binary parts around the XML aren't valid text
-        const std::string bytes (static_cast<const char*> (data.getData()), data.getSize());
-        const std::string endTag = "</PARAMETERS>";
-        const auto start = bytes.find ("<PARAMETERS");
-        const auto end   = bytes.find (endTag);
-        if (start == std::string::npos || end == std::string::npos || end < start)
-            return nullptr;
-
-        return juce::parseXML (juce::String::fromUTF8 (bytes.data() + start, (int) (end + endTag.size() - start)));
-    }
-}
 
 int RenderTool::run (const juce::StringArray& args)
 {
@@ -46,24 +26,11 @@ int RenderTool::run (const juce::StringArray& args)
     processor.setRateAndBufferSizeDetails (testSampleRate, testBlockSize);
     processor.prepareToPlay (testSampleRate, testBlockSize);
 
-    int factoryIndex = -1;
-    for (int i = 0; i < processor.getNumPrograms(); ++i)
-        if (processor.getProgramName (i) == args[0])
-            factoryIndex = i;
-
-    if (factoryIndex >= 0)
+    const auto preset = PresetLoader::load (processor, args[0]);
+    if (! preset.loaded)
     {
-        processor.setCurrentProgram (factoryIndex);
-    }
-    else if (args[0] != "init")
-    {
-        auto xml = loadPresetXml (juce::File::getCurrentWorkingDirectory().getChildFile (args[0]));
-        if (xml == nullptr)
-        {
-            std::cout << "can't read a preset from " << args[0] << std::endl;
-            return 2;
-        }
-        processor.apvts.replaceState (juce::ValueTree::fromXml (*xml));
+        std::cout << preset.source << std::endl;
+        return 2;
     }
 
     for (int i = 3; i < args.size(); ++i)

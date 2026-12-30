@@ -87,7 +87,8 @@ braces on their own line, `JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR` in clas
 2. Add it to `ParameterLayout.cpp`, in a function under the coming release (at the end of the list).
 3. Read it where it's used: fetch its pointer once with `getRawParameter (state, ParamID::...)` (in `Parameters.h`),
    e.g. in `VoiceParameters` (for the voice) or the `EffectChain` constructor.
-4. Add its control to its panel in `PluginEditor::createPanels()` and update the README's section for that panel.
+4. Add it to `getLines()` in `Tests/PresetTool.cpp` (and a menu's choices to `getMenus()`), so presets using it can be converted.
+5. Add its control to its panel in `PluginEditor::createPanels()` and update the README's section for that panel.
 
 ## Building
 
@@ -160,6 +161,11 @@ that links the same Northlight library as the plugin. Tests live in `Tests/`, on
 - `RenderTool.cpp` is not a test: `Northlight_Tests.exe --render <preset|init> <file.mid> <out.wav> [paramID=value ...]`
   plays a MIDI file through a preset (factory preset name, .xml or .vstpreset) into a 48 kHz WAV, for comparing
   with recordings or hearing a preset before and after re-voicing.
+- `PresetTool.cpp` isn't one either: `Northlight_Tests.exe --preset-to-cpp <preset> [category]` prints a preset (the name of one saved in
+  Northlight, .xml, .vstpreset or factory preset) as an entry for `FactoryPresets.cpp`: only values that differ from the defaults,
+  with the enum names. Use it for new factory presets, then add a comment. Both tools read presets with `PresetLoader`.
+- `PresetToolTests.cpp`: every parameter and menu choice has its name in `PresetTool.cpp` (a new one must be added there), the format, all factory
+  presets keep their values, reading a saved preset.
 
 Run them (Debug, so assertions are on) after every change; exit code 0 and "ALL TESTS PASSED" = pass:
 

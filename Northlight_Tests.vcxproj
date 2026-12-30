@@ -65,9 +65,14 @@
     <ClCompile Include="Tests\UnisonTests.cpp" />
     <ClCompile Include="Tests\ArpeggiatorTests.cpp" />
     <ClCompile Include="Tests\DriftTests.cpp" />
+    <ClCompile Include="Tests\PresetToolTests.cpp" />
     <ClCompile Include="Tests\RenderTool.cpp" />
+    <ClCompile Include="Tests\PresetTool.cpp" />
+    <ClCompile Include="Tests\PresetLoader.cpp" />
     <ClInclude Include="Tests\TestHelpers.h" />
     <ClInclude Include="Tests\RenderTool.h" />
+    <ClInclude Include="Tests\PresetTool.h" />
+    <ClInclude Include="Tests\PresetLoader.h" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="Northlight.vcxproj">

@@ -355,7 +355,7 @@ A Visual Studio 2026 solution for Windows, and a CMake build for Linux and macOS
     controls and lays them out; `ArpeggiatorStrip` is the row above the keyboard; `PresetBar`, `Knob`, `Menu` and `Wheel` are the parts;
     `DarkLookAndFeel.h` has the colours and knob drawing
   - `Presets/`: `PresetManager` loads and saves presets; `FactoryPresets.cpp` holds the built-in ones
-- `Tests/`: the unit tests (presets, saved state, arpeggiator, oscillator, LFO, envelopes, voice modes and glide, unison and voice spread, sub-oscillator, filter, key tracking, amp velocity, pitch envelope, tempo sync, chorus, delay and reverb), and `RenderTool`, which plays a MIDI file through a preset into a WAV file (see Tests)
+- `Tests/`: the unit tests (presets, saved state, arpeggiator, oscillator, LFO, envelopes, voice modes and glide, unison and voice spread, sub-oscillator, filter, key tracking, amp velocity, pitch envelope, tempo sync, chorus, delay and reverb), `RenderTool`, which plays a MIDI file through a preset into a WAV file, and `PresetTool`, which prints a preset as C++ (see Tests)
 - `docs/`: pictures: `screenshot.png` for this README, `icon.png`, and `social.png`, the GitHub social preview
 - `Resources/`: the standalone app's icon: `Northlight.ico`, built into the .exe by `Northlight.rc`, and `MakeIcon.ps1`,
   which draws it (run `powershell -ExecutionPolicy Bypass -File Resources\MakeIcon.ps1` after changing the drawing)
@@ -435,6 +435,11 @@ with a recording of another synth:
 `Northlight_Tests.exe --render <preset> <file.mid> <out.wav> [paramID=value ...]`. The preset is a factory preset's
 name (e.g. `"Juno Pad"`), a saved Northlight preset (.xml), a `.vstpreset` from a DAW, or `init`; `paramID=value` pairs change parameters first, in
 real units (e.g. `cutoff=800 filterEnvCurve=1 chorusMix=0`; IDs are in `Source/Parameters.h`).
+
+And it turns a preset into C++, to build it into the synth: `Northlight_Tests.exe --preset-to-cpp <preset> [category]`.
+Make the sound in Northlight, press Save, and give the preset's name (or its .xml file) and a category (`bass`, `pad`, ...).
+It prints an entry with the values that differ from the defaults, to paste at the end of the list in
+`Source/Presets/FactoryPresets.cpp`.
 
 ## Output
 - `bin/<Config>/Standalone/Northlight.exe`
