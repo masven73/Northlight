@@ -382,6 +382,12 @@ namespace
         b.addFloat  (ParamID::arpGate,  6, "Arp Gate",  { 0.05f, 1.0f }, 0.6f, percent());
     }
 
+    void addVoiceDrift (Builder& b)
+    {
+        // 0 by default: every oscillator stays exactly in tune, as before
+        b.addPercent (ParamID::voiceDrift, 6, "Voice Drift", 0.0f);
+    }
+
     //==============================================================================
     // The menu names come from Parameters.h, in the same order as the enums the voice uses
     void checkMenuNames()
@@ -447,6 +453,7 @@ AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
 
     // 1.5.0
     addArpeggiator (b);
+    addVoiceDrift (b);
 
     return std::move (b.layout);
 }

@@ -103,6 +103,10 @@ and thick basses.
   like the voices of an analog synth: pitch (up to ±15 cents at 100 %), cutoff (up to ±half an octave) and
   envelope times (up to ±25 %). A little (10–20 %) makes chords and unison sound alive; at 0 % every voice is
   identical, as before 1.3.0. The differences are the same every time you play.
+- **Drift**: 0–100 %. Every oscillator wanders slowly out of tune and back, each its own way (up to ±10 cents at 100 %, taking
+  a few seconds per swing), like an analog synth that never stands quite still. Osc 1 and Osc 2 drift apart too, so their
+  beating keeps changing. Spread is how different the voices are; Drift is how they move. 0 % is off. Works with any
+  number of Voices.
 
 ### Filter
 A resonant filter (12 or 24 dB per octave), with drive in front of it.

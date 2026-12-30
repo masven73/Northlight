@@ -39,6 +39,7 @@
     <ClInclude Include="Source\DSP\Oscillator.h"><Filter>DSP</Filter></ClInclude>
     <ClInclude Include="Source\DSP\Lfo.h"><Filter>DSP</Filter></ClInclude>
     <ClInclude Include="Source\DSP\LfoClock.h"><Filter>DSP</Filter></ClInclude>
+    <ClInclude Include="Source\DSP\Drift.h"><Filter>DSP</Filter></ClInclude>
     <ClInclude Include="Source\DSP\AnalogEnvelope.h"><Filter>DSP</Filter></ClInclude>
     <ClInclude Include="Source\DSP\Envelope.h"><Filter>DSP</Filter></ClInclude>
     <ClInclude Include="Source\DSP\Svf.h"><Filter>DSP</Filter></ClInclude>

@@ -135,6 +135,9 @@ namespace ParamID
     inline constexpr const char* arpSync        = "arpSync";
     inline constexpr const char* arpRate        = "arpRate";
     inline constexpr const char* arpGate        = "arpGate";
+
+    // Voice drift (added in 1.5.0)
+    inline constexpr const char* voiceDrift     = "voiceDrift";
 }
 
 //==============================================================================

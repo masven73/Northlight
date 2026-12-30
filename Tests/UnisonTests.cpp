@@ -210,11 +210,12 @@ public:
 
         for (const bool oscMod : { false, true })
         {
-            beginTest (juce::String ("CPU: 16 notes with 8 voices each, Voice Spread, the sub, drive and the 24 dB filter")
+            beginTest (juce::String ("CPU: 16 notes with 8 voices each, Voice Spread and Drift, the sub, drive and the 24 dB filter")
                        + (oscMod ? ", plus Osc 2 Sync, Ring and FM, and both LFOs" : ""));
 
             NorthlightProcessor processor;
             apply (processor, { 8, 20.0f, 1.0f, 0.3f, Waveform::saw });
+            setValue (processor, ParamID::voiceDrift, 0.3f);
             setValue (processor, ParamID::osc2Mix, 0.5f);
             setValue (processor, ParamID::filterDrive, 0.5f);
             setValue (processor, ParamID::subMix, 0.5f);

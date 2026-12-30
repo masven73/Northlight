@@ -3,7 +3,8 @@
 
 SynthVoice::SynthVoice (const VoiceParameters& parameters, const float& modWheelSource,
                         const VoiceModulation::LfoClocks& lfoClockSource, int voiceIndex)
-    : params (parameters), modulation (parameters, modWheelSource, lfoClockSource), random ((voiceIndex + 1) * 7919)
+    : params (parameters), modulation (parameters, modWheelSource, lfoClockSource),
+      random ((voiceIndex + 1) * 7919), driftSeed ((voiceIndex + 1) * 15485863)
 {
     // Voice Spread: this voice's fixed character, and each copy's, drawn once from the voice's index
     juce::Random character (voiceIndex * 1000003 + 17);
@@ -38,11 +39,18 @@ void SynthVoice::prepare (double sampleRate, int maxBlockSize)
     smoothedWidth.reset (sampleRate, 0.02);
     smoothedDetune.reset (sampleRate, 0.02);
     smoothedSpread.reset (sampleRate, 0.02);
+    smoothedDrift.reset (sampleRate, 0.02);
     smoothedSub.reset (sampleRate, 0.02);
     subFilter.reset();
 
+    // Every oscillator drifts its own way, and the same way each time playback is set up
+    juce::Random driftSeeds (driftSeed);
     for (auto& copy : copies)
+    {
         copy.filter.reset();
+        copy.drift1.reset (driftSeeds.nextInt64());
+        copy.drift2.reset (driftSeeds.nextInt64());
+    }
 
     voiceBuffer.setSize (2, maxBlockSize);
 
@@ -81,6 +89,7 @@ void SynthVoice::startNote (int midiNote, float velocity, juce::SynthesiserSound
         smoothedWidth.setCurrentAndTargetValue (params.unisonWidth->load());
         smoothedDetune.setCurrentAndTargetValue (params.unisonDetune->load() / 100.0f);
         smoothedSpread.setCurrentAndTargetValue (params.voiceSpread->load());
+        smoothedDrift.setCurrentAndTargetValue (params.voiceDrift->load());
         smoothedSub.setCurrentAndTargetValue (params.subMix->load());
     }
     else if (retrigger)
@@ -137,20 +146,40 @@ void SynthVoice::setUpUnison()
     subFilter.reset();
 }
 
-// Each copy's pitch and cutoff ratio, from Detune and Voice Spread (once per block)
-void SynthVoice::updateCopyOffsets (float detuneSemitones, float spread)
+// Each copy's pitch and cutoff ratio, from Detune, Voice Spread and Voice Drift (once per block)
+void SynthVoice::updateCopyOffsets (float detuneSemitones, float spread, float drift)
 {
+    const auto toRatio = [] (float semitones) { return juce::exactlyEqual (semitones, 0.0f) ? 1.0 : std::exp2 ((double) semitones / 12.0); };
+
     for (int k = 0; k < numCopies; ++k)
     {
         auto& copy = copies[(size_t) k];
         const float semitones = detuneSemitones * copy.detuneSlot + spread * maxSpreadSemitones * copy.spreadPitch;
-        copy.pitchRatio  = juce::exactlyEqual (semitones, 0.0f) ? 1.0 : std::exp2 ((double) semitones / 12.0);
+        copy.pitchRatio1 = copy.pitchRatio2 = toRatio (semitones);
+        if (drift > 0.0f)
+        {
+            copy.pitchRatio1 = toRatio (semitones + drift * maxDriftSemitones * copy.drift1.getValue());
+            copy.pitchRatio2 = toRatio (semitones + drift * maxDriftSemitones * copy.drift2.getValue());
+        }
         copy.cutoffRatio = juce::exactlyEqual (spread, 0.0f) ? 1.0f : std::exp2 (spread * maxSpreadOctaves * copy.spreadCutoff);
     }
 
-    // The sub takes copy 0's Voice Spread pitch offset (without Detune): with one copy it stays exactly under Osc 1
-    const float subSemitones = spread * maxSpreadSemitones * copies[0].spreadPitch;
-    subPitchRatio = juce::exactlyEqual (subSemitones, 0.0f) ? 1.0 : std::exp2 ((double) subSemitones / 12.0);
+    // The sub takes copy 0's Voice Spread and Drift (without Detune): with one copy it stays exactly under Osc 1
+    float subSemitones = spread * maxSpreadSemitones * copies[0].spreadPitch;
+    if (drift > 0.0f)
+        subSemitones += drift * maxDriftSemitones * copies[0].drift1.getValue();
+    subPitchRatio = toRatio (subSemitones);
+}
+
+// The drift goes on while the voice is silent too, so a new note doesn't start where the last one did
+void SynthVoice::advanceDrift (int numSamples)
+{
+    const double seconds = numSamples / getSampleRate();
+    for (auto& copy : copies)
+    {
+        copy.drift1.advance (seconds);
+        copy.drift2.advance (seconds);
+    }
 }
 
 void SynthVoice::stopNote (float, bool allowTailOff)
@@ -178,6 +207,8 @@ void SynthVoice::stopNote (float, bool allowTailOff)
 
 void SynthVoice::renderNextBlock (juce::AudioBuffer<float>& output, int startSample, int numSamples)
 {
+    advanceDrift (numSamples);
+
     if (! isVoiceActive())
     {
         renderDeclickOnly (output, startSample, numSamples);
@@ -196,11 +227,12 @@ void SynthVoice::renderNextBlock (juce::AudioBuffer<float>& output, int startSam
     const float  envOctaves = params.filterEnvAmount->load();
     const float  maxCutoff  = (float) sampleRate * 0.45f;
 
-    // Unison copies: their pitch and cutoff offsets move once per block (Detune and Spread are slow knobs)
+    // Unison copies: their pitch and cutoff offsets move once per block (slow knobs, and Drift is slow itself)
     smoothedDetune.setTargetValue (params.unisonDetune->load() / 100.0f);
     smoothedSpread.setTargetValue (params.voiceSpread->load());
+    smoothedDrift.setTargetValue (params.voiceDrift->load());
     smoothedWidth.setTargetValue (params.unisonWidth->load());
-    updateCopyOffsets (smoothedDetune.skip (numSamples), smoothedSpread.skip (numSamples));
+    updateCopyOffsets (smoothedDetune.skip (numSamples), smoothedSpread.skip (numSamples), smoothedDrift.skip (numSamples));
 
     // Everything per sample, so pitch and filter sweeps are smooth
     for (int i = 0; i < numSamples; ++i)
@@ -229,8 +261,8 @@ void SynthVoice::renderNextBlock (juce::AudioBuffer<float>& output, int startSam
         for (int k = 0; k < numCopies; ++k)
         {
             auto& copy = copies[(size_t) k];
-            const double increment1 = mod.increment * copy.pitchRatio;
-            const double increment2 = increment1 * osc2Ratio * mod.osc2Shift;   // Osc 2: shifted by octave/semi/detune
+            const double increment1 = mod.increment * copy.pitchRatio1;
+            const double increment2 = mod.increment * copy.pitchRatio2 * osc2Ratio * mod.osc2Shift;   // Osc 2: shifted by octave/semi/detune
 
             const VoiceFilter::Coefficients* coeffs = &shared;
             if (! juce::exactlyEqual (copy.cutoffRatio, 1.0f))

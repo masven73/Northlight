@@ -1,6 +1,7 @@
 #pragma once
 
 #include <juce_audio_utils/juce_audio_utils.h>
+#include "DSP/Drift.h"
 #include "DSP/Oscillator.h"
 #include "DSP/Envelope.h"
 #include "DSP/VoiceFilter.h"
@@ -29,6 +30,7 @@ struct SynthSound : public juce::SynthesiserSound
 //
 // Voice Spread gives every voice (and every copy) small fixed offsets in pitch, cutoff and envelope times, drawn
 // once from the voice's index: like the slightly different voices of an analog synth, and the same on every run.
+// Voice Drift lets the pitch of every oscillator (two per copy) wander slowly by itself, on through notes and pauses.
 class SynthVoice : public juce::SynthesiserVoice
 {
 public:
@@ -71,7 +73,8 @@ private:
     float getNextCutoff (const VoiceModulation::Sample&, float envOctaves);
     float getLevel (float velocity) const;
     void setUpUnison();
-    void updateCopyOffsets (float detuneSemitones, float spread);
+    void updateCopyOffsets (float detuneSemitones, float spread, float drift);
+    void advanceDrift (int numSamples);
 
     struct Copy;
     float getOscillators (Copy&, double increment1, double increment2, double lfoWidth, float mix, float ring, float fm);
@@ -91,6 +94,9 @@ private:
     static constexpr float maxSpreadOctaves   = 0.5f;    // cutoff, +/- half an octave
     static constexpr float maxSpreadEnvTime   = 0.25f;   // envelope times, +/- 25 %
 
+    // Voice Drift at 100 %: the furthest an oscillator wanders
+    static constexpr float maxDriftSemitones = 0.1f;     // +/- 10 cents
+
     const VoiceParameters& params;   // shared by all voices, owned by the processor
     VoiceModulation modulation;      // LFOs, glide, pitch wheel, vibrato and pitch envelope
 
@@ -103,7 +109,9 @@ private:
         float panSlot     = 0.0f;     // -1..+1: where it sits in the stereo spread (times Width)
         float spreadPitch = 0.0f;     // -1..+1, fixed: its Voice Spread offsets
         float spreadCutoff = 0.0f;
-        double pitchRatio = 1.0;      // frequency ratio from Detune and Spread (updated every block)
+        Drift  drift1, drift2;        // Osc 1's and Osc 2's own slow wander
+        double pitchRatio1 = 1.0;     // frequency ratios from Detune, Spread and Drift (updated every block)
+        double pitchRatio2 = 1.0;
         float  cutoffRatio = 1.0f;    // cutoff ratio from Spread
         float  dcLevel = 0.0f;        // the constant part of the oscillators' sum, taken out (see getOscillators)
         VoiceFilter::Coefficients coeffs;   // used when Voice Spread moves this copy's cutoff
@@ -113,10 +121,12 @@ private:
     int   numCopies  = 1;              // copies playing the current note (Unison Voices, set when a note starts)
     float copyGain   = 1.0f;           // 1/sqrt (copies): about the same loudness with any number of copies
     float spreadEnv  = 0.0f;           // -1..+1, fixed: this voice's Voice Spread envelope-time offset
+    const juce::int64 driftSeed;       // from the voice index: every voice drifts its own way
     juce::Random random;               // start phases of unison copies (seeded from the voice index: reproducible)
     juce::SmoothedValue<float> smoothedWidth;
     juce::SmoothedValue<float> smoothedDetune;   // semitones from the centre to the outermost copy
     juce::SmoothedValue<float> smoothedSpread;   // 0..1
+    juce::SmoothedValue<float> smoothedDrift;    // 0..1
 
     // Oscillators (shared settings; each copy has its own oscillators)
     int    waveform1 = Waveform::saw, waveform2 = Waveform::saw;
@@ -127,12 +137,12 @@ private:
     juce::SmoothedValue<float> smoothedRing;             // 0..1: Osc 2 fades into Osc 1 x Osc 2
     float  dcCoeff = 0.0f;                               // how fast dcLevel follows
 
-    // Sub-oscillator: one per voice (not unisoned), follows Osc 1's pitch (and copy 0's Voice Spread offset)
+    // Sub-oscillator: one per voice (not unisoned), follows Osc 1's pitch (and copy 0's Voice Spread and Drift)
     Oscillator subOsc;
     VoiceFilter subFilter;
     int    subShape      = Waveform::square;
     double subRatio      = 0.5;   // frequency relative to Osc 1: 1/2 or 1/4
-    double subPitchRatio = 1.0;   // Voice Spread pitch offset (copy 0's)
+    double subPitchRatio = 1.0;   // Voice Spread and Drift (copy 0's Osc 1)
     juce::SmoothedValue<float> smoothedSub;
 
     // Filter and envelopes

@@ -157,6 +157,8 @@ void NorthlightEditor::createPanels()
     unison.addKnob (unisonWidth, "Width", "How far the unison copies are spread across the stereo field. 0 % keeps them in the centre.");
     unison.addKnob (voiceSpread, "Spread", "Small fixed differences in pitch, cutoff and envelope times between the voices (and the "
                                            "unison copies), like the voices of an analog synth. 0 %: all identical.");
+    unison.addKnob (voiceDrift, "Drift", "Lets every oscillator wander slowly out of tune and back, by itself, like a warm analog synth. "
+                                         "At 100 %, up to 10 cents. 0 %: off.");
 
     // Row 2: the filter (Drive first: it comes before the filter), its envelope and the pitch envelope
     auto& filter = addPanel (1, "Filter");

@@ -21,7 +21,8 @@ README.md has the user-facing guide and the file overview.
   (FM moves Osc 1's phase, never its pitch; with all three off the sound is bit-identical to 1.3.1). All voices read their parameters from one shared `VoiceParameters`
   (owned by the processor). `VoiceModulation` (one per voice) is what moves a note: both LFOs and their targets, glide, pitch wheel,
   vibrato and pitch envelope; `getNextSample()` gives the result per sample. The filter envelope and Key Track are added in `SynthVoice::getNextCutoff()`. Voice Spread offsets are drawn
-  once from the voice's index (reproducible). The two LFOs (`numLfos`) run the same code; `NorthlightSynthesiser` owns an
+  once from the voice's index (reproducible). Voice Drift is a `Drift` per oscillator (two per copy; the sub follows copy 0's Osc 1), a slow
+  random pitch wander that runs on between notes, also seeded from the voice's index. The two LFOs (`numLfos`) run the same code; `NorthlightSynthesiser` owns an
   `LfoClock` per LFO (speed, and the shared position for Free, locked to the song position with Sync).
   `NorthlightSynthesiser` (a `juce::Synthesiser`) does the voice modes: Poly is JUCE's own note handling;
   Mono/Legato use voice 0 with a note stack and pass a `SynthVoice::NoteStart` (continue/retrigger/glide)
@@ -154,6 +155,8 @@ that links the same Northlight library as the plugin. Tests live in `Tests/`, on
   also with Sync), no constant offset, no clicks, bounded with every waveform and note.
 - `ArpeggiatorTests.cpp`: `Arpeggiator` on its own (off = MIDI untouched, modes, Range, speed in any block size, Gate, on the beat in a
   song also after jumps and loops, Hold, sustain pedal, random actions without hanging notes) and switched on and off in the synth.
+- `DriftTests.cpp`: `Drift` on its own (range, speed, no jumps, same in any block size) and Voice Drift in the synth (0 = in tune,
+  at most 10 cents, moves during a note and on between notes, both oscillators and the voices apart, sub with Osc 1, reproducible).
 - `RenderTool.cpp` is not a test: `Northlight_Tests.exe --render <preset|init> <file.mid> <out.wav> [paramID=value ...]`
   plays a MIDI file through a preset (factory preset name, .xml or .vstpreset) into a 48 kHz WAV, for comparing
   with recordings or hearing a preset before and after re-voicing.
