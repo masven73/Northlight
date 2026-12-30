@@ -6,6 +6,8 @@ SynthVoice::SynthVoice (const VoiceParameters& parameters, const float& modWheel
     : params (parameters), modulation (parameters, modWheelSource, lfoClockSource),
       random ((voiceIndex + 1) * 7919), driftSeed ((voiceIndex + 1) * 15485863)
 {
+    noise.setSeed ((voiceIndex + 1) * 32452843);   // every voice its own, or a chord's would add up to one louder noise
+
     // Voice Spread: this voice's fixed character, and each copy's, drawn once from the voice's index
     juce::Random character (voiceIndex * 1000003 + 17);
     auto nextOffset = [&character] { return character.nextFloat() * 2.0f - 1.0f; };   // -1..+1
@@ -32,6 +34,7 @@ void SynthVoice::prepare (double sampleRate, int maxBlockSize)
     smoothedMix.reset (sampleRate, 0.02);      // same for the Osc 2 Mix knob
     smoothedRing.reset (sampleRate, 0.02);
     dcCoeff = 1.0f - (float) std::exp (-juce::MathConstants<double>::twoPi * 5.0 / sampleRate);   // 5 Hz: below any note
+    driveDcCoeff = 1.0f - (float) std::exp (-juce::MathConstants<double>::twoPi * 2.0 / sampleRate);   // slower: must not lift the peaks
     smoothedLevel.reset (sampleRate, 0.005);   // a Mono note with a new velocity changes level without a click
     smoothedDrive.reset (sampleRate, 0.02);
     smoothedSlope.reset (sampleRate, 0.02);
@@ -41,6 +44,7 @@ void SynthVoice::prepare (double sampleRate, int maxBlockSize)
     smoothedSpread.reset (sampleRate, 0.02);
     smoothedDrift.reset (sampleRate, 0.02);
     smoothedSub.reset (sampleRate, 0.02);
+    smoothedNoise.reset (sampleRate, 0.02);
     subFilter.reset();
 
     // Every oscillator drifts its own way, and the same way each time playback is set up
@@ -91,6 +95,7 @@ void SynthVoice::startNote (int midiNote, float velocity, juce::SynthesiserSound
         smoothedSpread.setCurrentAndTargetValue (params.voiceSpread->load());
         smoothedDrift.setCurrentAndTargetValue (params.voiceDrift->load());
         smoothedSub.setCurrentAndTargetValue (params.subMix->load());
+        smoothedNoise.setCurrentAndTargetValue (params.noiseMix->load());
     }
     else if (retrigger)
     {
@@ -251,6 +256,9 @@ void SynthVoice::renderNextBlock (juce::AudioBuffer<float>& output, int startSam
         filterSettings.drive    = smoothedDrive.getNextValue();   // after velocity: harder notes drive harder
         filterSettings.slope    = smoothedSlope.getNextValue();
 
+        auto subSettings = filterSettings;     // the sub and noise are symmetrical: Drive doesn't shift them
+        filterSettings.dcCoeff = driveDcCoeff;
+
         // Copies at this cutoff share one set of coefficients; Voice Spread moves each copy's a little
         VoiceFilter::Coefficients shared;
         shared.set ((double) juce::jlimit (20.0f, maxCutoff, cutoffHz), sampleRate, filterResonance);
@@ -289,15 +297,20 @@ void SynthVoice::renderNextBlock (juce::AudioBuffer<float>& output, int startSam
         float copiesLeft  = sumLeft  * copyGain;
         float copiesRight = sumRight * copyGain;
 
-        // Sub-oscillator: its own drive and filter, in the centre. Skipped while it's off; its phase keeps running.
+        // Sub-oscillator and noise: their own drive and filter, in the centre. Skipped while they're off; the sub's phase
+        // keeps running.
         const double subIncrement = mod.increment * subPitchRatio * subRatio;
-        const float  sub = smoothedSub.getNextValue();
-        if (sub > 0.0f)
+        const float  sub        = smoothedSub.getNextValue();
+        const float  noiseLevel = smoothedNoise.getNextValue();
+        if (sub > 0.0f || noiseLevel > 0.0f)
         {
-            const float subFiltered = subFilter.process (sub * level * (float) subOsc.getSample (subShape, subIncrement, 0.5),
-                                                         *copy0Coeffs, filterSettings);
-            copiesLeft  += subFiltered;
-            copiesRight += subFiltered;
+            float centre = sub * level * (float) subOsc.getSample (subShape, subIncrement, 0.5);
+            if (noiseLevel > 0.0f)
+                centre += noiseLevel * level * (noise.nextFloat() * 2.0f - 1.0f);   // as loud as an oscillator's Noise
+
+            const float centreFiltered = subFilter.process (centre, *copy0Coeffs, subSettings);
+            copiesLeft  += centreFiltered;
+            copiesRight += centreFiltered;
         }
         subOsc.advance (subIncrement);
 
@@ -478,6 +491,7 @@ void SynthVoice::updateParameters()
     subShape = (int) params.subWave->load() == SubWave::sine ? Waveform::sine : Waveform::square;
     subRatio = (int) params.subOctave->load() == SubOctave::down2 ? 0.25 : 0.5;
     smoothedSub.setTargetValue (params.subMix->load());
+    smoothedNoise.setTargetValue (params.noiseMix->load());
 }
 
 // Cutoff knob, lowered for softer notes: at Velocity 100 % the hardest note plays at the knob's value

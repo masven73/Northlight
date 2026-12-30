@@ -89,7 +89,7 @@ namespace
         static const std::vector<juce::StringArray> lines
         {
             { wave, pulseWidth, osc2Wave, osc2PulseWidth, osc2Sync, osc2Octave, osc2Semi, osc2Detune, osc2Mix, osc2Ring, osc2Fm },
-            { subWave, subOctave, subMix },
+            { subWave, subOctave, subMix, noiseMix },
             { unisonVoices, unisonDetune, unisonWidth, unisonPhase, voiceSpread, voiceDrift },
             { voiceMode, glide },
             { ampEnvCurve, attack, decay, sustain, release, ampVelocity },

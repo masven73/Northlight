@@ -138,6 +138,9 @@ namespace ParamID
 
     // Voice drift (added in 1.5.0)
     inline constexpr const char* voiceDrift     = "voiceDrift";
+
+    // Noise next to the oscillators (added in 1.5.0)
+    inline constexpr const char* noiseMix       = "noiseMix";
 }
 
 //==============================================================================

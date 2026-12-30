@@ -65,6 +65,7 @@
     <ClCompile Include="Tests\UnisonTests.cpp" />
     <ClCompile Include="Tests\ArpeggiatorTests.cpp" />
     <ClCompile Include="Tests\DriftTests.cpp" />
+    <ClCompile Include="Tests\NoiseTests.cpp" />
     <ClCompile Include="Tests\PresetToolTests.cpp" />
     <ClCompile Include="Tests\RenderTool.cpp" />
     <ClCompile Include="Tests\PresetTool.cpp" />

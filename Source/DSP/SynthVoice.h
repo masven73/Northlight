@@ -23,7 +23,8 @@ struct SynthSound : public juce::SynthesiserSound
 // modulate it and frequency modulate it) -> velocity -> drive
 // -> filter (12 or 24 dB) -> panned into left and right. Then the copies' sum -> amp envelope.
 // The sub-oscillator is not copied by Unison: one per voice, in the centre, with its own drive and filter
-// (set like copy 0's), added to the copies' sum, so the low end stays solid with any Unison setting.
+// (set like copy 0's), added to the copies' sum, so the low end stays solid with any Unison setting. The Noise knob's
+// noise goes the same way, through the same filter.
 // With Unison Voices at 1 there is one copy in the centre: the voice is mono, as before 1.3.0.
 // The filter envelope, key tracking and velocity modulate along the way, and so does VoiceModulation: the two LFOs, pitch
 // wheel, vibrato, glide and pitch envelope.
@@ -136,6 +137,7 @@ private:
     bool   osc2Synced = false;                           // Osc 2 starts over with every cycle of Osc 1
     juce::SmoothedValue<float> smoothedRing;             // 0..1: Osc 2 fades into Osc 1 x Osc 2
     float  dcCoeff = 0.0f;                               // how fast dcLevel follows
+    float  driveDcCoeff = 0.0f;                          // the same for the shift Drive causes (see VoiceFilter)
 
     // Sub-oscillator: one per voice (not unisoned), follows Osc 1's pitch (and copy 0's Voice Spread and Drift)
     Oscillator subOsc;
@@ -144,6 +146,8 @@ private:
     double subRatio      = 0.5;   // frequency relative to Osc 1: 1/2 or 1/4
     double subPitchRatio = 1.0;   // Voice Spread and Drift (copy 0's Osc 1)
     juce::SmoothedValue<float> smoothedSub;
+    juce::Random noise;                      // the Noise knob: one per voice, through the sub's drive and filter
+    juce::SmoothedValue<float> smoothedNoise;
 
     // Filter and envelopes
     Envelope ampEnv;          // amplitude

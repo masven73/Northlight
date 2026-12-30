@@ -29,18 +29,34 @@ public:
         bool  bandPass = false;   // the filter type is Band-pass (its second stage needs a level correction)
         float slope    = 0.0f;    // 0 = 12 dB, 1 = 24 dB, in between while Slope crossfades
         float drive    = 0.0f;    // 0..1
+        float dcCoeff  = 0.0f;    // how fast the shift that Drive causes is followed and taken out; 0 = not at all
     };
 
     void reset() noexcept
     {
         stage1.reset();
         stage2.reset();
+        dcLevel = 0.0f;
     }
 
     float process (float input, const Coefficients& c, const Settings& s) noexcept
     {
+        const float clean = input;
         if (s.drive > 0.0f)
             input = saturate (input, s.drive);
+
+        // Saturation flattens the high side of a lopsided wave (a narrow pulse, FM) more than the low side, which shifts the
+        // whole signal off centre. That isn't heard, but takes headroom and thumps with the envelope: take it out. Only what
+        // Drive adds is followed, so a little Drive still changes the sound only a little.
+        const bool canShift = s.drive > 0.0f && s.dcCoeff > 0.0f;
+        if (canShift || ! juce::exactlyEqual (dcLevel, 0.0f))
+        {
+            dcLevel += s.dcCoeff * (input - clean - dcLevel);   // with Drive back at 0, input is clean: it fades out
+            if (! canShift && std::abs (dcLevel) < 1.0e-6f)
+                dcLevel = 0.0f;
+
+            input -= dcLevel;
+        }
 
         // Stage 2 always runs, so switching Slope crossfades without a click
         const float out1 = stage1.process (input, c.stage1, s.type);
@@ -69,4 +85,5 @@ private:
     static constexpr float secondStageBandGain = juce::MathConstants<float>::sqrt2;
 
     Svf stage1, stage2;
+    float dcLevel = 0.0f;   // the shift Drive causes
 };

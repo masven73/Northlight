@@ -388,6 +388,12 @@ namespace
         b.addPercent (ParamID::voiceDrift, 6, "Voice Drift", 0.0f);
     }
 
+    void addNoise (Builder& b)
+    {
+        // 0 by default: off, as before. Finer steps at the bottom: a few percent is enough for breath or air.
+        b.addFloat (ParamID::noiseMix, 6, "Noise Mix", { 0.0f, 1.0f, 0.0f, 0.5f }, 0.0f, percent());
+    }
+
     //==============================================================================
     // The menu names come from Parameters.h, in the same order as the enums the voice uses
     void checkMenuNames()
@@ -454,6 +460,7 @@ AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
     // 1.5.0
     addArpeggiator (b);
     addVoiceDrift (b);
+    addNoise (b);
 
     return std::move (b.layout);
 }

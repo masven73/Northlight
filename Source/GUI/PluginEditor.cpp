@@ -112,7 +112,7 @@ Panel& NorthlightEditor::addPanel (size_t row, const juce::String& title)
 }
 
 // The panels and their controls, row by row from left to right, in the order the sound flows:
-//   Osc 1 | Sub | Osc 2 | Unison                 the sound sources
+//   Osc 1 | Sub + Noise | Osc 2 | Unison         the sound sources
 //   Filter | Filter Envelope | Pitch Envelope    the filter, and the envelopes that move it and the pitch
 //   Amp Envelope | LFO 1 | LFO 2                 the volume's envelope, and the LFOs
 //   Voice | Chorus | Delay | Reverb | Output     how notes are played, the effects in their order, the master volume
@@ -126,11 +126,13 @@ void NorthlightEditor::createPanels()
     auto& osc1Wave = osc1.addWaveform (wave, pulseWidth);
     osc1.dimUnless (osc1.addKnob (pulseWidth, "PW", "Pulse width (Pulse waveform only)."), osc1Wave, Waveform::pulse);
 
-    auto& sub = addPanel (0, "Sub");
+    auto& sub = addPanel (0, "Sub + Noise");
     sub.addMenu (subWave, "Wave", "The sub-oscillator's waveform. It plays under Osc 1 (following its pitch, glide and bends), "
                                   "once per note and in the centre, also with Unison.");
     sub.addMenu (subOctave, "Octave", "How far below Osc 1 the sub-oscillator plays.");
     sub.addKnob (subMix, "Mix", "Sub-oscillator level, added to Osc 1 and Osc 2. 0 % = off; 100 % = as loud as Osc 1.");
+    sub.addKnob (noiseMix, "Noise", "Noise added to the oscillators, through the same filter: breath, air, the tick of a pluck or the "
+                                    "rattle of a snare. 0 % = off; a few percent is often enough.");
 
     auto& osc2 = addPanel (0, "Osc 2");
     auto& osc2WaveMenu = osc2.addWaveform (osc2Wave, osc2PulseWidth);

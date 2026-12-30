@@ -104,6 +104,27 @@ public:
             expect (difference < 0.01f * peak, "1 % drive changed the sound by " + juce::String (100.0f * difference / peak, 1) + " %");
         }
 
+        beginTest ("Drive leaves no constant offset, also with a narrow pulse");
+        {
+            for (const float width : { 0.1f, 0.3f, 0.5f })
+            {
+                NorthlightProcessor processor;
+                setValue (processor, ParamID::wave,        (float) Waveform::pulse);
+                setValue (processor, ParamID::pulseWidth,  width);
+                setValue (processor, ParamID::filterDrive, 0.5f);
+                setValue (processor, ParamID::sustain,     1.0f);
+                processor.prepareToPlay (testSampleRate, testBlockSize);
+
+                Recorder rec { processor };
+                rec.play (1.5, noteOns ({ 57 }));
+
+                double mean = 0.0;
+                for (int i = seconds (0.5); i < seconds (1.5); ++i)
+                    mean += rec.samples[(size_t) i];
+                expectLessThan (std::abs (mean / seconds (1.0)), 0.002, "width " + juce::String (width));
+            }
+        }
+
         beginTest ("Drive never pushes a note above full level");
         {
             const auto driven = playNote (withDrive (1.0f), a3);

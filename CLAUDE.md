@@ -14,9 +14,9 @@ README.md has the user-facing guide and the file overview.
   section, grouped by release. The order is fixed (hosts may go by position): new ones go at the end.
 - `Source/PluginProcessor`: the audio entry point.
 - `Source/DSP/`: sound generation (`Arpeggiator`, `NorthlightSynthesiser`, `SynthVoice`, `VoiceModulation`, `Oscillator`, `Lfo`, `LfoClock`, `VoiceFilter` (drive into
-  two `Svf` stages, 12/24 dB), `Svf` (JUCE's TPT state-variable math, with coefficients shared between filters), `Envelope`, which is `juce::ADSR` for the
+  two `Svf` stages, 12/24 dB; takes out the constant offset Drive gives a lopsided wave), `Svf` (JUCE's TPT state-variable math, with coefficients shared between filters), `Envelope`, which is `juce::ADSR` for the
   Linear curve and `AnalogEnvelope` for the Analog one). A `SynthVoice` plays up to 8 unison copies (oscillators +
-  filter each), plus one sub-oscillator (own filter, centred, never copied), into a stereo voice buffer; with one copy
+  filter each), plus one sub-oscillator and the Noise knob's noise (sharing one filter, centred, never copied), into a stereo voice buffer; with one copy
   and Sub Mix 0 it's bit-identical to 1.2.0. Osc 2 can sync to, ring modulate and FM Osc 1: `SynthVoice::getOscillators()`
   (FM moves Osc 1's phase, never its pitch; with all three off the sound is bit-identical to 1.3.1). All voices read their parameters from one shared `VoiceParameters`
   (owned by the processor). `VoiceModulation` (one per voice) is what moves a note: both LFOs and their targets, glide, pitch wheel,
@@ -129,7 +129,7 @@ that links the same Northlight library as the plugin. Tests live in `Tests/`, on
   with notes held, voice stealing without a click) and Glide (timing, legato-only glide, poly glide),
   measured from the processor's output.
 - `FilterTests.cpp`: filter types (which harmonics pass), Slope (24 dB twice as steep, band-pass level, resonance,
-  no click when switched), the Resonance knob (0-100 % over Q 0.707-5, presets load unchanged), Drive (harmonics, fades in from clean, no level boost) and Velocity -> cutoff.
+  no click when switched), the Resonance knob (0-100 % over Q 0.707-5, presets load unchanged), Drive (harmonics, fades in from clean, no level boost, no constant offset) and Velocity -> cutoff.
 - `TestHelpers.h` has `Recorder` (plays notes through the processor, records) and `Recording` (pitch, tone level,
   peak and click measurements) for tests that listen to the output.
 - `ChorusTests.cpp`: `Chorus` on its own (mix 0 untouched, delay, stereo width, tail), the I/II/I+II modes (sweep rate and
@@ -158,6 +158,8 @@ that links the same Northlight library as the plugin. Tests live in `Tests/`, on
   song also after jumps and loops, Hold, sustain pedal, random actions without hanging notes) and switched on and off in the synth.
 - `DriftTests.cpp`: `Drift` on its own (range, speed, no jumps, same in any block size) and Voice Drift in the synth (0 = in tune,
   at most 10 cents, moves during a note and on between notes, both oscillators and the voices apart, sub with Osc 1, reproducible).
+- `NoiseTests.cpp`: the Noise knob (0 = unchanged, as loud as the Noise waveform, filtered, centred and not copied by Unison,
+  different in each voice, no click when turned up).
 - `RenderTool.cpp` is not a test: `Northlight_Tests.exe --render <preset|init> <file.mid> <out.wav> [paramID=value ...]`
   plays a MIDI file through a preset (factory preset name, .xml or .vstpreset) into a 48 kHz WAV, for comparing
   with recordings or hearing a preset before and after re-voicing.
