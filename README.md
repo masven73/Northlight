@@ -275,6 +275,9 @@ The menu in the header lists the factory presets, one submenu per category, and 
 presets are kept.
 
 Some things to try:
+- **Arpeggiator presets:** hold a chord on Juno Arp, Night Drive Arp, Falling Stars and Acid Arp (three notes low on the keyboard),
+  or a single key on Octave Bass Arp. Switch Hold on to have both hands free for the knobs.
+- **Drift presets:** hold long notes on Two Saw Lead and chords on Worn Poly and Faded Tape Pad, then turn Drift down to hear what it does.
 - **Legato presets** (Acid Bass, Rubber Bass, Wobble Bass, Supersaw Lead, Vocal Lead, Whistle, Flute,
   Breathy Flute, Gimme Lead, Minimoog Lead, Portamento Lead, Moog Bass, Moog Bass 2): play overlapping notes to hear them slide
   (Flute and Gimme Lead change note without a glide; Portamento Lead has the longest glide).

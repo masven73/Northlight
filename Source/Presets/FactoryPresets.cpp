@@ -1413,6 +1413,93 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                           { delaySync, SyncDivision::eighthDotted }, { delayFeedback, 0.35f }, { delayTone, 4500.0f }, { delayMix, 0.18f },
                                           { reverbSize, 0.65f }, { reverbMix, 0.2f },
                                           { gain, -12.0f } } },
+
+        // ---- 1.5.0: arpeggiator and Drift ----
+
+        // Hold a chord: the arpeggio of a Juno-60, pulse, saw and sub through chorus I, up over two octaves in sixteenths.
+        // The pulse width moves slowly, and a little Drift keeps the steps from being identical.
+        { "Juno Arp", Cat::pluck,       { { wave, Waveform::pulse }, { pulseWidth, 0.4f }, { osc2Detune, 0.0f }, { osc2Mix, 0.45f },
+                                          { subMix, 0.45f },
+                                          { voiceDrift, 0.2f },
+                                          { ampEnvCurve, EnvCurve::analog }, { attack, 0.002f }, { decay, 0.5f }, { sustain, 0.55f }, { release, 0.25f },
+                                          { cutoff, 900.0f }, { filterSlope, FilterSlope::db24 }, { resonance, 1.3f }, { filterKeyTrack, 0.5f }, { filterVelocity, 0.2f }, { filterEnvAmount, 2.3f },
+                                          { filterEnvCurve, EnvCurve::analog }, { filterAttack, 0.001f }, { filterDecay, 0.35f }, { filterSustain, 0.15f }, { filterRelease, 0.25f },
+                                          { lfoTarget, LfoTarget::pulseWidth }, { lfoRate, 0.5f }, { lfoDepth, 0.3f }, { lfoFree, 1.0f },
+                                          { arpOn, 1.0f }, { arpRange, ArpRange::twoOctaves }, { arpGate, 0.55f },
+                                          { chorusMode, ChorusMode::one }, { chorusMix, 0.5f },
+                                          { reverbMix, 0.12f },
+                                          { gain, -11.1f } } },
+        // Dark synthwave: a chord runs up and down two octaves in sixteenths, with a dotted-eighth echo filling the gaps.
+        // LFO 1 opens and closes the filter over four bars, in time with the song.
+        { "Night Drive Arp", Cat::pluck, { { osc2Octave, -1.0f }, { osc2Detune, 9.0f }, { osc2Mix, 0.5f },
+                                           { unisonVoices, 2.0f }, { unisonDetune, 8.0f }, { unisonWidth, 0.7f },
+                                           { ampEnvCurve, EnvCurve::analog }, { attack, 0.002f }, { decay, 0.4f }, { sustain, 0.3f }, { release, 0.2f },
+                                           { cutoff, 700.0f }, { filterSlope, FilterSlope::db24 }, { resonance, 1.8f }, { filterDrive, 0.2f }, { filterKeyTrack, 0.4f }, { filterEnvAmount, 2.8f },
+                                           { filterEnvCurve, EnvCurve::analog }, { filterAttack, 0.001f }, { filterDecay, 0.25f }, { filterSustain, 0.05f }, { filterRelease, 0.2f },
+                                           { lfoSync, SyncDivision::fourBars }, { lfoDepth, 0.25f }, { lfoFree, 1.0f },
+                                           { arpOn, 1.0f }, { arpMode, ArpMode::upDown }, { arpRange, ArpRange::twoOctaves }, { arpGate, 0.5f },
+                                           { delaySync, SyncDivision::eighthDotted }, { delayFeedback, 0.45f }, { delayTone, 3500.0f }, { delayMix, 0.3f },
+                                           { reverbSize, 0.7f }, { reverbMix, 0.18f },
+                                           { gain, -12.3f } } },
+        // Hold one key: the arpeggiator jumps between the note and its octave in eighths, the Italo disco bass line.
+        { "Octave Bass Arp", Cat::bass, { { osc2Wave, Waveform::square }, { osc2Detune, 4.0f }, { osc2Mix, 0.4f },
+                                          { voiceMode, VoiceMode::mono },
+                                          { ampEnvCurve, EnvCurve::analog }, { attack, 0.002f }, { decay, 0.35f }, { sustain, 0.5f }, { release, 0.06f },
+                                          { cutoff, 350.0f }, { filterSlope, FilterSlope::db24 }, { resonance, 1.6f }, { filterDrive, 0.3f }, { filterKeyTrack, 0.3f }, { filterEnvAmount, 3.0f },
+                                          { filterEnvCurve, EnvCurve::analog }, { filterAttack, 0.001f }, { filterDecay, 0.2f }, { filterSustain, 0.1f }, { filterRelease, 0.08f },
+                                          { arpOn, 1.0f }, { arpRange, ArpRange::twoOctaves }, { arpSync, SyncDivision::eighth },
+                                          { gain, -10.1f } } },
+        // Gate at 100 % ties the steps together, so with Legato and Glide they slide into each other. The resonant filter
+        // opens and closes over four bars. Try three notes low on the keyboard.
+        { "Acid Arp", Cat::bass,        { { voiceMode, VoiceMode::legato }, { glide, 0.05f },
+                                          { attack, 0.002f }, { decay, 0.3f }, { release, 0.06f },
+                                          { cutoff, 420.0f }, { filterSlope, FilterSlope::db24 }, { resonance, 3.6f }, { filterDrive, 0.45f }, { filterEnvAmount, 2.2f },
+                                          { filterDecay, 0.22f }, { filterSustain, 0.15f },
+                                          { lfoShape, LfoShape::triangle }, { lfoSync, SyncDivision::fourBars }, { lfoDepth, 0.4f }, { lfoFree, 1.0f },
+                                          { arpOn, 1.0f }, { arpMode, ArpMode::upDown }, { arpRange, ArpRange::twoOctaves }, { arpGate, 1.0f },
+                                          { delaySync, SyncDivision::eighthDotted }, { delayFeedback, 0.3f }, { delayTone, 2500.0f }, { delayMix, 0.15f },
+                                          { gain, -20.7f } } },
+        // Glassy FM bells (the pitch envelope gives each note a brighter start) in random order over three octaves. LFO 2 puts
+        // each one somewhere else in the stereo field, with a long echo and a big reverb.
+        { "Falling Stars", Cat::keys,   { { wave, Waveform::sine }, { osc2Wave, Waveform::sine }, { osc2Octave, 2.0f }, { osc2Detune, 0.0f }, { osc2Mix, 0.12f }, { osc2Fm, 0.28f },
+                                          { ampEnvCurve, EnvCurve::analog }, { attack, 0.002f }, { decay, 1.4f }, { sustain, 0.0f }, { release, 1.2f },
+                                          { cutoff, 9000.0f }, { filterVelocity, 0.2f },
+                                          { pitchEnvTarget, PitchEnvTarget::fm }, { pitchEnvAmount, 10.0f }, { pitchEnvDecay, 0.25f },
+                                          { lfo2Shape, LfoShape::smoothRandom }, { lfo2Target, LfoTarget::pan }, { lfo2Rate, 2.5f }, { lfo2Depth, 0.6f },
+                                          { arpOn, 1.0f }, { arpMode, ArpMode::randomOrder }, { arpRange, ArpRange::threeOctaves }, { arpSync, SyncDivision::eighth }, { arpGate, 0.8f },
+                                          { delaySync, SyncDivision::eighthDotted }, { delayFeedback, 0.5f }, { delayTone, 5000.0f }, { delayMix, 0.3f },
+                                          { reverbSize, 0.85f }, { reverbDamping, 0.35f }, { reverbMix, 0.35f },
+                                          { gain, -12.4f } } },
+        // An old polysynth that needs a service: Drift and Spread keep the two oscillators and the voices a little out of tune
+        // with each other, so no chord sounds quite the same twice.
+        { "Worn Poly", Cat::keys,       { { osc2Wave, Waveform::pulse }, { osc2PulseWidth, 0.35f }, { osc2Detune, 0.0f }, { osc2Mix, 0.5f },
+                                          { voiceSpread, 0.25f }, { voiceDrift, 0.45f },
+                                          { ampEnvCurve, EnvCurve::analog }, { attack, 0.004f }, { decay, 1.2f }, { sustain, 0.55f }, { release, 0.35f },
+                                          { cutoff, 750.0f }, { filterSlope, FilterSlope::db24 }, { resonance, 1.1f }, { filterDrive, 0.15f }, { filterKeyTrack, 0.4f }, { filterVelocity, 0.3f }, { filterEnvAmount, 2.2f },
+                                          { filterEnvCurve, EnvCurve::analog }, { filterAttack, 0.002f }, { filterDecay, 0.8f }, { filterSustain, 0.25f }, { filterRelease, 0.35f },
+                                          { reverbSize, 0.45f }, { reverbMix, 0.14f },
+                                          { gain, -12.3f } } },
+        // Soft and dark, wavering like a worn tape: Drift nearly all the way up on two unison copies, chorus I and a dark reverb.
+        { "Faded Tape Pad", Cat::pad,   { { osc2Wave, Waveform::triangle }, { osc2Octave, -1.0f }, { osc2Detune, 0.0f }, { osc2Mix, 0.45f },
+                                          { unisonVoices, 2.0f }, { unisonDetune, 4.0f }, { unisonWidth, 0.8f }, { voiceSpread, 0.3f }, { voiceDrift, 0.9f },
+                                          { ampEnvCurve, EnvCurve::analog }, { attack, 0.9f }, { decay, 1.5f }, { sustain, 0.85f }, { release, 2.0f },
+                                          { cutoff, 1100.0f }, { filterSlope, FilterSlope::db24 }, { filterDrive, 0.2f }, { filterKeyTrack, 0.4f }, { filterEnvAmount, 0.8f },
+                                          { filterAttack, 1.2f }, { filterDecay, 2.0f }, { filterSustain, 0.5f }, { filterRelease, 2.0f },
+                                          { lfoShape, LfoShape::smoothRandom }, { lfoRate, 0.3f }, { lfoDepth, 0.12f },
+                                          { chorusMode, ChorusMode::one }, { chorusMix, 0.35f },
+                                          { reverbSize, 0.8f }, { reverbDamping, 0.6f }, { reverbMix, 0.32f },
+                                          { gain, -12.9f } } },
+        // Two saws at exactly the same pitch: only Drift moves them apart, so the beating never repeats. Legato with a short glide.
+        { "Two Saw Lead", Cat::lead,    { { osc2Detune, 0.0f }, { osc2Mix, 0.5f },
+                                          { subMix, 0.2f },
+                                          { voiceDrift, 0.7f },
+                                          { voiceMode, VoiceMode::legato }, { glide, 0.06f },
+                                          { ampEnvCurve, EnvCurve::analog }, { attack, 0.006f }, { decay, 0.6f }, { sustain, 0.85f }, { release, 0.25f },
+                                          { cutoff, 1900.0f }, { filterSlope, FilterSlope::db24 }, { resonance, 1.3f }, { filterDrive, 0.25f }, { filterKeyTrack, 0.5f }, { filterVelocity, 0.2f }, { filterEnvAmount, 1.3f },
+                                          { filterEnvCurve, EnvCurve::analog }, { filterAttack, 0.004f }, { filterDecay, 0.7f }, { filterSustain, 0.4f }, { filterRelease, 0.25f },
+                                          { delaySync, SyncDivision::eighthDotted }, { delayFeedback, 0.3f }, { delayTone, 3500.0f }, { delayMix, 0.17f },
+                                          { reverbSize, 0.6f }, { reverbMix, 0.16f },
+                                          { gain, -15.2f } } },
     };
    #if JUCE_MSVC
     #pragma warning (pop)
