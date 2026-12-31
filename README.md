@@ -7,7 +7,7 @@ A polyphonic synth (16 voices, or mono/legato with glide) for Windows, macOS and
 sub-oscillator, unison up to 8 copies per note, a low-, high- or band-pass filter with drive and its own
 envelope, two LFOs, an arpeggiator, chorus, delay and reverb, presets, and a dark UI with an on-screen keyboard and pitch/mod wheels.
 
-![Northlight 1.4.0 with the Sync Sweep Pad preset](docs/screenshot.png)
+![Northlight 1.5.0 with the Night Drive Arp preset](docs/screenshot.png)
 
 ## Download
 Ready-built versions are on the [Releases page](https://github.com/masven73/Northlight/releases).
@@ -282,14 +282,14 @@ Some things to try:
 - **Arpeggiator presets** (the Arp submenu): hold a chord on Juno Arp, Night Drive Arp, Falling Stars and Acid Arp (three notes low on the keyboard).
   Switch Hold on to have both hands free for the knobs.
 - **Drift presets:** hold long notes on Two Saw Lead and chords on Worn Poly and Faded Tape Pad, then turn Drift down to hear what it does.
-- **Legato presets** (Acid Bass, Rubber Bass, Supersaw Lead, Vocal Lead, Whistle, Flute,
-  Gimme Lead, Minimoog Lead, Portamento Lead, Moog Bass, Moog Bass 2): play overlapping notes to hear them slide
-  (Flute and Gimme Lead change note without a glide; Portamento Lead has the longest glide).
-- **Mono presets** (Fat Bass, Reese Bass, Picked Bass, Bright Lead, Screamer Lead, Chip Lead,
-  Popcorn Lead, Jive Bass, Everything Bass, Sweet Dreams Bass, Freeway Bass,
+- **Legato presets** (Acid Bass, Rubber Bass, FM Growl Bass, Supersaw Lead, Two Saw Lead, Late Vibrato Lead, Rave Hoover,
+  Vocal Lead, Whistle, Flute, Gimme Lead, Minimoog Lead, Portamento Lead, Moog Bass 2, Moog Bass 3): play overlapping notes to
+  hear them slide (Flute, Gimme Lead and the two Moog Basses change note without a glide; Portamento Lead has the longest glide).
+- **Mono presets** (Fat Bass, Reese Bass, Sub Bass, Picked Bass, Moog Bass, Sync Bass, Bright Lead, Screamer Lead, Chip Lead,
+  Sync Lead, Popcorn Lead, Jive Bass, Everything Bass, Sweet Dreams Bass, Freeway Bass,
   Take On Me Lead, Dancing Lead, SH-101 Bass, Resonant Bass, Funky Bass, Synth Pop Bass,
-  SH-101 Lead, Soft Lead, Axel F Bass, Axel F Lead, Fat Line Bass, Fat Line Bass 2, Supersaw Bass,
-  Classic Lead): one note at a time, like a classic monosynth.
+  SH-101 Lead, Soft Lead, Axel F Bass, Axel F Lead, all the Fat Line Basses, Supersaw Bass,
+  all the Classic Leads and the drums): one note at a time, like a classic monosynth.
 - **Velocity:** play harder for a brighter sound on Plucky Bass, Acid Bass, Fat Bass, Rubber Bass, Picked Bass,
   Synth Brass, Vocal Lead, E-Piano, Reed E-Piano, Clav, Wah Clav, Bright Pluck, Moog Bass, SH-101 Bass, Funky Bass,
   Brass Stab, Supersaw Bass and Synth Pluck.
@@ -460,6 +460,21 @@ Release builds link the C++ runtime in (`/MT`, set in `Northlight.props`), so th
 Windows PC without the Visual C++ Redistributable. Debug builds still use the runtime DLLs.
 
 ## Version history
+
+**1.5.0**
+- Arpeggiator, in a strip above the keyboard: Up, Down, Up+Down or Random over 1 to 3 octaves, on the song's beat or at
+  its own speed, with Hold and Gate.
+- Drift, in the Unison panel: every oscillator wanders slowly in pitch, up to 10 cents, like an old analog synth.
+- Noise, in the Sub + Noise panel: noise next to both oscillators, for breath, attacks and drums.
+- 13 new presets: Juno Arp, Night Drive Arp, Acid Arp, Falling Stars, Worn Poly, Faded Tape Pad, Two Saw Lead, Supersaw Bass,
+  Reed E-Piano, Wah Clav, Analog Boom Kick, Analog Shaker and Analog Claves. The arpeggiator presets have their own submenu, Arp.
+- 27 presets have a new sound: Acid, Funky, Picked, Plucky, Resonant, Rubber, SH-101, Sub and Synth Pop Bass; Airy, Choir, Juno,
+  Soft, Space, Sweep and Warm Pad; Brass Stab and Synth Brass; Clav, E-Piano, FM E-Piano and Organ; Flute and Gimme Lead;
+  Analog Kick, Snare and Tom, which are now close to the TR-808's.
+- The factory presets are about equally loud. Projects keep the sound and level they were saved with.
+- Removed 8 presets: Breathy Flute, Deep Sub Bass, Percussive Synth, Tremolo Organ, Tremolo Strings, True Pad, Vibrato Keys and
+  Wobble Bass. Projects that use them keep their sound, but in a DAW the program numbers of most other presets are up to 8 lower.
+- Fixed: Drive could shift the signal off centre with a narrow pulse or FM, which took headroom. Such sounds may differ slightly.
 
 **1.4.0**
 - Osc 2: hard sync (the Sync switch), ring modulation (Ring) and FM, for sync leads, bells, electric pianos and growls.

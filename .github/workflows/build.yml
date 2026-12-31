@@ -52,7 +52,7 @@ jobs:
           - name: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 'macOS' || 'none' }}
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install Linux packages
         if: runner.os == 'Linux'
@@ -116,7 +116,7 @@ jobs:
             echo "::endgroup::"
           done
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: pluginval-${{ matrix.name }}
@@ -141,7 +141,7 @@ jobs:
           done
           ls -l "$out"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: Northlight-${{ matrix.name }}
           path: dist/*.zip
@@ -158,7 +158,7 @@ jobs:
       GH_REPO: ${{ github.repository }}
       TAG: ${{ github.event.inputs.release_tag || github.ref_name }}
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: dist
           merge-multiple: true
