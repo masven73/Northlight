@@ -202,13 +202,16 @@ public:
             Recorder second { a };
             second.play (2.0, noteOns ({ 69 }));
 
+            // Not bit for bit: Apple Silicon can round the last bit differently from one run to the next (3e-8 measured).
+            // Drift moving in any other way gives differences many thousand times larger than this limit (-140 dB).
+            const float limit = 1.0e-7f;
             float largest = 0.0f;
             int firstDifferent = -1, numDifferent = 0;
             for (size_t i = 0; i < second.samples.size(); ++i)
             {
                 const float difference = std::abs (second.samples[i] - first.samples[i]);
                 largest = juce::jmax (largest, difference);
-                if (difference > 0.0f && numDifferent++ == 0)
+                if (difference > limit && numDifferent++ == 0)
                     firstDifferent = (int) i;
             }
 
