@@ -672,7 +672,7 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                           { filterAttack, 0.001f }, { filterDecay, 0.25f }, { filterSustain, 0.4f }, { filterRelease, 0.25f },
                                           { chorusMode, ChorusMode::one }, { chorusRate, 0.5f }, { chorusDepth, 0.5f }, { chorusMix, 0.5f },
                                           { reverbSize, 0.6f }, { reverbDamping, 0.5f }, { reverbMix, 0.25f },
-                                          { gain, -4.1f } } },
+                                          { gain, -5.5f } } },
 
         // ---- Keys ----
 
@@ -824,7 +824,7 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                           { filterType, FilterType::bandPass }, { cutoff, 5600.0f }, { resonance, 0.707f }, { filterDrive, 0.235f }, { filterEnvAmount, -1.15f },
                                           { filterEnvCurve, EnvCurve::analog }, { filterAttack, 0.001f }, { filterDecay, 0.02f }, { filterSustain, 0.2f }, { filterRelease, 0.02f },
                                           { voiceMode, VoiceMode::mono },
-                                          { ampEnvCurve, EnvCurve::analog }, { gain, 0.0f } } },
+                                          { ampEnvCurve, EnvCurve::analog }, { gain, -1.4f } } },
 
         // ---- FX ----
 
@@ -1082,7 +1082,7 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                           { decay, 0.375f }, { sustain, 0.0f }, { cutoff, 900.0f }, { resonance, 1.148f },
                                           { filterEnvAmount, 3.0f }, { filterAttack, 0.001f }, { filterDecay, 0.3f }, { filterSustain, 0.0f },
                                           { filterRelease, 0.4f }, { delayFeedback, 0.55f }, { delayTone, 3500.0f }, { delayMix, 0.35f },
-                                          { reverbSize, 0.6f }, { reverbMix, 0.196f }, { gain, -11.6f }, { ampEnvCurve, EnvCurve::analog },
+                                          { reverbSize, 0.6f }, { reverbMix, 0.196f }, { gain, -13.3f }, { ampEnvCurve, EnvCurve::analog },
                                           { filterEnvCurve, EnvCurve::analog }, { unisonVoices, 3.0f }, { unisonDetune, 5.1f },
                                           { chorusMode, ChorusMode::one } } },
         // Echo Pluck stacked four times.
@@ -1090,7 +1090,7 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                           { attack, 0.001f }, { decay, 0.375f }, { sustain, 0.0f }, { cutoff, 900.0f }, { resonance, 1.5f },
                                           { filterEnvAmount, 3.0f }, { filterAttack, 0.001f }, { filterDecay, 0.3f }, { filterSustain, 0.0f },
                                           { filterRelease, 0.4f }, { delayFeedback, 0.55f }, { delayTone, 3500.0f }, { delayMix, 0.35f },
-                                          { reverbSize, 0.6f }, { reverbMix, 0.2f }, { gain, -11.1f }, { ampEnvCurve, EnvCurve::analog },
+                                          { reverbSize, 0.6f }, { reverbMix, 0.2f }, { gain, -13.1f }, { ampEnvCurve, EnvCurve::analog },
                                           { filterEnvCurve, EnvCurve::analog }, { unisonVoices, 4.0f }, { unisonDetune, 4.5f } } },
         // Echo Pluck 3 held longer, brighter and with a long release, a quarter-triplet stereo echo and Chorus II.
         { "Echo Pluck Bell", Cat::lukas, { { wave, Waveform::square }, { pulseWidth, 0.448f }, { osc2Wave, Waveform::square },

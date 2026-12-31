@@ -201,7 +201,19 @@ public:
             a.prepareToPlay (testSampleRate, testBlockSize);
             Recorder second { a };
             second.play (2.0, noteOns ({ 69 }));
-            expect (std::equal (second.samples.begin(), second.samples.end(), first.samples.begin()));
+
+            float largest = 0.0f;
+            int firstDifferent = -1, numDifferent = 0;
+            for (size_t i = 0; i < second.samples.size(); ++i)
+            {
+                const float difference = std::abs (second.samples[i] - first.samples[i]);
+                largest = juce::jmax (largest, difference);
+                if (difference > 0.0f && numDifferent++ == 0)
+                    firstDifferent = (int) i;
+            }
+
+            expect (numDifferent == 0, juce::String (numDifferent) + " samples differ, the first at " + juce::String (firstDifferent)
+                                         + ", by at most " + juce::String (largest, 10));
         }
 
         beginTest ("No clicks: while drifting, or when the knob jumps");
