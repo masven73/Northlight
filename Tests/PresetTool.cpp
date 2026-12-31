@@ -30,7 +30,7 @@ namespace
     {
         namespace Cat = PresetCategory;
         static const NamedValues values { NAMED (Cat::init), NAMED (Cat::bass), NAMED (Cat::lead), NAMED (Cat::brass), NAMED (Cat::pad),
-                                          NAMED (Cat::keys), NAMED (Cat::pluck), NAMED (Cat::drums), NAMED (Cat::fx), NAMED (Cat::lukas) };
+                                          NAMED (Cat::keys), NAMED (Cat::pluck), NAMED (Cat::arp), NAMED (Cat::drums), NAMED (Cat::fx), NAMED (Cat::lukas) };
         return values;
     }
 

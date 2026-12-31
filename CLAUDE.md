@@ -176,6 +176,8 @@ Run them (Debug, so assertions are on) after every change; exit code 0 and "ALL 
 New DSP blocks get their own tests in `Tests/`; new test files go in `Northlight_Tests.vcxproj`.
 A failing test is a finding: fix the code (or ask the user about sound/level decisions), don't loosen the test to pass.
 Factory presets must keep headroom: a 4-note chord at full velocity peaks below 0 dBFS.
+They are also about equally loud: set Gain so the loudest 400 ms (K-weighted) of normal playing is about -16 LUFS (chord C3 C4 E4 G4 or
+lead line at velocity 100; basses about -17), as far as the headroom allows. Drums, too short for that measure, are set by the peaks of single hits.
 
 ## Testing with pluginval
 

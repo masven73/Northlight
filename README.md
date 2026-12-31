@@ -279,7 +279,7 @@ The menu in the header lists the factory presets, one submenu per category, and 
 presets are kept.
 
 Some things to try:
-- **Arpeggiator presets:** hold a chord on Juno Arp, Night Drive Arp, Falling Stars and Acid Arp (three notes low on the keyboard).
+- **Arpeggiator presets** (the Arp submenu): hold a chord on Juno Arp, Night Drive Arp, Falling Stars and Acid Arp (three notes low on the keyboard).
   Switch Hold on to have both hands free for the knobs.
 - **Drift presets:** hold long notes on Two Saw Lead and chords on Worn Poly and Faded Tape Pad, then turn Drift down to hear what it does.
 - **Legato presets** (Acid Bass, Rubber Bass, Supersaw Lead, Vocal Lead, Whistle, Flute,
@@ -293,7 +293,7 @@ Some things to try:
 - **Velocity:** play harder for a brighter sound on Plucky Bass, Acid Bass, Fat Bass, Rubber Bass, Picked Bass,
   Synth Brass, Vocal Lead, E-Piano, Reed E-Piano, Clav, Wah Clav, Bright Pluck, Moog Bass, SH-101 Bass, Funky Bass,
   Brass Stab, Supersaw Bass and Synth Pluck.
-- **Filter types:** Analog Snare uses the high-pass filter; Vocal Lead and Wah Clav the band-pass filter.
+- **Filter types:** Analog Shaker uses the high-pass filter; Analog Snare, Vocal Lead and Wah Clav the band-pass filter.
 - **Clav and Wah Clav:** short, detached notes with soft ghost notes in between, for the funk.
 - **Hold the keys** on Sweep Pad (the filter opens over several seconds) and Ocean Waves (the waves come and go).
 - **Echo Pluck:** play a few short notes and let the ping-pong echo make the pattern.
@@ -308,11 +308,13 @@ Some things to try:
   ninths, and ride the Cutoff knob across phrases for the opening swell.
 - **Juno Pad:** an 80s Juno-style pad (after MusicRadar's Juno-60 walkthrough): slow swell, long release and
   thick chorus. Hold wide chords and let them overlap.
-- **Analog Kick and Analog Tom:** both are tuned to the key you play and use the Pitch Envelope for the drop at
-  the start. The kick plays two octaves below the key (C3 plays C1): around G3-A#3 for the classic 49-58 Hz.
-  Play the tom around F#2 (low tom), C#3 (mid) and F#3 (high), the tunings of the classic analog drum machine;
-  play it harder for more click.
-- **Analog Snare:** a body tone plus high-passed noise; around A#3 for the classic snare, higher for a tighter one.
+- **Analog Kick, Analog Snare and Analog Tom:** made like the TR-808's drums, and tuned to the key you play. The kick plays
+  two octaves below the key (C3 plays C1): F#3 gives the classic 46 Hz. Play the snare around G3, higher for a
+  tighter one, and the tom around D3, lower for a low tom and higher for a high one. All the
+  drum presets play one hit at a time, like a drum machine.
+- **Analog Boom Kick:** a kick with a very long boom. Play bass lines with it, on the same keys as Analog Kick.
+- **Analog Shaker:** the 808's maracas. Play it around C4: higher keys sound like a smaller, brighter shaker.
+- **Analog Claves:** play them at E4 for the 808's pitch.
 - **Tempo-synced presets:** the echoes of SH-101 Lead, Portamento Lead, Dream Pad, Space Pad, Synth Pluck,
   Sci-Fi Sweep, Axel F Lead, Classic Lead (all three), Echo Pluck Bell, Downsweep 2, Pulsing Saws, Sync Lead,
   Late Vibrato Lead and Trance Gate, the filter sweep of Evolving Pad, the pulse width of Axel F Lead,
