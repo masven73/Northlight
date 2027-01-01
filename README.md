@@ -283,7 +283,8 @@ Some things to try:
   Switch Hold on to have both hands free for the knobs.
 - **Drift presets:** hold long notes on Two Saw Lead and chords on Worn Poly and Faded Tape Pad, then turn Drift down to hear what it does.
 - **Legato presets** (Acid Bass, Rubber Bass, FM Growl Bass, Supersaw Lead, Two Saw Lead, Late Vibrato Lead, Rave Hoover,
-  Vocal Lead, Whistle, Flute, Gimme Lead, Minimoog Lead, Portamento Lead, Moog Bass 2, Moog Bass 3): play overlapping notes to
+  Vocal Lead, Whistle, Flute, Gimme Lead, Minimoog Lead, Portamento Lead, Moog Bass 2, Moog Bass 3,
+  Laserdance Sync Lead, Portamento Lead 2): play overlapping notes to
   hear them slide (Flute, Gimme Lead and the two Moog Basses change note without a glide; Portamento Lead has the longest glide).
 - **Mono presets** (Fat Bass, Reese Bass, Sub Bass, Picked Bass, Moog Bass, Sync Bass, Bright Lead, Screamer Lead, Chip Lead,
   Sync Lead, Popcorn Lead, Jive Bass, Everything Bass, Sweet Dreams Bass, Freeway Bass,
@@ -326,7 +327,7 @@ Some things to try:
   tempo; play short, detached notes. Syntorial has no recipe for the bass, so Axel F Bass is designed after the
   typical punchy analog bass of the time, for bouncy octave lines.
 
-The **Lukas Lundh Presets** submenu has 32 presets modified by [Lukas Lundh](https://www.lukaslundh.com/)
+The **Lukas Lundh Presets** submenu has 36 presets modified by [Lukas Lundh](https://www.lukaslundh.com/)
 ([YouTube](https://www.youtube.com/user/roboticrealm)).
 
 User presets are XML files in `Documents\Northlight\Presets` (`~/Documents/Northlight/Presets` on macOS and Linux),

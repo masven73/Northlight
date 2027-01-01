@@ -1502,6 +1502,53 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                           { reverbSize, 0.0f }, { reverbMix, 0.07f },
                                           { voiceMode, VoiceMode::mono },
                                           { gain, -5.5f } } },
+
+        // ---- 1.6.0: presets by Lukas Lundh, made in 1.5.0 (only Gain is ours, so they are as loud as the rest) ----
+
+        // Osc 2, synced, sweeps up in 9 ms and then falls slowly (Pitch Envelope on Osc 2, its Decay at the longest).
+        { "Laserdance Sync Lead", Cat::lukas, { { wave, Waveform::square }, { osc2PulseWidth, 0.772f }, { osc2Sync, 1.0f }, { osc2Octave, 1.0f }, { osc2Detune, 0.0f }, { osc2Mix, 0.9f },
+                                          { unisonVoices, 2.0f }, { unisonDetune, 2.0f }, { voiceDrift, 0.128f },
+                                          { voiceMode, VoiceMode::legato }, { glide, 0.03f },
+                                          { ampEnvCurve, EnvCurve::analog }, { attack, 0.003f }, { decay, 0.8f }, { sustain, 0.85f }, { release, 0.2f },
+                                          { cutoff, 7828.0f }, { filterDrive, 0.2f }, { filterKeyTrack, 0.4f }, { filterVelocity, 0.2f },
+                                          { pitchEnvTarget, PitchEnvTarget::osc2 }, { pitchEnvAmount, 21.0f }, { pitchEnvAttack, 0.00927f }, { pitchEnvDecay, 5.0f },
+                                          { lfoRate, 6.53f }, { lfoDepth, 0.148f },
+                                          { chorusMode, ChorusMode::one }, { chorusMix, 0.204f },
+                                          { delaySync, SyncDivision::eighth }, { delayFeedback, 0.3f }, { delayTone, 4000.0f }, { delayMix, 0.1f },
+                                          { reverbMix, 0.1f },
+                                          { gain, -11.8f } } },
+        // A wide, polyphonic sync lead: six unison copies, and a slower start of the sweep.
+        { "Sync Lead 2", Cat::lukas, { { osc2Wave, Waveform::square }, { osc2Sync, 1.0f }, { osc2Semi, 5.0f }, { osc2Detune, 8.0f }, { osc2Mix, 1.0f },
+                                          { unisonVoices, 6.0f }, { unisonDetune, 3.8f }, { unisonWidth, 1.0f }, { voiceSpread, 0.1f },
+                                          { ampEnvCurve, EnvCurve::analog }, { attack, 0.001f }, { decay, 0.979f }, { sustain, 0.85f }, { release, 0.2f },
+                                          { cutoff, 7828.0f }, { filterDrive, 0.2f }, { filterKeyTrack, 0.18f }, { filterVelocity, 0.2f },
+                                          { filterEnvCurve, EnvCurve::analog }, { filterAttack, 0.001f }, { filterDecay, 1.11f }, { filterSustain, 0.0f }, { filterRelease, 1.594f },
+                                          { pitchEnvTarget, PitchEnvTarget::osc2 }, { pitchEnvAmount, 16.0f }, { pitchEnvAttack, 0.0176f }, { pitchEnvDecay, 5.0f },
+                                          { delaySync, SyncDivision::eighth }, { delayFeedback, 0.3f }, { delayTone, 4000.0f },
+                                          { reverbSize, 0.8f }, { reverbMix, 0.1f },
+                                          { gain, -18.1f } } },
+        // Night Drive Arp, darker and fuller: a pulse and the sub under the saw, and chorus.
+        { "Night Drive Arp 2", Cat::lukas, { { osc2Wave, Waveform::pulse }, { osc2Detune, 10.2f }, { osc2Mix, 0.5f },
+                                          { subMix, 0.304f },
+                                          { unisonVoices, 3.0f }, { unisonDetune, 3.2f }, { unisonWidth, 0.7f },
+                                          { ampEnvCurve, EnvCurve::analog }, { attack, 0.002f }, { decay, 0.4f }, { sustain, 0.3f }, { release, 0.2f },
+                                          { cutoff, 377.0f }, { filterSlope, FilterSlope::db24 }, { resonance, 1.715f }, { filterDrive, 0.2f }, { filterKeyTrack, 0.516f }, { filterEnvAmount, 2.8f },
+                                          { filterEnvCurve, EnvCurve::analog }, { filterAttack, 0.001f }, { filterDecay, 0.25f }, { filterSustain, 0.05f }, { filterRelease, 0.2f },
+                                          { lfoSync, SyncDivision::fourBars }, { lfoDepth, 0.352f }, { lfoFree, 1.0f },
+                                          { arpOn, 1.0f }, { arpMode, ArpMode::upDown }, { arpRange, ArpRange::twoOctaves }, { arpGate, 0.5f },
+                                          { chorusMix, 0.2f },
+                                          { delaySync, SyncDivision::eighthDotted }, { delayFeedback, 0.45f }, { delayTone, 3500.0f }, { delayMix, 0.3f },
+                                          { reverbSize, 0.7f }, { reverbMix, 0.18f },
+                                          { gain, -11.6f } } },
+        // Portamento Lead with four unison copies and a much shorter glide.
+        { "Portamento Lead 2", Cat::lukas, { { osc2Wave, Waveform::square }, { osc2Detune, 4.0f }, { osc2Mix, 0.3f },
+                                          { unisonVoices, 4.0f }, { unisonDetune, 5.0f },
+                                          { voiceMode, VoiceMode::legato }, { glide, 0.0201f },
+                                          { attack, 0.002f }, { decay, 0.25f }, { sustain, 0.9f }, { release, 0.2f },
+                                          { cutoff, 1800.0f }, { filterSlope, FilterSlope::db24 }, { resonance, 2.0f }, { filterEnvAmount, 1.5f },
+                                          { filterAttack, 0.00957f }, { filterDecay, 0.3f }, { filterSustain, 0.6f }, { filterRelease, 0.2f },
+                                          { delayMode, DelayMode::stereo }, { delaySync, SyncDivision::quarter }, { delayFeedback, 0.25f }, { delayMix, 0.15f },
+                                          { gain, -11.6f } } },
     };
    #if JUCE_MSVC
     #pragma warning (pop)
