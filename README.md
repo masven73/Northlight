@@ -327,7 +327,7 @@ Some things to try:
   tempo; play short, detached notes. Syntorial has no recipe for the bass, so Axel F Bass is designed after the
   typical punchy analog bass of the time, for bouncy octave lines.
 
-The **Lukas Lundh Presets** submenu has 36 presets modified by [Lukas Lundh](https://www.lukaslundh.com/)
+The **Lukas Lundh Presets** submenu has 37 presets modified by [Lukas Lundh](https://www.lukaslundh.com/)
 ([YouTube](https://www.youtube.com/user/roboticrealm)).
 
 User presets are XML files in `Documents\Northlight\Presets` (`~/Documents/Northlight/Presets` on macOS and Linux),

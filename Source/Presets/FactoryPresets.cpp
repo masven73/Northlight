@@ -1549,6 +1549,17 @@ const std::vector<FactoryPreset>& getFactoryPresets()
                                           { filterAttack, 0.00957f }, { filterDecay, 0.3f }, { filterSustain, 0.6f }, { filterRelease, 0.2f },
                                           { delayMode, DelayMode::stereo }, { delaySync, SyncDivision::quarter }, { delayFeedback, 0.25f }, { delayMix, 0.15f },
                                           { gain, -11.6f } } },
+        // Metal Gong turned into a bell: Osc 2 a fifth above Osc 1, so the overtones are in tune, and a sine two octaves down.
+        { "FM Bell", Cat::lukas, { { wave, Waveform::sine }, { osc2Wave, Waveform::triangle }, { osc2Semi, 7.0f }, { osc2Detune, -0.6f }, { osc2Mix, 0.166f }, { osc2Ring, 0.504f }, { osc2Fm, 0.398f },
+                                          { subWave, SubWave::sine }, { subOctave, SubOctave::down2 }, { subMix, 0.304f },
+                                          { unisonVoices, 5.0f }, { unisonDetune, 7.0f }, { unisonWidth, 1.0f }, { voiceSpread, 0.124f },
+                                          { ampEnvCurve, EnvCurve::analog }, { attack, 0.001f }, { decay, 5.0f }, { sustain, 0.0f }, { release, 4.0f },
+                                          { cutoff, 20000.0f }, { filterSlope, FilterSlope::db24 }, { resonance, 1.68f }, { filterDrive, 0.204f }, { filterVelocity, 0.3f },
+                                          { pitchEnvTarget, PitchEnvTarget::fm }, { pitchEnvAmount, 14.0f }, { pitchEnvDecay, 2.5f },
+                                          { lfoShape, LfoShape::triangle }, { lfoTarget, LfoTarget::osc2Pitch }, { lfoRate, 0.05f },
+                                          { chorusMix, 0.2f },
+                                          { reverbSize, 0.9f }, { reverbDamping, 0.35f }, { reverbMix, 0.4f },
+                                          { gain, -16.9f } } },
     };
    #if JUCE_MSVC
     #pragma warning (pop)
