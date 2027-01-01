@@ -26,6 +26,7 @@ namespace
     std::vector<double> renderOscillator (int shape, double frequency, int numSamples, double pulseWidth = 0.5)
     {
         Oscillator osc;
+        osc.setNoiseSeed (1);   // the same noise in every run: its average would now and then end up past a limit by chance
         const double increment = frequency / testSampleRate;
         std::vector<double> out;
         out.reserve ((size_t) numSamples);
